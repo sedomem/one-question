@@ -1,0 +1,27 @@
+{
+  "name": "worker",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "prebuild": "node scripts/ensure-static.mjs",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "predeploy": "node scripts/ensure-static.mjs",
+    "deploy": "wrangler deploy",
+    "dev": "node scripts/ensure-static.mjs && wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.0"
+  },
+  "type": "module",
+  "private": true
+}

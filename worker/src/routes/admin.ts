@@ -1,0 +1,328 @@
+import { Hono } from 'hono';
+import type { AppEnv, Env } from '../env';
+import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer } from '../lib/domain';
+import type { Write } from '../lib/firestore';
+import { claude, smartModel, translate } from '../lib/ai';
+import { Ts } from '../lib/fsvalue';
+import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, LANGS, type QuestionInput } from '../lib/util';
+import { sendNotification } from '../cron';
+
+const admin = new Hono<AppEnv>();
+const body = async (c: { req: { json: () => Promise<unknown> } }) => {
+  try { return obj(await c.req.json()); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
+};
+admin.use('*', requireAuth);
+
+// bootstrap: only auth, not admin
+admin.post('/bootstrap', async (c) => {
+  const user = c.get('user');
+  const fs = fsOf(c.env);
+  const any = await fs.query({ collection: 'admins', limit: 1, select: [] });
+  if (any.length) throw new ApiError(403, 'ALREADY_BOOTSTRAPPED', 'Admins already exist');
+  // Email/password accounts are unverified by default, so verification is not required here; run bootstrap right after creating the account.
+  if (!user.email || !c.env.ADMIN_EMAIL || user.email.toLowerCase() !== c.env.ADMIN_EMAIL.toLowerCase())
+    throw new ApiError(403, 'FORBIDDEN', 'Not allowed');
+  await fs.commit([fs.create(`admins/${user.uid}`, { email: user.email, createdAt: now() })]);
+  return c.json({ ok: true, uid: user.uid });
+});
+
+admin.use('*', requireAdmin);
+
+// ---------- questions ----------
+admin.get('/questions', async (c) => {
+  const t = todayId();
+  const docs = await fsOf(c.env).query({
+    collection: 'questions',
+    where: [['__name__', 'GREATER_THAN_OR_EQUAL', `questions/${addDays(t, -30)}`], ['__name__', 'LESS_THAN_OR_EQUAL', `questions/${addDays(t, 60)}`]],
+    orderBy: [['__name__', 'ASCENDING']],
+  });
+  return c.json({ questions: docs.map((d) => ({ id: d.id, ...d.data })) });
+});
+// Bulk JSON import: upsert by date; existing dates are skipped unless overwrite:true. Invalid payload → 400 with per-item errors, nothing written.
+admin.post('/questions/import', async (c) => {
+  const { items, overwrite, errors } = parseImport(await body(c));
+  if (errors.length) return c.json({ error: { code: 'INVALID_IMPORT', message: `${errors.length} invalid question(s)`, details: errors } }, 400);
+  const fs = fsOf(c.env);
+  const existing = await fs.getMany(items.map((i) => `questions/${i.id}`));
+  const created: string[] = [], updated: string[] = [], skipped: string[] = [];
+  const writes: Write[] = [];
+  for (const { id, q } of items) {
+    const path = `questions/${id}`;
+    if (!existing.has(path)) { writes.push(fs.create(path, { ...questionFields(q), createdAt: now() })); created.push(id); }
+    else if (overwrite) { writes.push(fs.set(path, questionFields(q))); updated.push(id); }
+    else skipped.push(id);
+  }
+  for (const part of chunk(writes, 400)) await fs.commit(part);
+  return c.json({ ok: true, created, updated, skipped });
+});
+admin.get('/questions/:id', async (c) => {
+  const d = await fsOf(c.env).get(`questions/${c.req.param('id')}`);
+  if (!d) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
+  return c.json({ question: { id: d.id, ...d.data } });
+});
+function questionFields(q: QuestionInput) {
+  return {
+    text: q.text, type: q.type, options: q.type === 'choice' ? q.options : null,
+    allowComment: q.allowComment, category: q.category, status: q.status, sponsor: q.sponsor ?? null, updatedAt: now(),
+  };
+}
+admin.post('/questions', async (c) => {
+  const b = await body(c);
+  const id = b.id ?? b.date;
+  if (!isDayId(id)) throw bad('INVALID_ID', 'id must be YYYY-MM-DD');
+  const q = validateQuestion(b);
+  const fs = fsOf(c.env);
+  try {
+    await fs.commit([fs.create(`questions/${id}`, { ...questionFields(q), createdAt: now() })]);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) throw new ApiError(409, 'EXISTS', 'A question already exists on this date');
+    throw e;
+  }
+  return c.json({ question: { id, ...(await fs.get(`questions/${id}`))!.data } }, 201);
+});
+admin.put('/questions/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!isDayId(id)) throw bad('INVALID_ID');
+  const q = validateQuestion(await body(c));
+  const fs = fsOf(c.env);
+  const ex = await fs.get(`questions/${id}`);
+  const fields: Record<string, unknown> = questionFields(q);
+  if (!ex) fields.createdAt = now();
+  await fs.commit([fs.set(`questions/${id}`, fields)]);
+  return c.json({ question: { id, ...(await fs.get(`questions/${id}`))!.data } });
+});
+admin.delete('/questions/:id', async (c) => {
+  const fs = fsOf(c.env);
+  await fs.commit([fs.del(`questions/${c.req.param('id')}`)]);
+  return c.json({ ok: true });
+});
+
+// ---------- AI ----------
+const GEN_SYSTEM = `You write daily questions for "One Question", an app where the whole world answers one question per day and compares answers by country, city, gender and age.
+Good questions are short (max 120 chars), universal, non-political, non-religious, safe for ages 13+, fun or thought-provoking, and produce interesting differences between countries.
+Each question has 2-4 short answer options (max 40 chars each). Provide natural Turkish (tr) and English (en) for everything.
+Reply ONLY with a JSON array, no prose.`;
+export async function generateDrafts(env: Env, count: number, category?: string, seed?: string) {
+  const prompt = `${seed ? `Turn this user suggestion into a polished question: "${seed}"\n` : ''}Generate ${count} question(s)${category ? ` in category "${category}"` : ''}.
+Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "choice", "options": [{"id": "a", "tr": string, "en": string}, ...], "allowComment": true}]`;
+  const out = await claude(env, { model: smartModel(env), system: GEN_SYSTEM, prompt, maxTokens: 400 + count * 350 });
+  let arr: unknown;
+  try { arr = extractJson(out); } catch { throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned invalid JSON'); }
+  if (!Array.isArray(arr)) arr = [arr];
+  const drafts: (QuestionInput & { status: 'draft' })[] = [];
+  for (const d of arr as unknown[]) {
+    try { drafts.push({ ...validateQuestion({ ...(d as object), status: 'draft', category: (d as any)?.category ?? category ?? '' }), status: 'draft' }); } catch {}
+  }
+  return drafts;
+}
+admin.post('/ai/generate', async (c) => {
+  const b = await body(c);
+  const count = int(b.count, 'count', { optional: true, min: 1, max: 10 }) ?? 5;
+  const category = str(b.category, 'category', { optional: true, max: 60 });
+  const drafts = await generateDrafts(c.env, count, category);
+  if (!drafts.length) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid drafts');
+  return c.json({ drafts });
+});
+admin.post('/ai/translate', async (c) => {
+  const b = await body(c);
+  const text = str(b.text, 'text', { max: 2000 })!;
+  const from = oneOf(b.from, LANGS, 'from', true);
+  const to = oneOf(b.to, LANGS, 'to')!;
+  return c.json({ text: await translate(c.env, text, from, to, smartModel(c.env)) });
+});
+export async function summarize(env: Env, qid: string) {
+  const fs = fsOf(env);
+  const [q, st] = await Promise.all([fs.get(`questions/${qid}`), fs.get(`stats/${qid}`)]);
+  if (!q) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
+  const s = st?.data ?? { total: 0 };
+  const compact = {
+    question: q.data.text, options: q.data.options, total: s.total ?? 0, byOption: s.byOption ?? {},
+    byGender: s.byGender ?? {}, byAge: s.byAge ?? {}, countryCount: Object.keys(s.byCountry ?? {}).length,
+  };
+  const out = await claude(env, {
+    model: smartModel(env),
+    system: 'You write short, neutral, engaging result summaries for a global daily-question app. No per-country breakdowns or rankings of countries; describe the global picture, gender and age trends only if each bucket total ≥ 5. 2-3 sentences. Reply ONLY JSON {"tr": string, "en": string}.',
+    prompt: JSON.stringify(compact),
+    maxTokens: 600,
+  });
+  let sum: { tr: string; en: string };
+  try { sum = extractJson(out); } catch { throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned invalid JSON'); }
+  const aiSummary = { tr: String(sum.tr ?? ''), en: String(sum.en ?? '') };
+  await fs.commit([fs.set(`questions/${qid}`, { aiSummary, updatedAt: now() }, { precondition: { exists: true } })]);
+  return aiSummary;
+}
+admin.post('/ai/summary/:questionId', async (c) => c.json({ aiSummary: await summarize(c.env, c.req.param('questionId')) }));
+
+// ---------- moderation ----------
+admin.get('/moderation', async (c) => {
+  const fs = fsOf(c.env);
+  const [pending, reports] = await Promise.all([
+    fs.query({ collection: 'answers', where: [['status', 'EQUAL', 'pending']], limit: 200 }),
+    fs.query({ collection: 'reports', where: [['resolved', 'EQUAL', false]], limit: 300 }),
+  ]);
+  const pendingIds = new Set(pending.map((a) => a.id));
+  // group open reports by answer (skip ones already listed as pending)
+  const byAnswer = new Map<string, { reasons: string[]; count: number; createdAt: string }>();
+  for (const r of reports) {
+    const x = byAnswer.get(r.data.answerId) ?? { reasons: [] as string[], count: 0, createdAt: r.data.createdAt };
+    x.count++; if (!x.reasons.includes(r.data.reason)) x.reasons.push(r.data.reason);
+    byAnswer.set(r.data.answerId, x);
+  }
+  const ids = [...byAnswer.keys()].filter((id) => !pendingIds.has(id));
+  const docs = await fs.getMany(ids.map((id) => `answers/${id}`));
+  const answers = pending.map((a) => ({ ...publicAnswer(a), reportCount: byAnswer.get(a.id)?.count ?? 0 }));
+  const reportList = ids.map((id) => {
+    const a = docs.get(`answers/${id}`);
+    const r = byAnswer.get(id)!;
+    return { id, answerId: id, reason: r.reasons.join(', '), count: r.count, createdAt: r.createdAt, answer: a ? publicAnswer(a) : null };
+  });
+  return c.json({ answers, reports: reportList });
+});
+admin.post('/moderation/:answerId', async (c) => {
+  const aid = c.req.param('answerId');
+  const action = oneOf((await body(c)).action, ['approve', 'hide', 'ban'] as const, 'action')!;
+  const fs = fsOf(c.env);
+  const a = await fs.get(`answers/${aid}`);
+  if (!a) throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
+  const reports = await fs.query({ collection: 'reports', where: [['answerId', 'EQUAL', aid], ['resolved', 'EQUAL', false]], select: [], limit: 500 });
+  const writes: Write[] = [
+    fs.set(`answers/${aid}`, { status: action === 'approve' ? 'visible' : 'hidden' }),
+    ...reports.map((r) => fs.set(r.path, { resolved: true })),
+  ];
+  if (action === 'ban') writes.push(fs.set(`users/${a.data.uid}`, { banned: true, updatedAt: now() }));
+  await fs.commit(writes);
+  return c.json({ ok: true });
+});
+
+// ---------- users ----------
+admin.get('/users', async (c) => {
+  const q = (c.req.query('q') || '').trim();
+  const fs = fsOf(c.env);
+  let docs;
+  if (!q) docs = await fs.query({ collection: 'users', orderBy: [['createdAt', 'DESCENDING']], limit: 50 });
+  else {
+    const lower = q.toLowerCase();
+    const [byNick, byId] = await Promise.all([
+      fs.query({ collection: 'users', where: [['nicknameLower', 'GREATER_THAN_OR_EQUAL', lower], ['nicknameLower', 'LESS_THAN', lower + '']], orderBy: [['nicknameLower', 'ASCENDING']], limit: 30 }),
+      /^[A-Za-z0-9]{20,128}$/.test(q) ? fs.get(`users/${q}`) : Promise.resolve(null),
+    ]);
+    docs = byId ? [byId, ...byNick.filter((d) => d.id !== byId.id)] : byNick;
+  }
+  return c.json({ users: docs.map((d) => publicUser(d.id, d.data)) });
+});
+admin.post('/users/:uid', async (c) => {
+  const uid = c.req.param('uid');
+  const action = oneOf((await body(c)).action, ['ban', 'unban'] as const, 'action')!;
+  const fs = fsOf(c.env);
+  await fs.commit([fs.set(`users/${uid}`, { banned: action === 'ban', updatedAt: now() }, { precondition: { exists: true } })]);
+  return c.json({ ok: true, banned: action === 'ban' });
+});
+
+// ---------- suggestions ----------
+admin.get('/suggestions', async (c) => {
+  const status = c.req.query('status');
+  const docs = await fsOf(c.env).query({
+    collection: 'suggestions',
+    ...(status ? { where: [['status', 'EQUAL', status]] as any } : {}),
+    orderBy: [['createdAt', 'DESCENDING']],
+    limit: 200,
+  });
+  return c.json({ suggestions: docs.map((d) => ({ id: d.id, ...d.data })) });
+});
+admin.post('/suggestions/:id', async (c) => {
+  const id = c.req.param('id');
+  const b = await body(c);
+  const action = oneOf(b.action, ['approve', 'reject', 'schedule'] as const, 'action')!;
+  const fs = fsOf(c.env);
+  const s = await fs.get(`suggestions/${id}`);
+  if (!s) throw new ApiError(404, 'NOT_FOUND', 'Suggestion not found');
+  if (action === 'reject') { await fs.commit([fs.set(s.path, { status: 'rejected' })]); return c.json({ ok: true, status: 'rejected' }); }
+  const date = b.date;
+  if (action === 'approve' && !date) { await fs.commit([fs.set(s.path, { status: 'approved' })]); return c.json({ ok: true, status: 'approved' }); }
+  if (!isDayId(date)) throw bad('INVALID_DATE', 'date must be YYYY-MM-DD');
+  if (date < todayId()) throw bad('INVALID_DATE', 'date must not be in the past');
+  if (await fs.get(`questions/${date}`)) throw new ApiError(409, 'EXISTS', 'A question already exists on this date');
+  // Build a bilingual draft (AI), falling back to a text question with raw text.
+  let q: QuestionInput | undefined;
+  try { q = (await generateDrafts(c.env, 1, undefined, s.data.text))[0]; } catch (e) { console.error('suggestion AI failed', (e as Error).message); }
+  if (!q) {
+    let other = s.data.text;
+    try { other = await translate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en'); } catch {}
+    q = { text: s.data.lang === 'en' ? { tr: other, en: s.data.text } : { tr: s.data.text, en: other }, type: 'text', allowComment: true, category: 'Öneri', status: 'draft' };
+  }
+  await fs.commit([
+    fs.create(`questions/${date}`, { ...questionFields({ ...q, status: 'draft' }), suggestionId: id, createdAt: now() }),
+    fs.set(s.path, { status: 'used', questionId: date }),
+  ]);
+  return c.json({ ok: true, status: 'used', questionId: date, question: { id: date, ...q, status: 'draft' } });
+});
+
+// ---------- metrics ----------
+admin.get('/metrics', async (c) => {
+  const days = int(c.req.query('days'), 'days', { optional: true, min: 1, max: 365 }) ?? 30;
+  const t = todayId();
+  const fs = fsOf(c.env);
+  const [docs, st, lb] = await Promise.all([
+    fs.query({ collection: 'metrics', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `metrics/${addDays(t, -days)}`]], orderBy: [['__name__', 'ASCENDING']] }),
+    fs.get(`stats/${t}`),
+    fs.get('leaderboards/current'),
+  ]);
+  const metrics = docs.map((d) => ({ date: d.id, id: d.id, ...d.data }));
+  const today = st?.data ?? { total: 0, byOption: {}, byCountry: {} };
+  // live entry for today (cron writes yesterday's), so dashboard has today's KPIs
+  const live = { answers: today.total ?? 0, dau: today.total ?? 0, countries: Object.keys(today.byCountry ?? {}).length, partial: true };
+  const ti = metrics.findIndex((m) => m.date === t);
+  if (ti < 0) metrics.push({ date: t, id: t, ...live } as any);
+  else metrics[ti] = { ...metrics[ti], ...live };
+  const topCountries = Object.entries((today.byCountry ?? {}) as Record<string, { total: number }>)
+    .map(([country, v]) => ({ country, count: v.total ?? 0 }))
+    .sort((a, b) => b.count - a.count).slice(0, 20);
+  return c.json({ metrics, today, topCountries: topCountries.length ? topCountries : lb?.data.topCountries ?? [] });
+});
+
+// ---------- notifications ----------
+admin.get('/notifications', async (c) => {
+  const docs = await fsOf(c.env).query({ collection: 'notifications', orderBy: [['scheduledAt', 'DESCENDING']], limit: 100 });
+  return c.json({ notifications: docs.map((d) => ({ id: d.id, ...d.data })) });
+});
+admin.post('/notifications', async (c) => {
+  const b = await body(c);
+  const t = obj(b.title), bd = obj(b.body);
+  const title = { tr: str(t.tr, 'title_tr', { max: 80 })!, en: str(t.en, 'title_en', { max: 80 })! };
+  const nb = { tr: str(bd.tr, 'body_tr', { max: 200 })!, en: str(bd.en, 'body_en', { max: 200 })! };
+  const target = oneOf(b.target ?? 'all', ['all', 'tr', 'en'] as const, 'target')!;
+  let at = new Date();
+  if (b.scheduledAt) {
+    at = new Date(String(b.scheduledAt));
+    if (isNaN(+at)) throw bad('INVALID_SCHEDULEDAT');
+  }
+  const immediate = at.getTime() <= Date.now() + 30_000;
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  const fs = fsOf(c.env);
+  const doc = { title, body: nb, target, scheduledAt: new Ts(at.toISOString()), sentCount: 0, status: immediate ? 'sending' : 'scheduled', createdAt: now() };
+  await fs.commit([fs.create(`notifications/${id}`, doc)]);
+  if (immediate) c.executionCtx.waitUntil(sendNotification(c.env, id, { title, body: nb, target }));
+  return c.json({ notification: { id, ...doc, scheduledAt: at.toISOString(), createdAt: new Date().toISOString() } }, 201);
+});
+
+// ---------- config ----------
+admin.get('/config', async (c) => c.json((await fsOf(c.env).get('config/app'))?.data ?? {}));
+admin.put('/config', async (c) => {
+  const b = await body(c);
+  const out: Record<string, unknown> = {};
+  for (const k of ['minVersion', 'latestVersion'] as const) if (b[k] !== undefined) {
+    const v = str(b[k], k, { max: 20 })!;
+    if (!/^\d+(\.\d+){0,3}$/.test(v)) throw bad('INVALID_' + k.toUpperCase(), 'Version like 1.2.3');
+    out[k] = v;
+  }
+  for (const k of ['adsEnabled', 'rewardedSuggest', 'maintenance'] as const) if (b[k] !== undefined) {
+    if (typeof b[k] !== 'boolean') throw bad('INVALID_' + k.toUpperCase());
+    out[k] = b[k];
+  }
+  if (!Object.keys(out).length) throw bad('EMPTY_UPDATE');
+  const fs = fsOf(c.env);
+  await fs.commit([fs.set('config/app', { ...out, updatedAt: now() })]);
+  return c.json((await fs.get('config/app'))!.data);
+});
+
+export default admin;

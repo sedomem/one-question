@@ -1,0 +1,879 @@
+{
+  "questions": [
+    {
+      "date": "2026-12-12",
+      "type": "choice",
+      "text": {
+        "tr": "Ananas pizzaya yakışır mı?",
+        "en": "Does pineapple belong on pizza?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet, bayılırım",
+          "en": "Yes, love it"
+        },
+        {
+          "id": "b",
+          "tr": "Asla",
+          "en": "Never"
+        },
+        {
+          "id": "c",
+          "tr": "Denedim, fena değil",
+          "en": "Tried it, it was okay"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-13",
+      "type": "choice",
+      "text": {
+        "tr": "Mükemmel bir pazarı nasıl geçirirsin?",
+        "en": "How do you spend a perfect Sunday?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evde, hiçbir şey yapmadan",
+          "en": "At home, doing nothing"
+        },
+        {
+          "id": "b",
+          "tr": "Arkadaşlarla dışarıda",
+          "en": "Out with friends"
+        },
+        {
+          "id": "c",
+          "tr": "Doğada ya da sporla",
+          "en": "In nature or sports"
+        },
+        {
+          "id": "d",
+          "tr": "Ailemle",
+          "en": "With my family"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-14",
+      "type": "choice",
+      "text": {
+        "tr": "Hangisi daha önemli: özgürlük mü, güvenlik mi?",
+        "en": "Which matters more: freedom or security?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Özgürlük",
+          "en": "Freedom"
+        },
+        {
+          "id": "b",
+          "tr": "Güvenlik",
+          "en": "Security"
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "choice",
+      "text": {
+        "tr": "Nakit ve kimlik dolu bir cüzdan buldun. Ne yaparsın?",
+        "en": "You find a wallet with cash and an ID. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hepsini olduğu gibi veririm",
+          "en": "Return it untouched"
+        },
+        {
+          "id": "b",
+          "tr": "Polise teslim ederim",
+          "en": "Give it to the police"
+        },
+        {
+          "id": "c",
+          "tr": "Parayı alır, cüzdanı veririm",
+          "en": "Keep cash, return wallet"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-16",
+      "type": "choice",
+      "text": {
+        "tr": "Hayalindeki iş düşük maaşla mı, sıkıcı iş yüksek maaşla mı?",
+        "en": "Dream job with low pay, or boring job with high pay?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hayalimdeki iş",
+          "en": "Dream job"
+        },
+        {
+          "id": "b",
+          "tr": "Sıkıcı ama yüksek maaşlı",
+          "en": "Boring but well paid"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "choice",
+      "text": {
+        "tr": "Telefonda günde kaç saat geçiriyorsun?",
+        "en": "How many hours a day are you on your phone?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "2 saatten az",
+          "en": "Under 2 hours"
+        },
+        {
+          "id": "b",
+          "tr": "2-4 saat",
+          "en": "2 to 4 hours"
+        },
+        {
+          "id": "c",
+          "tr": "4-6 saat",
+          "en": "4 to 6 hours"
+        },
+        {
+          "id": "d",
+          "tr": "6 saatten fazla",
+          "en": "More than 6 hours"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-18",
+      "type": "choice",
+      "text": {
+        "tr": "Hayatındaki özel kişiyle en çok nerede tanışırsın?",
+        "en": "Where are you most likely to meet a partner?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Arkadaşlar aracılığıyla",
+          "en": "Through friends"
+        },
+        {
+          "id": "b",
+          "tr": "Bir uygulamada",
+          "en": "On a dating app"
+        },
+        {
+          "id": "c",
+          "tr": "İş ya da okulda",
+          "en": "At work or school"
+        },
+        {
+          "id": "d",
+          "tr": "Tamamen tesadüfen",
+          "en": "By pure chance"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-19",
+      "type": "choice",
+      "text": {
+        "tr": "Kahvaltıda tatlı mı tuzlu mu?",
+        "en": "Breakfast: sweet or savory?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Tatlı",
+          "en": "Sweet"
+        },
+        {
+          "id": "b",
+          "tr": "Tuzlu",
+          "en": "Savory"
+        },
+        {
+          "id": "c",
+          "tr": "İkisi de olsun",
+          "en": "Both, please"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-20",
+      "type": "choice",
+      "text": {
+        "tr": "Seni en çok ne mutlu eder?",
+        "en": "What makes you happiest?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sevdiklerimle vakit",
+          "en": "Time with loved ones"
+        },
+        {
+          "id": "b",
+          "tr": "Hedeflerime ulaşmak",
+          "en": "Reaching my goals"
+        },
+        {
+          "id": "c",
+          "tr": "Boş zaman ve dinlenmek",
+          "en": "Free time and rest"
+        },
+        {
+          "id": "d",
+          "tr": "Yeni yerler görmek",
+          "en": "Seeing new places"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-21",
+      "type": "choice",
+      "text": {
+        "tr": "Arkadaşının partneri onu aldatıyor. Ona söyler misin?",
+        "en": "A friend's partner is cheating. Do you tell them?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hemen söylerim",
+          "en": "Yes, right away"
+        },
+        {
+          "id": "b",
+          "tr": "Emin olursam",
+          "en": "Only if I'm sure"
+        },
+        {
+          "id": "c",
+          "tr": "Karışmam",
+          "en": "Not my business"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-22",
+      "type": "choice",
+      "text": {
+        "tr": "Maaş %20 azalsa da haftada 4 gün çalışır mısın?",
+        "en": "Work 4 days a week for 20% less pay?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet, seve seve",
+          "en": "Yes, gladly"
+        },
+        {
+          "id": "b",
+          "tr": "Hayır, maaş kalsın",
+          "en": "No, keep the pay"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-23",
+      "type": "choice",
+      "text": {
+        "tr": "10 yıl sonra nerede yaşamak istersin?",
+        "en": "Where do you want to live in 10 years?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Bugünkü şehrimde",
+          "en": "Same city as now"
+        },
+        {
+          "id": "b",
+          "tr": "Ülkemde başka bir şehirde",
+          "en": "Another city, same country"
+        },
+        {
+          "id": "c",
+          "tr": "Başka bir ülkede",
+          "en": "In another country"
+        }
+      ],
+      "allowComment": true,
+      "category": "future",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "choice",
+      "text": {
+        "tr": "Hayatındaki büyük kararları yapay zekâya bırakır mıydın?",
+        "en": "Would you let AI make big life decisions for you?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet",
+          "en": "Yes"
+        },
+        {
+          "id": "b",
+          "tr": "Sadece küçük kararları",
+          "en": "Only small ones"
+        },
+        {
+          "id": "c",
+          "tr": "Asla",
+          "en": "Never"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-25",
+      "type": "choice",
+      "text": {
+        "tr": "Annen babanla ne sıklıkla konuşursun?",
+        "en": "How often do you talk to your parents?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Her gün",
+          "en": "Every day"
+        },
+        {
+          "id": "b",
+          "tr": "Haftada birkaç kez",
+          "en": "A few times a week"
+        },
+        {
+          "id": "c",
+          "tr": "Haftada bir ya da daha az",
+          "en": "Once a week or less"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-26",
+      "type": "choice",
+      "text": {
+        "tr": "Sabahçı mısın, gece kuşu mu?",
+        "en": "Early bird or night owl?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sabahçı",
+          "en": "Early bird"
+        },
+        {
+          "id": "b",
+          "tr": "Gece kuşu",
+          "en": "Night owl"
+        },
+        {
+          "id": "c",
+          "tr": "İkisi de değil",
+          "en": "Neither"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-27",
+      "type": "choice",
+      "text": {
+        "tr": "Hayalindeki tatil nasıl?",
+        "en": "What is your ideal holiday?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Deniz ve dinlenme",
+          "en": "Beach and relaxing"
+        },
+        {
+          "id": "b",
+          "tr": "Şehir ve kültür",
+          "en": "City and culture"
+        },
+        {
+          "id": "c",
+          "tr": "Doğa ve macera",
+          "en": "Nature and adventure"
+        },
+        {
+          "id": "d",
+          "tr": "Evde kalmak",
+          "en": "Staying at home"
+        }
+      ],
+      "allowComment": true,
+      "category": "travel",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-28",
+      "type": "choice",
+      "text": {
+        "tr": "Birini kırmamak için beyaz yalan söylemek doğru mu?",
+        "en": "Is a white lie okay to spare someone's feelings?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet, genelde",
+          "en": "Yes, usually"
+        },
+        {
+          "id": "b",
+          "tr": "Nadiren",
+          "en": "Only rarely"
+        },
+        {
+          "id": "c",
+          "tr": "Hayır, dürüstlük şart",
+          "en": "No, honesty first"
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-29",
+      "type": "choice",
+      "text": {
+        "tr": "Eline para geçince ilk ne yaparsın?",
+        "en": "When money comes in, what do you do first?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Önce biriktiririm",
+          "en": "Save it first"
+        },
+        {
+          "id": "b",
+          "tr": "Harcar giderim",
+          "en": "Spend as I go"
+        },
+        {
+          "id": "c",
+          "tr": "Artanı biriktiririm",
+          "en": "Save what's left"
+        }
+      ],
+      "allowComment": true,
+      "category": "money",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-30",
+      "type": "choice",
+      "text": {
+        "tr": "Para mutluluk getirir mi?",
+        "en": "Does money buy happiness?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet",
+          "en": "Yes"
+        },
+        {
+          "id": "b",
+          "tr": "Bir noktaya kadar",
+          "en": "Only up to a point"
+        },
+        {
+          "id": "c",
+          "tr": "Hayır",
+          "en": "No"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "scheduled"
+    },
+    {
+      "date": "2026-12-31",
+      "type": "choice",
+      "text": {
+        "tr": "Yılbaşı gecesini nasıl geçireceksin?",
+        "en": "How will you spend New Year's Eve?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Arkadaşlarla eğlence",
+          "en": "Party with friends"
+        },
+        {
+          "id": "b",
+          "tr": "Ailemle",
+          "en": "With my family"
+        },
+        {
+          "id": "c",
+          "tr": "Evde sakin bir gece",
+          "en": "Quiet night at home"
+        },
+        {
+          "id": "d",
+          "tr": "Gece yarısından önce uyurum",
+          "en": "Asleep before midnight"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-01",
+      "type": "choice",
+      "text": {
+        "tr": "Yeni yıl için karar alır mısın?",
+        "en": "Do you make New Year's resolutions?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet, ve tutarım",
+          "en": "Yes, and I keep them"
+        },
+        {
+          "id": "b",
+          "tr": "Evet, sonra vazgeçerim",
+          "en": "Yes, then I give up"
+        },
+        {
+          "id": "c",
+          "tr": "Hayır, almam",
+          "en": "No"
+        }
+      ],
+      "allowComment": true,
+      "category": "future",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-02",
+      "type": "choice",
+      "text": {
+        "tr": "Kahve mi, çay mı?",
+        "en": "Coffee or tea?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Kahve",
+          "en": "Coffee"
+        },
+        {
+          "id": "b",
+          "tr": "Çay",
+          "en": "Tea"
+        },
+        {
+          "id": "c",
+          "tr": "İkisi de değil",
+          "en": "Neither"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-03",
+      "type": "choice",
+      "text": {
+        "tr": "İlk görüşte aşka inanır mısın?",
+        "en": "Do you believe in love at first sight?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet",
+          "en": "Yes"
+        },
+        {
+          "id": "b",
+          "tr": "Belki",
+          "en": "Maybe"
+        },
+        {
+          "id": "c",
+          "tr": "Hayır",
+          "en": "No"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-04",
+      "type": "choice",
+      "text": {
+        "tr": "En verimli nerede çalışırsın?",
+        "en": "Where do you work best?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evde",
+          "en": "At home"
+        },
+        {
+          "id": "b",
+          "tr": "Ofiste",
+          "en": "In an office"
+        },
+        {
+          "id": "c",
+          "tr": "İkisinin karışımı",
+          "en": "A mix of both"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-05",
+      "type": "choice",
+      "text": {
+        "tr": "Bir ay boyunca hangisinden vazgeçerdin?",
+        "en": "Which would you give up for a month?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sosyal medya",
+          "en": "Social media"
+        },
+        {
+          "id": "b",
+          "tr": "Tatlı",
+          "en": "Sweets"
+        },
+        {
+          "id": "c",
+          "tr": "Müzik",
+          "en": "Music"
+        },
+        {
+          "id": "d",
+          "tr": "Kahve ya da çay",
+          "en": "Coffee or tea"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-06",
+      "type": "choice",
+      "text": {
+        "tr": "Hangi süper güce sahip olmak isterdin?",
+        "en": "Which superpower would you pick?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Uçmak",
+          "en": "Flying"
+        },
+        {
+          "id": "b",
+          "tr": "Zihin okumak",
+          "en": "Reading minds"
+        },
+        {
+          "id": "c",
+          "tr": "Görünmez olmak",
+          "en": "Being invisible"
+        },
+        {
+          "id": "d",
+          "tr": "Zamanda yolculuk",
+          "en": "Time travel"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-07",
+      "type": "choice",
+      "text": {
+        "tr": "20 yıl sonra dünya daha iyi bir yer olacak mı?",
+        "en": "Will the world be better in 20 years?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Daha iyi",
+          "en": "Better"
+        },
+        {
+          "id": "b",
+          "tr": "Aşağı yukarı aynı",
+          "en": "About the same"
+        },
+        {
+          "id": "c",
+          "tr": "Daha kötü",
+          "en": "Worse"
+        }
+      ],
+      "allowComment": true,
+      "category": "future",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-08",
+      "type": "choice",
+      "text": {
+        "tr": "İyi bir haberi ilk kime verirsin?",
+        "en": "Who do you tell good news first?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Annem ya da babam",
+          "en": "A parent"
+        },
+        {
+          "id": "b",
+          "tr": "Partnerim",
+          "en": "My partner"
+        },
+        {
+          "id": "c",
+          "tr": "Bir arkadaşım",
+          "en": "A friend"
+        },
+        {
+          "id": "d",
+          "tr": "Henüz kimseye",
+          "en": "No one yet"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-09",
+      "type": "choice",
+      "text": {
+        "tr": "Deniz kenarında mı yaşardın, dağda mı?",
+        "en": "Would you rather live by the sea or in the mountains?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Deniz kenarında",
+          "en": "By the sea"
+        },
+        {
+          "id": "b",
+          "tr": "Dağda",
+          "en": "In the mountains"
+        },
+        {
+          "id": "c",
+          "tr": "Büyük şehirde",
+          "en": "In a big city"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    },
+    {
+      "date": "2027-01-10",
+      "type": "choice",
+      "text": {
+        "tr": "Uyumadan önce son yaptığın şey ne?",
+        "en": "Last thing you do before sleep?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Telefona bakarım",
+          "en": "Scroll my phone"
+        },
+        {
+          "id": "b",
+          "tr": "Kitap okurum",
+          "en": "Read a book"
+        },
+        {
+          "id": "c",
+          "tr": "Biriyle konuşurum",
+          "en": "Talk to someone"
+        },
+        {
+          "id": "d",
+          "tr": "Direkt uyurum",
+          "en": "Just fall asleep"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "scheduled"
+    }
+  ]
+}

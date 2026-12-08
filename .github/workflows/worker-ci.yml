@@ -1,0 +1,58 @@
+name: worker-ci
+
+# Worker + admin panel + store/legal pages (bundled into the Worker as text).
+# No secrets needed: type-check, unit tests and a wrangler dry-run bundle only.
+on:
+  push:
+    paths:
+      - 'worker/**'
+      - 'admin/**'
+      - 'store/**'
+      - '.github/workflows/worker-ci.yml'
+  pull_request:
+    paths:
+      - 'worker/**'
+      - 'admin/**'
+      - 'store/**'
+      - '.github/workflows/worker-ci.yml'
+
+concurrency:
+  group: worker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Admin panel script syntax
+        run: |
+          node -e "const fs=require('fs');const m=fs.readFileSync('../admin/index.html','utf8').match(/<script type=\"module\">([\s\S]*?)<\/script>/);if(!m){console.error('module script not found');process.exit(1)}fs.writeFileSync(process.env.RUNNER_TEMP+'/admin.mjs',m[1])"
+          node --check "$RUNNER_TEMP/admin.mjs"
+
+      - name: Bundle (wrangler deploy --dry-run)
+        run: |
+          node scripts/ensure-static.mjs
+          npx wrangler deploy --dry-run --outdir dist

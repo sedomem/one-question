@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hesap Silme – One Question</title><meta name="robots" content="index,follow">
+<style>
+:root{--bg:#F5F8FB;--sf:#fff;--tx:#0B1420;--t2:#4A5B6E;--bd:rgba(11,20,32,.12);--pr:#1478D4}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1420;--sf:#132233;--tx:#F2F6FA;--t2:#A9B8C8;--bd:rgba(255,255,255,.1);--pr:#3CAFF6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.brand{font-weight:700;color:var(--pr)}
+.tog{display:flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
+.tog button{border:0;background:transparent;color:var(--t2);padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.tog button[aria-pressed=true]{background:var(--pr);color:#fff}
+h1{font-size:28px;line-height:1.2;margin:16px 0 4px}h2{font-size:20px;margin:30px 0 6px}
+.meta{color:var(--t2);font-size:14px}p,li{color:var(--tx)}li{margin:4px 0}
+a{color:var(--pr)}table{border-collapse:collapse;width:100%;font-size:14px;background:var(--sf)}
+th,td{border:1px solid var(--bd);padding:8px;text-align:left;vertical-align:top}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:4px 18px}
+.tablewrap{overflow-x:auto}
+[data-l]{display:none}html[lang=tr] [data-l=tr],html[lang=en] [data-l=en]{display:block}
+html[lang=tr] span[data-l=tr],html[lang=en] span[data-l=en]{display:inline}
+</style></head><body><main>
+<header><span class="brand">One Question</span>
+<div class="tog" role="group" aria-label="Language"><button id="btr" aria-pressed="true">TR</button><button id="ben" aria-pressed="false">EN</button></div></header>
+<div data-l="tr"><h1>Hesap ve Veri Silme</h1><p class="meta">One Question · Son güncelleme: 8 Aralık 2026 · Veri sorumlusu: Mehmet Sedat Yakut (One Question)</p>
+<h2>Yöntem 1: Uygulama içinden (anında)</h2><div class="box"><ol><li>One Question uygulamasını aç ve giriş yap.</li><li><b>Profil</b> sekmesine git.</li><li><b>Ayarlar</b>'a dokun.</li><li><b>Hesabımı sil</b>'e dokun ve onayla.</li></ol></div>
+<h2>Yöntem 2: E-posta ile</h2><p>Uygulamaya erişemiyorsan, giriş yaptığın Google/Apple e-postasından <a href="mailto:sedomem@gmail.com?subject=Hesap%20silme">sedomem@gmail.com</a> adresine "Hesabımı sil" konulu bir e-posta gönder; takma adını belirt. Kimliğini doğrulayıp talebi en geç <b>30 gün</b> içinde tamamlarız.</p>
+<h2>Neler silinir</h2><ul><li>Profilin: takma ad, cinsiyet, doğum yılı/yaş grubu, ülke ve şehir, seri ve sayaçlar</li><li>Tüm cevapların ve yorumların (toplu istatistiklerden cevapların düşülür)</li><li>Verdiğin beğeniler, soru önerilerin, engelleme listen</li><li>Push bildirim belirteci ve bildirim ayarların</li><li>Kimlik doğrulama hesabın (Firebase Authentication: e-posta, ad, sağlayıcı kimliği)</li></ul>
+<h2>Neler saklanabilir</h2><ul><li>Başkalarına ait raporlarda yer alan moderasyon kayıtları ve yasaklı hesaplar için tekrar kaydı önleyen asgari kayıt</li><li>Yasal yükümlülük için gerekli kayıtlar</li><li>Yedekler ve sistem kayıtları; en geç 30 gün içinde silinir</li><li>Reklam verileri Google'da kalır; yönetmek için Google hesabı ve cihaz reklam ayarlarını kullanabilirsin</li></ul>
+<p>Silme geri alınamaz. Apple ile giriş yaptıysan, uygulama erişimini ayrıca iOS Ayarlar → Apple Kimliği → Şifre ve Güvenlik → Apple ile Giriş bölümünden kaldırabilirsin. Ayrıntılar için <a href="privacy">Gizlilik Politikası</a>.</p></div><div data-l="en"><h1>Account and Data Deletion</h1><p class="meta">One Question · Last updated: 8 December 2026 · Data controller: Mehmet Sedat Yakut (One Question)</p>
+<h2>Option 1: In the app (immediate)</h2><div class="box"><ol><li>Open the One Question app and sign in.</li><li>Go to the <b>Profile</b> tab.</li><li>Tap <b>Settings</b>.</li><li>Tap <b>Delete my account</b> and confirm.</li></ol></div>
+<h2>Option 2: By email</h2><p>If you cannot access the app, email <a href="mailto:sedomem@gmail.com?subject=Delete%20my%20account">sedomem@gmail.com</a> from the Google/Apple email you signed in with, with the subject "Delete my account", and include your nickname. We verify your identity and complete the request within <b>30 days</b>.</p>
+<h2>What is deleted</h2><ul><li>Your profile: nickname, gender, birth year/age group, country and city, streak and counters</li><li>All your answers and comments (your answers are removed from aggregate statistics)</li><li>Your likes, question suggestions and block list</li><li>Your push notification token and notification settings</li><li>Your authentication account (Firebase Authentication: email, name, provider ID)</li></ul>
+<h2>What may be retained</h2><ul><li>Moderation records within reports filed by others, and a minimal record for banned accounts to prevent re-registration</li><li>Records required by legal obligations</li><li>Backups and system logs, purged within 30 days</li><li>Advertising data stays with Google; manage it via your Google account and device ad settings</li></ul>
+<p>Deletion is irreversible. If you signed in with Apple, you can also remove the app's access in iOS Settings → Apple ID → Sign-In &amp; Security → Sign in with Apple. See the <a href="privacy">Privacy Policy</a> for details.</p></div>
+<script>
+(function(){var h=document.documentElement;function set(l){h.lang=l;document.title=l=='tr'?"Hesap Silme \u2013 One Question":"Delete Account \u2013 One Question";
+document.getElementById('btr').setAttribute('aria-pressed',l=='tr');document.getElementById('ben').setAttribute('aria-pressed',l=='en');
+try{localStorage.setItem('oqlang',l)}catch(e){}}
+var q=(location.search.match(/lang=(tr|en)/)||[])[1],s;try{s=localStorage.getItem('oqlang')}catch(e){}
+set(q||s||((navigator.language||'tr').slice(0,2)=='tr'?'tr':'en'));
+document.getElementById('btr').onclick=function(){set('tr')};document.getElementById('ben').onclick=function(){set('en')};})();
+</script></main></body></html>

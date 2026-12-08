@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>One Question Yönetim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1420;--surface:#132233;--surface2:#1B2E44;--border:rgba(255,255,255,.08);--text:#F2F6FA;--text2:#A9B8C8;--text3:#6E8094;--primary:#3CAFF6;--primaryDeep:#1478D4;--accent:#FFB547;--success:#2FD27A;--danger:#FF5A5F;--shadow:0 12px 40px rgba(0,0,0,.45);color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#F5F8FB;--surface:#fff;--surface2:#EDF2F7;--border:rgba(11,20,32,.1);--text:#0B1420;--text2:#4A5B6E;--text3:#7C8DA0;--shadow:0 12px 40px rgba(11,20,32,.18);color-scheme:light}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+h1,h2,h3{margin:0;font-weight:600}
+h1{font-size:22px}h2{font-size:16px}h3{font-size:14px}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.hidden{display:none!important}
+.muted{color:var(--text2)}.dim{color:var(--text3);font-size:12px}
+/* layout */
+#app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+nav.side{background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;font-weight:700}
+.logo{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3CAFF6,#1478D4);display:grid;place-items:center;color:#fff;font-weight:700}
+nav.side a.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:var(--text2);text-decoration:none}
+nav.side a.item:hover{background:var(--surface2)}
+nav.side a.item.on{background:rgba(60,175,246,.14);color:var(--primary)}
+nav.side .grow{flex:1}
+.badge{margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:0 7px;line-height:18px}
+main{padding:24px;max-width:1200px;width:100%;margin:0 auto;min-width:0}
+.topbar{display:none}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.head .sp{flex:1}
+@media(max-width:820px){
+ #app{grid-template-columns:1fr}
+ nav.side{position:fixed;z-index:30;left:0;top:0;width:260px;transform:translateX(-105%);transition:transform .2s}
+ nav.side.open{transform:none;box-shadow:var(--shadow)}
+ .topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+ main{padding:16px}
+}
+/* components */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.kpi .v{font-size:26px;font-weight:700;margin-top:4px}
+.kpi .l{color:var(--text2);font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface2);border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{filter:brightness(1.12)}
+.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primaryDeep));border-color:transparent;color:#fff}
+.btn.danger{background:rgba(255,90,95,.14);color:var(--danger);border-color:rgba(255,90,95,.3)}
+.btn.ok{background:rgba(47,210,122,.14);color:var(--success);border-color:rgba(47,210,122,.3)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label.f{display:block;margin-bottom:12px;font-size:12px;color:var(--text2)}
+label.f>span{display:block;margin-bottom:4px}
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=date],input[type=datetime-local],input[type=number],input[type=search],select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:9px 12px;color:var(--text)}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>.f{flex:1;min-width:140px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.cols{grid-template-columns:1fr}}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--text2)}
+.chip.live{background:rgba(47,210,122,.16);color:var(--success)}
+.chip.scheduled{background:rgba(60,175,246,.16);color:var(--primary)}
+.chip.draft{background:rgba(255,181,71,.16);color:var(--accent)}
+.chip.empty,.chip.rejected,.chip.hidden,.chip.banned{background:rgba(255,90,95,.14);color:var(--danger)}
+.chip.approved,.chip.visible,.chip.sent{background:rgba(47,210,122,.16);color:var(--success)}
+.banner{border-radius:14px;padding:12px 16px;margin-bottom:16px;border:1px solid rgba(255,181,71,.4);background:rgba(255,181,71,.1);color:var(--accent)}
+.banner.good{border-color:rgba(47,210,122,.4);background:rgba(47,210,122,.1);color:var(--success)}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.day{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:104px}
+.day:hover{border-color:var(--primary)}
+.day.empty{border-style:dashed;background:transparent}
+.day .d{font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.day .t{color:var(--text2);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text2)}
+.tab.on{background:rgba(60,175,246,.14);color:var(--primary);border-color:transparent}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text3);font-size:12px;font-weight:600}
+.tw{overflow-x:auto}
+.item-card{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);margin-bottom:10px}
+.item-card .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.item-card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.empty-state{text-align:center;padding:40px 16px;color:var(--text2)}
+.spin{width:22px;height:22px;border:3px solid var(--surface2);border-top-color:var(--primary);border-radius:50%;animation:s .8s linear infinite;margin:40px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+.bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:4px 0 10px}
+.bar>i{display:block;height:100%}
+/* drawer & modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;justify-content:flex-end}
+.scrim.center{justify-content:center;align-items:center;padding:16px;z-index:60}
+.drawer{width:min(560px,100%);height:100%;background:var(--surface);overflow:auto;padding:20px;box-shadow:var(--shadow)}
+.modal{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.modal.wide{width:min(760px,100%)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.optrow{display:grid;grid-template-columns:24px 1fr 1fr 32px;gap:8px;margin-bottom:8px;align-items:center}
+.optrow b{color:var(--text3);text-transform:uppercase}
+@media(max-width:520px){.optrow{grid-template-columns:20px 1fr 32px}.optrow .en{grid-column:2/3}}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:100;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
+.toast{background:var(--surface2);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);animation:in .2s}
+.toast.err{border-left-color:var(--danger)}.toast.ok{border-left-color:var(--success)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+#login .card{width:min(400px,100%);padding:28px}
+.chartbox{position:relative;height:260px}
+</style>
+</head>
+<body>
+<div id="login" class="hidden"></div>
+<div id="app" class="hidden">
+  <nav class="side" id="side" aria-label="Ana menü"></nav>
+  <div>
+    <div class="topbar"><button class="btn sm" data-act="menu" aria-label="Menü">☰</button><b>One Question</b></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const app = initializeApp({apiKey:"AIzaSyAfC9O9Wt_6VZCel9P6CMUlOaKScXowMeU",authDomain:"one-question-8e3bc.firebaseapp.com",projectId:"one-question-8e3bc",storageBucket:"one-question-8e3bc.firebasestorage.app",messagingSenderId:"4603457953",appId:"1:4603457953:web:d26c47589086ab78559be0"});
+const auth = getAuth(app);
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr = (r,...keys)=>{ if(Array.isArray(r)) return r; for(const k of keys) if(Array.isArray(r?.[k])) return r[k]; return []; };
+
+/* ---------- API ---------- */
+class ApiError extends Error{constructor(m,status,code,details){super(m);this.status=status;this.code=code;this.details=details}}
+async function api(path,{method='GET',body}={}){
+  const u = auth.currentUser;
+  if(!u) throw new ApiError('Oturum açılmamış',401);
+  const token = await u.getIdToken(); // refreshes automatically when expired
+  let res;
+  try{
+    res = await fetch(path,{method,headers:{Authorization:'Bearer '+token,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined});
+  }catch(e){ throw new ApiError('Sunucuya ulaşılamadı. Bağlantını kontrol et.',0); }
+  let data=null; try{ data = await res.json(); }catch{}
+  if(!res.ok) throw new ApiError(data?.error?.message||('İstek başarısız ('+res.status+')'),res.status,data?.error?.code,data?.error?.details);
+  return data;
+}
+const fail = e => { if(e.status===403) return showLogin(true); toast(e.message,'err'); };
+
+/* ---------- UI helpers ---------- */
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),kind==='err'?6000:3500)}
+const loading = ()=> $('#view').innerHTML='<div class="spin" role="status" aria-label="Yükleniyor"></div>';
+const emptyState = (t,sub='')=>`<div class="empty-state"><div style="font-size:32px">🗒️</div><b>${esc(t)}</b><div>${esc(sub)}</div></div>`;
+const todayId = ()=>new Date().toISOString().slice(0,10);
+const addDays=(id,n)=>{const d=new Date(id+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const fmtDate=(id,o={day:'numeric',month:'short',weekday:'short'})=>new Date(id+'T00:00:00Z').toLocaleDateString('tr-TR',{...o,timeZone:'UTC'});
+const fmtTime=v=>{ if(!v) return '–'; const d=new Date(v._seconds?v._seconds*1000:v.seconds?v.seconds*1000:v); return isNaN(d)?'–':d.toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}) };
+const num=n=>Number(n||0).toLocaleString('tr-TR');
+function overlay(html,{center=true,wide=false,onClose}={}){
+  const prev=document.activeElement;
+  const s=document.createElement('div');s.className='scrim'+(center?' center':'');
+  s.innerHTML=center?`<div class="modal${wide?' wide':''}" role="dialog" aria-modal="true">${html}</div>`:`<div class="drawer" role="dialog" aria-modal="true">${html}</div>`;
+  const close=r=>{s.remove();document.removeEventListener('keydown',key,true);prev?.focus?.();onClose?.(r)};
+  const key=e=>{if(e.key==='Escape'&&s===[...$$('.scrim')].pop()){e.stopPropagation();close()}};
+  document.addEventListener('keydown',key,true);
+  s.addEventListener('mousedown',e=>{if(e.target===s)close()});
+  document.body.append(s);
+  (s.querySelector('[autofocus],input,textarea,select,button')||s).focus();
+  s.close=close;return s;
+}
+function confirmDlg(msg,{ok='Onayla',cancel='Vazgeç',danger=false,title='Emin misin?'}={}){
+  return new Promise(res=>{
+    const s=overlay(`<h2>${esc(title)}</h2><p class="muted">${esc(msg)}</p><div class="foot"><button class="btn" data-r="0">${esc(cancel)}</button><button class="btn ${danger?'danger':'primary'}" data-r="1" autofocus>${esc(ok)}</button></div>`,{onClose:()=>res(false)});
+    s.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){res(b.dataset.r==='1');s.remove()}});
+  });
+}
+function dateDlg(title,def){
+  return new Promise(res=>{
+    const s=overlay(`<h2>${esc(title)}</h2><form><label class="f"><span>Tarih (UTC)</span><input type="date" required value="${esc(def)}" min="${todayId()}" autofocus></label><div class="foot"><button type="button" class="btn" data-r="0">Vazgeç</button><button class="btn primary">Tamam</button></div></form>`,{onClose:()=>res(null)});
+    s.addEventListener('click',e=>{if(e.target.closest('[data-r="0"]'))s.close()});
+    $('form',s).addEventListener('submit',e=>{e.preventDefault();res($('input',s).value);s.remove()});
+  });
+}
+async function busy(btn,fn){ if(btn)btn.disabled=true; try{return await fn()}catch(e){fail(e)}finally{if(btn&&btn.isConnected)btn.disabled=false} }
+
+/* ---------- Auth / login ---------- */
+function showLogin(forbidden=false){
+  $('#app').classList.add('hidden');const l=$('#login');l.classList.remove('hidden');
+  const u=auth.currentUser;
+  l.innerHTML=`<div class="card"><div class="brand" style="padding:0 0 18px"><div class="logo">?</div><span>One Question Yönetim</span></div>
+  ${forbidden&&u?`<h2>Yönetici yetkin yok</h2><p class="muted"><b>${esc(u.email)}</b> hesabı yönetici değil. “Yönetici yap” yalnızca yapılandırılmış sahip e-postası için ve sistemde henüz hiç yönetici yoksa çalışır.</p>
+  <div class="row"><button class="btn primary" data-act="bootstrap">Yönetici yap</button><button class="btn" data-act="logout">Çıkış</button></div>`
+  :`<form id="lf"><label class="f"><span>E-posta</span><input type="email" name="e" required autocomplete="username" autofocus></label><label class="f"><span>Şifre</span><input type="password" name="p" required autocomplete="current-password"></label><button class="btn primary" style="width:100%;justify-content:center">Giriş yap</button><p class="dim" id="lerr" role="alert"></p></form>`}</div>`;
+  $('#lf')?.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=$('button',f);b.disabled=true;
+    try{await signInWithEmailAndPassword(auth,f.e.value.trim(),f.p.value)}
+    catch(err){$('#lerr').style.color='var(--danger)';$('#lerr').textContent=/invalid|wrong|user-not-found|credential/i.test(err.code+err.message)?'E-posta veya şifre hatalı.':/too-many/.test(err.code)?'Çok fazla deneme. Biraz bekle.':'Giriş yapılamadı: '+err.code;b.disabled=false}});
+}
+async function enter(){
+  try{ await api('/admin/metrics?days=1'); }
+  catch(e){ if(e.status===403) return showLogin(true); if(e.status!==401){ toast(e.message,'err'); } }
+  $('#login').classList.add('hidden');$('#app').classList.remove('hidden');renderNav();route();
+}
+onAuthStateChanged(auth,u=>{ if(!u) showLogin(); else enter(); });
+
+/* ---------- Nav & router ---------- */
+const ROUTES=[['dashboard','📊','Dashboard'],['calendar','🗓️','Soru Takvimi'],['moderation','🛡️','Moderasyon'],['suggestions','💡','Öneriler'],['notifications','🔔','Bildirimler'],['users','👥','Kullanıcılar'],['settings','⚙️','Ayarlar']];
+const badges={};
+function renderNav(){
+  const cur=(location.hash.replace('#/','')||'dashboard').split('/')[0];
+  $('#side').innerHTML=`<div class="brand"><div class="logo">?</div>One Question</div>`+ROUTES.map(([k,i,n])=>`<a class="item ${cur===k?'on':''}" href="#/${k}">${i} ${n}${badges[k]?`<span class="badge">${badges[k]}</span>`:''}</a>`).join('')+`<div class="grow"></div><div class="dim" style="padding:8px 12px;overflow:hidden;text-overflow:ellipsis">${esc(auth.currentUser?.email||'')}</div><a class="item" href="#" data-act="logout">↩ Çıkış</a>`;
+}
+let chart=[];const killCharts=()=>{chart.forEach(c=>c.destroy());chart=[]};
+const views={};
+async function route(){
+  if(!auth.currentUser||$('#app').classList.contains('hidden'))return;
+  const k=(location.hash.replace('#/','')||'dashboard').split('/')[0];
+  renderNav();$('#side').classList.remove('open');killCharts();loading();
+  try{ await (views[k]||views.dashboard)(); }catch(e){ if(e.status===403) return showLogin(true);
+    $('#view').innerHTML=`<div class="empty-state"><b>Yüklenemedi</b><div>${esc(e.message)}</div><p><button class="btn" data-act="reload">Tekrar dene</button></p></div>`; }
+}
+addEventListener('hashchange',route);
+const head=(t,extra='')=>`<div class="head"><h1>${t}</h1><div class="sp"></div>${extra}</div>`;
+const optColors={a:'#3CAFF6',b:'#FF8A5B',c:'#9B7BFF',d:'#2FD27A'};
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- Dashboard ---------- */
+views.dashboard=async()=>{
+  const [m,t,mod,sug]=await Promise.allSettled([api('/admin/metrics?days=30'),fetch('/v1/today?lang=tr').then(r=>r.json()),api('/admin/moderation'),api('/admin/suggestions')]);
+  if(m.status==='rejected') throw m.reason;
+  const M=m.value, days=arr(M,'metrics','days','items').slice().sort((a,b)=>(a.date||a.id||'')<(b.date||b.id||'')?-1:1);
+  const dOf=x=>x.date||x.id;
+  const last=days[days.length-1]||{}; const today=days.find(x=>dOf(x)===todayId())||last;
+  const pendM=mod.status==='fulfilled'?arr(mod.value,'answers','pending').length+arr(mod.value,'reports').length:'–';
+  const pendS=sug.status==='fulfilled'?arr(sug.value,'suggestions','items').filter(s=>(s.status||'pending')==='pending').length:'–';
+  badges.moderation=pendM>0?pendM:0;badges.suggestions=pendS>0?pendS:0;renderNav();
+  const T=t.status==='fulfilled'?t.value:{};
+  const stats=M.today||M.todayStats||T.stats||{};
+  const byOpt=stats.byOption||{}; const tot=Object.values(byOpt).reduce((a,b)=>a+b,0)||stats.total||0;
+  const q=T.question;
+  const kp=(l,v)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  $('#view').innerHTML=head('Dashboard',q?`<a class="btn" href="#/calendar/${esc(q.id||todayId())}">Bugünün sorusu →</a>`:'')+
+  `<div class="grid kpis">${kp('Bugünkü cevap',num(today.answers??stats.total))}${kp('DAU',num(today.dau))}${kp('Yeni kullanıcı',num(today.newUsers))}${kp('Ülke',num(today.countries??T.stats?.countries))}${kp('Bekleyen moderasyon',pendM)}${kp('Bekleyen öneri',pendS)}</div>
+  ${q?`<div class="card" style="margin-top:12px"><span class="dim">Bugünün sorusu · ${esc(todayId())}</span><h2 style="margin-top:4px">${esc(q.text?.tr||q.text||'')}</h2></div>`:`<div class="banner" style="margin-top:12px">Bugün için yayında soru yok. <a href="#/calendar">Takvime git</a></div>`}
+  <div class="grid two" style="margin-top:12px"><div class="card"><h3>Son 30 gün</h3><div class="chartbox"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h3>En çok cevap veren ülkeler</h3><div class="chartbox"><canvas id="c2"></canvas></div></div></div>
+  <div class="card" style="margin-top:12px"><h3>Bugünün seçenek dağılımı</h3><div id="split" style="margin-top:10px"></div></div>`;
+  const grid=cssv('--border'),tc=cssv('--text2');
+  Chart.defaults.color=tc;Chart.defaults.font.family='Inter,system-ui,sans-serif';
+  if(days.length) chart.push(new Chart($('#c1'),{type:'line',data:{labels:days.map(d=>fmtDate(dOf(d),{day:'numeric',month:'short'})),datasets:[{label:'Cevap',data:days.map(d=>d.answers||0),borderColor:'#3CAFF6',backgroundColor:'rgba(60,175,246,.15)',fill:true,tension:.3,pointRadius:0},{label:'DAU',data:days.map(d=>d.dau||0),borderColor:'#FFB547',tension:.3,pointRadius:0}]},options:{maintainAspectRatio:false,scales:{x:{grid:{color:grid},ticks:{maxTicksLimit:6}},y:{grid:{color:grid},beginAtZero:true}},interaction:{mode:'index',intersect:false}}}));
+  else $('#c1').parentNode.innerHTML=emptyState('Henüz metrik yok');
+  let tc2=M.topCountries||M.countries; if(!Array.isArray(tc2)){ const bc=stats.byCountry||last.byCountry||{}; tc2=Object.entries(bc).map(([country,v])=>({country,count:v.total??v})); }
+  tc2=tc2.map(c=>Array.isArray(c)?{country:c[0],count:c[1]}:c).sort((a,b)=>b.count-a.count).slice(0,8);
+  if(tc2.length) chart.push(new Chart($('#c2'),{type:'bar',data:{labels:tc2.map(c=>c.country),datasets:[{data:tc2.map(c=>c.count),backgroundColor:'#3CAFF6',borderRadius:6}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:grid},beginAtZero:true},y:{grid:{display:false}}}}}));
+  else $('#c2').parentNode.innerHTML=emptyState('Ülke verisi yok');
+  const entries=Object.entries(byOpt);
+  $('#split').innerHTML=entries.length?entries.map(([k,v])=>{const p=tot?Math.round(v/tot*100):0;const o=q?.options?.find(o=>o.id===k);return `<div class="row" style="justify-content:space-between"><span><b style="color:${optColors[k]}">${k.toUpperCase()}</b> ${esc(o?.tr||'')}</span><span>${num(v)} · %${p}</span></div><div class="bar"><i style="width:${p}%;background:${optColors[k]||'var(--primary)'}"></i></div>`}).join(''):emptyState('Bugün için seçenek verisi yok');
+};
+
+/* ---------- Soru Takvimi ---------- */
+let QS={};let calTab='next';
+const blankQ=id=>({id,type:'choice',text:{tr:'',en:''},options:[{id:'a',tr:'',en:''},{id:'b',tr:'',en:''}],allowComment:true,category:'',status:'draft'});
+views.calendar=async()=>{
+  const r=await api('/admin/questions'); QS={};arr(r,'questions','items').forEach(q=>{QS[q.id]=q});
+  const td=todayId();
+  const next=Array.from({length:60},(_,i)=>addDays(td,i)); const past=Array.from({length:30},(_,i)=>addDays(td,-i-1));
+  const empties=next.slice(0,14).filter(d=>!QS[d]);
+  const st=d=>QS[d]?(QS[d].status||'draft'):'empty';
+  const lbl={live:'Yayında',scheduled:'Planlı',draft:'Taslak',empty:'Boş',archived:'Arşiv'};
+  const list=calTab==='next'?next:past;
+  $('#view').innerHTML=head('Soru Takvimi',`<button class="btn" data-act="imp">⬆️ İçe aktar (JSON)</button><input type="file" id="impf" accept=".json,application/json" hidden><button class="btn" data-act="gen">✨ AI ile soru üret</button><button class="btn primary" data-act="newq">+ Yeni soru</button>`)+
+  (empties.length?`<div class="banner" role="alert">⚠️ Önümüzdeki 14 günün <b>${empties.length}</b> gününde soru yok: ${empties.slice(0,5).map(d=>fmtDate(d,{day:'numeric',month:'short'})).join(', ')}${empties.length>5?'…':''}</div>`:`<div class="banner good">Önümüzdeki 14 gün dolu.</div>`)+
+  `<div class="tabs"><button class="tab ${calTab==='next'?'on':''}" data-act="tab" data-v="next">Önümüzdeki 60 gün</button><button class="tab ${calTab==='past'?'on':''}" data-act="tab" data-v="past">Geçmiş 30 gün</button></div>
+  <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span class="chip ${s}">${lbl[s]||s}</span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span></button>`}).join('')}</div>`;
+  $('#impf').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importQuestions(f)});
+  const dl=location.hash.split('/')[2]; if(dl&&/^\d{4}-\d\d-\d\d$/.test(dl)){ history.replaceState(null,'','#/calendar'); openEditor(dl); }
+};
+/* JSON import: [{date|id:'YYYY-MM-DD', text:{tr,en}, type, options:[{tr,en}], allowComment, category, status}] or {questions:[...]} */
+async function importQuestions(file){
+  let data;try{data=JSON.parse(await file.text())}catch{return toast('Geçersiz JSON dosyası','err')}
+  const questions=Array.isArray(data)?data:data?.questions;
+  if(!Array.isArray(questions)||!questions.length)return toast('JSON içinde soru listesi bulunamadı','err');
+  const dup=questions.filter(q=>QS[q?.date??q?.id]).length;
+  let overwrite=false;
+  if(dup)overwrite=await confirmDlg(`${questions.length} sorudan ${dup} tanesinin tarihinde zaten soru var. Üzerine yazılsın mı? (Hayır: o tarihler atlanır)`,{danger:true,ok:'Üzerine yaz',cancel:'Atla'});
+  try{
+    const r=await api('/admin/questions/import',{method:'POST',body:{questions,overwrite}});
+    toast(`İçe aktarıldı: ${r.created.length} yeni, ${r.updated.length} güncellendi, ${r.skipped.length} atlandı`,'ok');views.calendar();
+  }catch(e){
+    if(e.code==='INVALID_IMPORT'&&Array.isArray(e.details))toast('Hatalı kayıtlar: '+e.details.slice(0,5).map(x=>`#${x.index+1}${x.id?' ('+x.id+')':''}: ${x.message}`).join(' · ')+(e.details.length>5?' …':''),'err');
+    else fail(e);
+  }
+}
+const CATS=['Genel','Toplum','Aşk & İlişkiler','Yemek','Seyahat','Teknoloji','Para','Spor','Etik','Eğlence','Hayat'];
+function optRows(o){return o.map((x,i)=>`<div class="optrow"><b>${x.id}</b><input type="text" class="o-tr" placeholder="TR" value="${esc(x.tr)}" aria-label="Seçenek ${x.id} TR" maxlength="60"><input type="text" class="o-en en" placeholder="EN" value="${esc(x.en)}" aria-label="Seçenek ${x.id} EN" maxlength="60"><button type="button" class="btn sm danger" data-act="delopt" data-i="${i}" aria-label="Seçeneği sil" ${o.length<=2?'disabled':''}>✕</button></div>`).join('')}
+let ED=null,EDS=null;
+function openEditor(id,preset){
+  const ex=QS[id]; ED=ex?JSON.parse(JSON.stringify(ex)):blankQ(id); ED.isNew=!ex; if(preset) Object.assign(ED,preset,{id});
+  ED.sponsor=ED.sponsor||{name:'',url:'',logoUrl:''};
+  renderEditor();
+}
+function renderEditor(){
+  const q=ED,past=!q.isNew&&q.status==='archived';
+  const html=`<div class="head"><h2>${q.isNew?'Yeni soru':'Soruyu düzenle'}</h2><div class="sp"></div><button class="btn sm" data-act="closeed" aria-label="Kapat">✕</button></div>
+  <form id="qf">
+  <div class="cols"><label class="f"><span>Tarih (UTC)</span><input type="date" name="date" value="${esc(q.id)}" ${q.isNew?'':'disabled'} required></label>
+  <label class="f"><span>Durum</span><select name="status">${['draft','scheduled','live','archived'].map(s=>`<option value="${s}" ${q.status===s?'selected':''}>${{draft:'Taslak',scheduled:'Planlı',live:'Yayında',archived:'Arşiv'}[s]}</option>`).join('')}</select></label></div>
+  <div class="cols"><label class="f"><span>Tür</span><select name="type" data-act="type"><option value="choice" ${q.type==='choice'?'selected':''}>Seçenekli</option><option value="text" ${q.type==='text'?'selected':''}>Metin</option></select></label>
+  <label class="f"><span>Kategori</span><input type="text" name="category" list="cats" value="${esc(q.category)}"><datalist id="cats">${CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label></div>
+  <label class="f"><span>Soru (TR)</span><textarea name="ttr" required maxlength="200">${esc(q.text.tr)}</textarea></label>
+  <label class="f"><span>Question (EN)</span><textarea name="ten" required maxlength="200">${esc(q.text.en)}</textarea></label>
+  <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="trans">EN'e çevir</button><button type="button" class="btn sm" data-act="gen-fill">✨ AI ile soru üret</button></div>
+  ${q.type==='choice'?`<div class="row" style="justify-content:space-between"><h3>Seçenekler (2–4)</h3><button type="button" class="btn sm" data-act="addopt" ${q.options.length>=4?'disabled':''}>+ Ekle</button></div><div id="opts" style="margin-top:8px">${optRows(q.options)}</div>`:''}
+  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="allowComment" ${q.allowComment?'checked':''}> <span style="margin:0">Yorumlara izin ver</span></label>
+  <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor</summary>
+  <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
+  ${q.aiSummary?`<div class="card" style="margin:10px 0"><h3>AI özeti</h3><p class="muted">${esc(q.aiSummary.tr)}</p><p class="dim">${esc(q.aiSummary.en)}</p></div>`:''}
+  ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button></div>`:''}
+  <div class="foot">${q.isNew?'':'<button type="button" class="btn danger" data-act="delq" style="margin-right:auto">Sil</button>'}<button type="button" class="btn" data-act="closeed">Vazgeç</button><button class="btn primary">Kaydet</button></div></form>`;
+  if(EDS){const sc=$('.drawer',EDS).scrollTop;$('.drawer',EDS).innerHTML=html;$('.drawer',EDS).scrollTop=sc}
+  else{EDS=overlay(html,{center:false,onClose:()=>{EDS=null}});}
+  $('#qf',EDS).addEventListener('submit',e=>{e.preventDefault();saveQ(e.submitter||$('.btn.primary',e.target))});
+}
+function collect(){
+  const f=$('#qf',EDS);if(!f)return ED;const q=ED;
+  q.status=f.status.value;q.type=f.type.value;q.category=f.category.value.trim();q.text={tr:f.ttr.value.trim(),en:f.ten.value.trim()};q.allowComment=f.allowComment.checked;
+  q.sponsor={name:f.sname.value.trim(),url:f.surl.value.trim(),logoUrl:f.slogo.value.trim()};
+  if(q.type==='choice'){const rows=$$('.optrow',f);q.options=rows.map((r,i)=>({id:'abcd'[i],tr:$('.o-tr',r).value.trim(),en:$('.o-en',r).value.trim()}))}
+  if(q.isNew)q.id=f.date.value;return q;
+}
+async function saveQ(btn){
+  const q=collect();
+  if(!q.id) return toast('Tarih seç','err'); if(!q.text.tr||!q.text.en) return toast('TR ve EN soru metni gerekli','err');
+  if(q.type==='choice'&&q.options.some(o=>!o.tr||!o.en)) return toast('Tüm seçeneklerin TR ve EN metni gerekli','err');
+  if(q.isNew&&QS[q.id]&&!await confirmDlg('Bu tarihte zaten bir soru var. Üzerine yazılsın mı?',{danger:true,ok:'Üzerine yaz'}))return;
+  const body={text:q.text,type:q.type,allowComment:q.allowComment,category:q.category,status:q.status};
+  if(q.type==='choice')body.options=q.options; if(q.sponsor.name)body.sponsor=q.sponsor;
+  await busy(btn,async()=>{
+    if(q.isNew&&!QS[q.id])await api('/admin/questions',{method:'POST',body:{id:q.id,...body}});else await api('/admin/questions/'+q.id,{method:'PUT',body});
+    toast('Kaydedildi','ok');EDS?.close();route();
+  });
+}
+async function genModal(target){
+  const s=overlay(`<h2>✨ AI ile soru üret</h2><form id="gf" class="row"><label class="f"><span>Kategori</span><input type="text" name="cat" list="cats" placeholder="isteğe bağlı"></label><label class="f" style="max-width:100px"><span>Adet</span><input type="number" name="n" min="1" max="10" value="5"></label><button class="btn primary" style="margin-bottom:12px">Üret</button></form><div id="gres"></div><div class="foot"><button class="btn" data-r="x">Kapat</button></div>`,{wide:true});
+  $('[data-r]',s).onclick=()=>s.close();
+  $('#gf',s).addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=$('button',f),box=$('#gres',s);box.innerHTML='<div class="spin"></div>';
+    await busy(b,async()=>{
+      let r;try{r=await api('/admin/ai/generate',{method:'POST',body:{category:f.cat.value.trim()||undefined,count:+f.n.value||5}})}catch(err){box.innerHTML='';throw err}
+      const drafts=arr(r,'questions','drafts','items');
+      if(!drafts.length){box.innerHTML=emptyState('Taslak üretilemedi');return}
+      let free=Array.from({length:60},(_,i)=>addDays(todayId(),i)).filter(d=>!QS[d]);
+      box.innerHTML=drafts.map((d,i)=>`<div class="item-card"><div class="body"><b>${esc(d.text?.tr)}</b><div class="dim">${esc(d.text?.en)}</div><div class="dim">${(d.options||[]).map(o=>esc(o.tr)).join(' · ')}</div></div>${target?`<button class="btn sm primary" data-use="${i}">Forma uygula</button>`:`<div><input type="date" aria-label="Tarih" value="${free[i]||''}" min="${todayId()}" style="width:150px;margin-bottom:6px"><button class="btn sm primary" data-use="${i}">Bu tarihe ekle</button></div>`}</div>`).join('');
+      box.onclick=async ev=>{const bt=ev.target.closest('[data-use]');if(!bt)return;const d=drafts[+bt.dataset.use];
+        const norm={text:d.text,type:d.type||'choice',options:d.options,allowComment:d.allowComment!==false,category:d.category||f.cat.value.trim()};
+        if(target){Object.assign(ED,collect(),norm);s.close();renderEditor();return}
+        const date=$('input',bt.parentNode).value;if(!date)return toast('Tarih seç','err');
+        if(QS[date]&&!await confirmDlg('Bu tarihte zaten soru var. Üzerine yazılsın mı?',{danger:true}))return;
+        await busy(bt,async()=>{const body={...norm,status:'draft'};if(QS[date])await api('/admin/questions/'+date,{method:'PUT',body});else await api('/admin/questions',{method:'POST',body:{id:date,...body}});QS[date]=body;bt.textContent='Eklendi ✓';bt.disabled=true;toast(fmtDate(date)+' için taslak eklendi','ok')});
+      };
+    });
+  });
+}
+async function tr(text){const r=await api('/admin/ai/translate',{method:'POST',body:{text,from:'tr',to:'en'}});return r.text||r.translation||r.translated||''}
+
+/* ---------- Moderasyon ---------- */
+let MOD={answers:[],reports:[]},sel=new Set();
+views.moderation=async()=>{
+  const r=await api('/admin/moderation');MOD={answers:arr(r,'answers','pending'),reports:arr(r,'reports')};sel.clear();renderMod();
+};
+function renderMod(){
+  const a=MOD.answers,rp=MOD.reports;badges.moderation=a.length+rp.length;renderNav();
+  const card=(x,kind)=>{const id=x.answerId||x.id;const an=x.answer||x;
+    return `<div class="item-card"><input type="checkbox" data-sel="${esc(id)}" aria-label="Seç" ${sel.has(id)?'checked':''}><div class="body"><div class="row" style="gap:6px"><b>${esc(an.nickname||'?')}</b><span class="chip">${esc(an.country||'–')}</span>${an.city?`<span class="dim">${esc(an.city)}</span>`:''}${kind==='r'?`<span class="chip hidden">Rapor: ${esc(x.reason)}</span>`:''}</div>
+    <p style="margin:6px 0">${esc(an.comment||'(yorum yok)')}</p>${an.moderation?.reason?`<div class="dim">AI: ${esc(an.moderation.reason)}</div>`:''}
+    <div class="acts"><button class="btn sm ok" data-act="mod" data-a="approve" data-id="${esc(id)}">Onayla</button><button class="btn sm" data-act="mod" data-a="hide" data-id="${esc(id)}">Gizle</button><button class="btn sm danger" data-act="mod" data-a="ban" data-id="${esc(id)}">Kullanıcıyı yasakla</button></div></div></div>`};
+  $('#view').innerHTML=head('Moderasyon',`<label class="row dim"><input type="checkbox" data-act="selall"> Tümünü seç</label><button class="btn sm ok" data-act="bulk" data-a="approve" ${sel.size?'':'disabled'}>Onayla (${sel.size})</button><button class="btn sm" data-act="bulk" data-a="hide" ${sel.size?'':'disabled'}>Gizle (${sel.size})</button>`)+
+  `<h2 style="margin-bottom:10px">Bekleyen cevaplar (${a.length})</h2>${a.map(x=>card(x,'a')).join('')||emptyState('Bekleyen cevap yok','Her şey temiz 🎉')}
+  <h2 style="margin:20px 0 10px">Açık raporlar (${rp.length})</h2>${rp.map(x=>card(x,'r')).join('')||emptyState('Açık rapor yok')}`;
+}
+async function modAct(id,action){
+  await api('/admin/moderation/'+encodeURIComponent(id),{method:'POST',body:{action}});
+  MOD.answers=MOD.answers.filter(x=>(x.answerId||x.id)!==id);MOD.reports=MOD.reports.filter(x=>(x.answerId||x.id)!==id);sel.delete(id);
+}
+
+/* ---------- Öneriler ---------- */
+let SUG=[],sugF='pending';
+views.suggestions=async()=>{const r=await api('/admin/suggestions');SUG=arr(r,'suggestions','items');renderSug()};
+function renderSug(){
+  const L=SUG.filter(s=>sugF==='all'||(s.status||'pending')===sugF);
+  badges.suggestions=SUG.filter(s=>(s.status||'pending')==='pending').length;renderNav();
+  $('#view').innerHTML=head('Öneriler',`<select data-act="sugf" aria-label="Duruma göre filtre" style="width:auto">${[['pending','Bekleyen'],['approved','Onaylı'],['rejected','Reddedilen'],['used','Kullanılan'],['all','Tümü']].map(([v,n])=>`<option value="${v}" ${sugF===v?'selected':''}>${n}</option>`).join('')}</select>`)+
+  (L.map(s=>`<div class="item-card"><div class="body"><p style="margin:0 0 6px">${esc(s.text)}</p><div class="dim">${esc(s.nickname||'?')} · ${esc((s.lang||'').toUpperCase())} · ${fmtTime(s.createdAt)} · <span class="chip ${esc(s.status)}">${esc(s.status||'pending')}</span>${s.questionId?` · <a href="#/calendar/${esc(s.questionId)}">${esc(s.questionId)}</a>`:''}</div>
+  ${(s.status||'pending')==='pending'?`<div class="acts"><button class="btn sm ok" data-act="sugok" data-id="${esc(s.id)}">Onayla</button><button class="btn sm danger" data-act="sugno" data-id="${esc(s.id)}">Reddet</button></div>`:''}</div></div>`).join('')||emptyState('Öneri yok','Bu filtreyle eşleşen öneri bulunamadı.'));
+}
+
+/* ---------- Bildirimler ---------- */
+const TPL={q:{tr:['Günün sorusu hazır 🌍','Bugün dünya ne cevap verecek? Sen de katıl.'],en:['Today\'s question is here 🌍','What will the world answer today? Join in.']},s:{tr:['Serini kaybetme 🔥','Bugünkü soruyu cevaplayıp serini sürdür.'],en:['Keep your streak 🔥','Answer today\'s question to keep it going.']},r:{tr:['Sonuçlar açıklandı 📊','Dünün sorusunda dünya nasıl cevap verdi, gör.'],en:['Results are in 📊','See how the world answered yesterday.']}};
+views.notifications=async()=>{
+  const r=await api('/admin/notifications');const L=arr(r,'notifications','items');
+  $('#view').innerHTML=head('Bildirimler')+`<div class="card"><div class="row" style="margin-bottom:10px"><span class="muted">Şablon:</span><button class="btn sm" data-act="tpl" data-k="q">Günün sorusu</button><button class="btn sm" data-act="tpl" data-k="s">Seri hatırlatma</button><button class="btn sm" data-act="tpl" data-k="r">Sonuçlar açıklandı</button></div>
+  <form id="nf"><div class="cols"><label class="f"><span>Başlık (TR)</span><input type="text" name="ttr" required maxlength="60"></label><label class="f"><span>Title (EN)</span><input type="text" name="ten" required maxlength="60"></label></div>
+  <div class="cols"><label class="f"><span>Mesaj (TR)</span><textarea name="btr" required maxlength="178"></textarea></label><label class="f"><span>Body (EN)</span><textarea name="ben" required maxlength="178"></textarea></label></div>
+  <div class="row"><label class="f"><span>Hedef</span><select name="target"><option value="all">Herkes</option><option value="tr">Türkçe (tr)</option><option value="en">İngilizce (en)</option></select></label><label class="f"><span>Zamanlama (boş = hemen gönder)</span><input type="datetime-local" name="at"></label></div>
+  <div class="foot"><button class="btn primary">Gönder / Planla</button></div></form></div>
+  <h2 style="margin:20px 0 10px">Geçmiş</h2><div class="card tw">${L.length?`<table><thead><tr><th>Başlık</th><th>Hedef</th><th>Zaman</th><th>Durum</th><th>Gönderilen</th></tr></thead><tbody>${L.map(n=>`<tr><td><b>${esc(n.title?.tr)}</b><div class="dim">${esc(n.body?.tr)}</div></td><td>${esc(n.target)}</td><td>${fmtTime(n.sentAt||n.scheduledAt)}</td><td><span class="chip ${n.sentAt||n.status==='sent'?'sent':'scheduled'}">${esc(n.status||(n.sentAt?'sent':'scheduled'))}</span></td><td>${num(n.sentCount)}</td></tr>`).join('')}</tbody></table>`:emptyState('Henüz bildirim yok')}</div>`;
+  $('#nf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const at=f.at.value?new Date(f.at.value):null;
+    if(at&&at<=new Date())return toast('Zamanlama gelecekte olmalı','err');
+    if(!await confirmDlg(at?`Bildirim ${at.toLocaleString('tr-TR')} için planlanacak.`:`Bildirim hemen "${f.target.value}" hedefine gönderilecek.`,{ok:at?'Planla':'Şimdi gönder'}))return;
+    await busy($('button',f),async()=>{await api('/admin/notifications',{method:'POST',body:{title:{tr:f.ttr.value,en:f.ten.value},body:{tr:f.btr.value,en:f.ben.value},target:f.target.value,...(at?{scheduledAt:at.toISOString()}:{})}});toast(at?'Planlandı':'Gönderim başlatıldı','ok');route()});
+  });
+};
+
+/* ---------- Kullanıcılar ---------- */
+views.users=async()=>{
+  $('#view').innerHTML=head('Kullanıcılar')+`<form id="uf" class="row" role="search"><label class="f" style="margin:0"><span class="dim">Takma ad ara</span><input type="search" name="q" placeholder="nickname…" autofocus></label><button class="btn primary" style="align-self:flex-end">Ara</button></form><div id="ures" style="margin-top:16px">${emptyState('Aramaya başla','En az 2 karakter yaz.')}</div>`;
+  $('#uf').addEventListener('submit',async e=>{e.preventDefault();const q=e.target.q.value.trim();if(q.length<2)return toast('En az 2 karakter','err');
+    $('#ures').innerHTML='<div class="spin"></div>';
+    try{const r=await api('/admin/users?q='+encodeURIComponent(q));const L=arr(r,'users','items');renderUsers(L)}catch(err){$('#ures').innerHTML='';fail(err)}});
+};
+let USERS=[];
+function renderUsers(L){USERS=L;
+  $('#ures').innerHTML=L.map(u=>`<div class="item-card"><div class="body"><div class="row" style="gap:8px"><b>${esc(u.nickname)}</b>${u.banned?'<span class="chip banned">Yasaklı</span>':''}${u.locationMismatch?'<span class="chip draft">Konum uyumsuz</span>':''}</div>
+  <div class="dim">${esc(u.uid||u.id)}</div>
+  <div class="row" style="gap:16px;margin-top:8px">${[['Ülke/Şehir',[u.country,u.city].filter(Boolean).join(' / ')||'–'],['Dil',u.lang],['Cinsiyet',u.gender],['Yaş grubu',u.ageGroup],['Seri','🔥 '+(u.streak||0)+' (en iyi '+(u.bestStreak||0)+')'],['Cevap',num(u.totalAnswers)],['Beğeni',num(u.totalLikesReceived)],['Kayıt',u.createdAt?fmtTime(u.createdAt):'–']].map(([k,v])=>`<div><div class="dim">${k}</div>${esc(v??'–')}</div>`).join('')}</div>
+  <div class="acts"><button class="btn sm ${u.banned?'ok':'danger'}" data-act="uban" data-id="${esc(u.uid||u.id)}">${u.banned?'Yasağı kaldır':'Yasakla'}</button></div></div></div>`).join('')||emptyState('Kullanıcı bulunamadı');
+}
+
+/* ---------- Ayarlar ---------- */
+views.settings=async()=>{
+  const c=await fetch('/v1/config').then(r=>r.json()).catch(()=>({}));
+  const L=[['Firebase Console','https://console.firebase.google.com/project/one-question-8e3bc'],['Play Console','https://play.google.com/console'],['App Store Connect','https://appstoreconnect.apple.com'],['AdMob','https://apps.admob.com'],['Cloudflare Workers','https://dash.cloudflare.com']];
+  $('#view').innerHTML=head('Ayarlar')+`<div class="grid two"><form id="cf" class="card"><h2 style="margin-bottom:12px">Uygulama yapılandırması</h2>
+  <div class="cols"><label class="f"><span>Minimum sürüm</span><input type="text" name="minVersion" value="${esc(c.minVersion||'')}" placeholder="1.0.0"></label><label class="f"><span>Son sürüm</span><input type="text" name="latestVersion" value="${esc(c.latestVersion||'')}" placeholder="1.0.0"></label></div>
+  ${[['adsEnabled','Reklamlar açık'],['rewardedSuggest','Ödüllü “Soru öner” açık'],['maintenance','Bakım modu (uygulama kilitlenir)']].map(([k,n])=>`<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" ${c[k]?'checked':''}> <span style="margin:0">${n}</span></label>`).join('')}
+  <div class="foot"><button class="btn primary">Kaydet</button></div></form>
+  <div class="card"><h2 style="margin-bottom:12px">Bilgi</h2><table><tr><th>API</th><td><a href="${location.origin}" target="_blank" rel="noopener">${esc(location.origin)}</a></td></tr><tr><th>Cron</th><td><code>*/15 * * * *</code> yayın/bildirim<br><code>0 * * * *</code> liderlik<br><code>5 0 * * *</code> metrik + AI özet</td></tr><tr><th>Gün sınırı</th><td>00:00 UTC (03:00 TR)</td></tr></table>
+  <h3 style="margin:16px 0 8px">Bağlantılar</h3><div class="row">${L.map(([n,u])=>`<a class="btn sm" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div></div>`;
+  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+    if(f.maintenance.checked&&!c.maintenance&&!await confirmDlg('Bakım modu açılırsa kullanıcılar uygulamayı kullanamaz.',{danger:true,ok:'Aç'}))return;
+    await busy($('button',f),async()=>{await api('/admin/config',{method:'PUT',body:{minVersion:f.minVersion.value.trim()||undefined,latestVersion:f.latestVersion.value.trim()||undefined,adsEnabled:f.adsEnabled.checked,rewardedSuggest:f.rewardedSuggest.checked,maintenance:f.maintenance.checked}});toast('Ayarlar kaydedildi','ok')})});
+};
+
+/* ---------- Action delegation ---------- */
+const A={
+  menu:()=>$('#side').classList.toggle('open'),
+  logout:async(_,e)=>{e.preventDefault();await signOut(auth)},
+  reload:()=>route(),
+  bootstrap:async el=>busy(el,async()=>{await api('/admin/bootstrap',{method:'POST',body:{}});toast('Yönetici yetkisi verildi','ok');enter()}),
+  tab:el=>{calTab=el.dataset.v;views.calendar()},
+  imp:()=>$('#impf')?.click(),
+  newq:()=>openEditor(addDays(todayId(),[...Array(60).keys()].find(i=>!QS[addDays(todayId(),i)])??0)),
+  edit:el=>openEditor(el.dataset.id),
+  closeed:()=>EDS?.close(),
+  type:()=>{collect();renderEditor()},
+  addopt:()=>{collect();if(ED.options.length<4)ED.options.push({id:'abcd'[ED.options.length],tr:'',en:''});renderEditor()},
+  delopt:el=>{collect();ED.options.splice(+el.dataset.i,1);ED.options.forEach((o,i)=>o.id='abcd'[i]);renderEditor()},
+  trans:async el=>{const q=collect();if(!q.text.tr&&!q.options.some(o=>o.tr))return toast('Önce TR metni yaz','err');
+    await busy(el,async()=>{const jobs=[q.text.tr?tr(q.text.tr).then(t=>q.text.en=t):0,...(q.type==='choice'?q.options.map(o=>o.tr?tr(o.tr).then(t=>o.en=t):0):[])];await Promise.all(jobs);renderEditor();toast('Çevrildi','ok')})},
+  gen:()=>genModal(false),
+  'gen-fill':()=>genModal(true),
+  summary:async el=>busy(el,async()=>{const r=await api('/admin/ai/summary/'+ED.id,{method:'POST'});ED.aiSummary=r.aiSummary||r.summary||r;QS[ED.id]=Object.assign(QS[ED.id]||{},{aiSummary:ED.aiSummary});collect();renderEditor();toast('AI özeti oluşturuldu','ok')}),
+  delq:async()=>{if(!await confirmDlg('Bu soru kalıcı olarak silinecek.',{danger:true,ok:'Sil'}))return;await busy(null,async()=>{await api('/admin/questions/'+ED.id,{method:'DELETE'});toast('Silindi','ok');EDS?.close();route()})},
+  selall:el=>{sel=el.checked?new Set([...MOD.answers,...MOD.reports].map(x=>x.answerId||x.id)):new Set();renderMod()},
+  mod:async el=>{const {a,id}=el.dataset;if(a==='ban'&&!await confirmDlg('Kullanıcı yasaklanacak ve cevabı gizlenecek.',{danger:true,ok:'Yasakla'}))return;
+    await busy(el,async()=>{await modAct(id,a);toast('Uygulandı','ok');renderMod()})},
+  bulk:async el=>{const a=el.dataset.a,ids=[...sel];if(!await confirmDlg(`${ids.length} kayıt için "${a==='hide'?'Gizle':'Onayla'}" uygulanacak.`,{ok:'Uygula',danger:a==='hide'}))return;
+    await busy(el,async()=>{let ok=0;for(const id of ids){try{await modAct(id,a);ok++}catch(e){toast(id+': '+e.message,'err')}}toast(ok+' kayıt işlendi','ok');renderMod()})},
+  sugf:el=>{sugF=el.value;renderSug()},
+  sugok:async el=>{const s=SUG.find(x=>x.id===el.dataset.id);const free=[...Array(60).keys()].map(i=>addDays(todayId(),i)).find(d=>!QS[d])||addDays(todayId(),1);
+    if(!Object.keys(QS).length)try{arr(await api('/admin/questions'),'questions','items').forEach(q=>QS[q.id]=q)}catch{}
+    const d=await dateDlg('Hangi tarihe planlansın?',[...Array(60).keys()].map(i=>addDays(todayId(),i)).find(x=>!QS[x])||free);if(!d)return;
+    await busy(el,async()=>{await api('/admin/suggestions/'+s.id,{method:'POST',body:{action:'schedule',date:d}});s.status='used';s.questionId=d;toast(fmtDate(d)+' için taslak oluşturuldu','ok');renderSug()})},
+  sugno:async el=>{if(!await confirmDlg('Öneri reddedilecek.',{danger:true,ok:'Reddet'}))return;const s=SUG.find(x=>x.id===el.dataset.id);
+    await busy(el,async()=>{await api('/admin/suggestions/'+s.id,{method:'POST',body:{action:'reject'}});s.status='rejected';toast('Reddedildi','ok');renderSug()})},
+  tpl:el=>{const t=TPL[el.dataset.k],f=$('#nf');f.ttr.value=t.tr[0];f.btr.value=t.tr[1];f.ten.value=t.en[0];f.ben.value=t.en[1];f.ttr.focus()},
+  uban:async el=>{const u=USERS.find(x=>(x.uid||x.id)===el.dataset.id);const ban=!u.banned;
+    if(!await confirmDlg(`${u.nickname} ${ban?'yasaklanacak':'için yasak kaldırılacak'}.`,{danger:ban,ok:ban?'Yasakla':'Yasağı kaldır'}))return;
+    await busy(el,async()=>{await api('/admin/users/'+encodeURIComponent(el.dataset.id),{method:'POST',body:{action:ban?'ban':'unban'}});u.banned=ban;toast('Güncellendi','ok');renderUsers(USERS)})},
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='SELECT'||el.tagName==='INPUT')return;if(el.tagName==='A'&&el.dataset.act!=='logout')return;const f=A[el.dataset.act];if(f)f(el,e)});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset?.act&&(el.tagName==='SELECT'||el.type==='checkbox'))A[el.dataset.act]?.(el,e);
+  if(el.dataset?.sel){el.checked?sel.add(el.dataset.sel):sel.delete(el.dataset.sel);renderMod()}});
+</script>
+</body>
+</html>

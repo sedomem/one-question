@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "still-dawn-6f56",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "OQ_KV", "id": "REPLACE_WITH_KV_ID" }],
+  "vars": {
+    "API_ORIGIN": "https://still-dawn-6f56.sedomem.workers.dev",
+    "ADMIN_EMAIL": "sedomem@gmail.com",
+    "FIREBASE_PROJECT_ID": "one-question-8e3bc",
+    "MODEL_FAST": "claude-haiku-5-5",
+    "MODEL_SMART": "claude-sonnet-5-5"
+  },
+  // Secrets (wrangler secret put): FIREBASE_SA_JSON, ANTHROPIC_API_KEY, EXPO_ACCESS_TOKEN (optional)
+  "triggers": { "crons": ["*/15 * * * *", "0 * * * *", "5 0 * * *"] },
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt"], "fallthrough": true }],
+  "observability": { "enabled": true }
+}

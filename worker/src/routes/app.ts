@@ -1,0 +1,437 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../env';
+import { fsOf, requireAuth, now, todayId, answerId, statsWrite, publicUser, publicAnswer, pickLang, isAdmin, banKey } from '../lib/domain';
+import { inc, type Doc, type Write } from '../lib/firestore';
+import { moderate, translate } from '../lib/ai';
+import { deleteAuthUser } from '../lib/google';
+import { verifySsv } from '../lib/ssv';
+import {
+  ApiError, bad, obj, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey,
+  LANGS, REPORT_REASONS, type AgeGroup,
+} from '../lib/util';
+
+const app = new Hono<AppEnv>();
+const body = async (c: { req: { json: () => Promise<unknown> } }) => {
+  try { return obj(await c.req.json()); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
+};
+
+// ---------------- public ----------------
+const todayCache = new Map<string, { exp: number; body: unknown }>();
+app.get('/v1/today', async (c) => {
+  const lang = c.req.query('lang') === 'en' ? 'en' : 'tr';
+  const qid = todayId();
+  const key = `${qid}:${lang}`;
+  const hit = todayCache.get(key);
+  c.header('cache-control', 'public, max-age=60');
+  if (hit && hit.exp > Date.now()) return c.json(hit.body);
+  const fs = fsOf(c.env);
+  const [q, st, top] = await Promise.all([
+    fs.get(`questions/${qid}`),
+    fs.get(`stats/${qid}`),
+    fs.query({ collection: 'answers', where: [['questionId', 'EQUAL', qid], ['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 3 }).catch(() => []),
+  ]);
+  const live = q && q.data.status === 'live';
+  const question = live
+    ? {
+        id: q.id, ...stripQuestion(q.data),
+        display: { text: pickLang(q.data.text, lang), options: (q.data.options ?? []).map((o: any) => ({ id: o.id, text: pickLang(o, lang) })) },
+      }
+    : null;
+  const out = {
+    question,
+    stats: { total: st?.data.total ?? 0, countries: Object.keys(st?.data.byCountry ?? {}).length },
+    teaser: live ? top.map((a) => ({ nickname: a.data.nickname, country: a.data.country, likes: a.data.likes ?? 0 })) : [],
+  };
+  todayCache.set(key, { exp: Date.now() + 60_000, body: out });
+  return c.json(out);
+});
+function stripQuestion(q: Record<string, any>) {
+  const { suggestionId, ...rest } = q;
+  return rest;
+}
+
+app.get('/v1/config', async (c) => {
+  const d = await fsOf(c.env).get('config/app');
+  c.header('cache-control', 'public, max-age=60');
+  return c.json({ minVersion: '1.0.0', latestVersion: '1.0.0', adsEnabled: true, rewardedSuggest: true, maintenance: false, ...(d?.data ?? {}) });
+});
+
+// AdMob SSV callback (public, signature verified)
+app.get('/v1/admob/ssv', async (c) => {
+  const raw = new URL(c.req.url).search.slice(1);
+  let p: URLSearchParams;
+  try { p = await verifySsv(c.env, raw); } catch (e) {
+    console.error('ssv verify failed', (e as Error).message);
+    throw new ApiError(400, 'INVALID_SIGNATURE', 'Signature verification failed');
+  }
+  const tx = p.get('transaction_id');
+  const uid = p.get('user_id');
+  const kind = p.get('custom_data');
+  if (!tx || !uid) return c.json({ ok: true, test: true }); // AdMob console verification ping
+  const kvKey = `ssv:${tx}`;
+  if (await c.env.OQ_KV.get(kvKey)) return c.json({ ok: true, duplicate: true });
+  const fs = fsOf(c.env);
+  if (kind === 'suggest' || kind === 'freeze') {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const u = await fs.get(`users/${uid}`);
+      if (!u) { console.error('ssv: unknown user', uid); break; }
+      try {
+        if (kind === 'suggest') await fs.commit([fs.transform(`users/${uid}`, [inc('suggestCredits', 1)], { exists: true })]);
+        else {
+          const f = Number(u.data.freezes ?? 0);
+          if (f < 3) await fs.commit([fs.set(`users/${uid}`, { freezes: f + 1, updatedAt: now() }, { precondition: { updateTime: u.updateTime! } })]);
+        }
+        break;
+      } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
+    }
+  } else console.error('ssv: unknown custom_data', kind);
+  await c.env.OQ_KV.put(kvKey, '1', { expirationTtl: 60 * 60 * 24 * 30 });
+  return c.json({ ok: true });
+});
+
+// ---------------- authenticated ----------------
+const auth = new Hono<AppEnv>();
+auth.use('*', requireAuth);
+
+auth.post('/profile', async (c) => {
+  const { uid, email } = c.get('user');
+  const input = validateProfile(await body(c));
+  const fs = fsOf(c.env);
+  const nicknameLower = input.nickname.toLowerCase();
+  const [existing, same] = await Promise.all([
+    fs.get(`users/${uid}`),
+    fs.query({ collection: 'users', where: [['nicknameLower', 'EQUAL', nicknameLower]], limit: 2 }),
+  ]);
+  if (!existing?.data.createdAt) {
+    const bk = await banKey(email);
+    if (bk && (await fs.get(bk))) throw new ApiError(403, 'BANNED', 'Account is banned');
+  }
+  if (same.some((d) => d.id !== uid)) throw new ApiError(409, 'NICKNAME_TAKEN', 'Nickname already taken');
+  if (existing?.data.nicknameLower !== nicknameLower) {
+    const v = await moderate(c.env, input.nickname, 'nickname');
+    if (v.flagged) throw new ApiError(400, 'NICKNAME_REJECTED', v.reason || 'Nickname not allowed');
+  }
+  const fields: Record<string, unknown> = {
+    nickname: input.nickname, nicknameLower, lang: input.lang,
+    gender: input.gender ?? null, birthYear: input.birthYear ?? null, ageGroup: input.ageGroup ?? null,
+    updatedAt: now(),
+  };
+  if (!existing?.data.createdAt) {
+    Object.assign(fields, {
+      streak: existing?.data.streak ?? 0, bestStreak: existing?.data.bestStreak ?? 0, lastAnswerDate: existing?.data.lastAnswerDate ?? null,
+      freezes: existing?.data.freezes ?? 0, suggestCredits: existing?.data.suggestCredits ?? 0,
+      totalAnswers: existing?.data.totalAnswers ?? 0, totalLikesReceived: existing?.data.totalLikesReceived ?? 0,
+      country: existing?.data.country ?? null, city: existing?.data.city ?? null, createdAt: now(),
+    });
+  }
+  await fs.commit([fs.set(`users/${uid}`, fields)]);
+  const u = publicUser(uid, (await fs.get(`users/${uid}`))!.data);
+  return c.json({ ...u, user: u });
+});
+
+auth.get('/me', async (c) => {
+  const { uid } = c.get('user');
+  const fs = fsOf(c.env);
+  const qid = todayId();
+  const [u, a, admin] = await Promise.all([fs.get(`users/${uid}`), fs.get(`answers/${answerId(qid, uid)}`), isAdmin(c.env, uid)]);
+  const user = publicUser(uid, u?.data);
+  return c.json({ ...(user ?? { uid, profileComplete: false }), user, answeredToday: !!a, todayAnswer: a ? publicAnswer(a) : null, isAdmin: admin });
+});
+
+auth.post('/location', async (c) => {
+  const { uid } = c.get('user');
+  const b = await body(c);
+  const lat = Math.round(num(b.lat, 'lat', -90, 90) * 100) / 100;
+  const lon = Math.round(num(b.lon, 'lon', -180, 180) * 100) / 100;
+  const cf = (c.req.raw as any).cf as { country?: string; city?: string } | undefined;
+  let country = '', city = '';
+  try {
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+    if (r.ok) {
+      const g = (await r.json()) as any;
+      country = String(g.countryCode || '').toUpperCase();
+      city = String(g.city || g.locality || g.principalSubdivision || '');
+    }
+  } catch (e) { console.error('geocode failed', (e as Error).message); }
+  if (!/^[A-Z]{2}$/.test(country)) { country = String(cf?.country || '').toUpperCase(); city = city || cf?.city || ''; }
+  if (!/^[A-Z]{2}$/.test(country) || country === 'XX' || country === 'T1') throw new ApiError(422, 'LOCATION_UNRESOLVED', 'Could not resolve location');
+  city = sanitizeKey(city, '').slice(0, 80);
+  const mismatch = !!cf?.country && cf.country.toUpperCase() !== country;
+  const fs = fsOf(c.env);
+  await fs.commit([fs.set(`users/${uid}`, { country, city: city || null, locationUpdatedAt: now(), locationMismatch: mismatch, updatedAt: now() })]);
+  return c.json({ country, city: city || null });
+});
+
+auth.post('/answers', async (c) => {
+  const { uid } = c.get('user');
+  const b = await body(c);
+  const qid = str(b.questionId, 'questionId')!;
+  if (!isDayId(qid)) throw bad('INVALID_QUESTIONID');
+  const optionId = oneOf(b.optionId, ['a', 'b', 'c', 'd'] as const, 'optionId', true);
+  const comment = str(b.comment, 'comment', { optional: true, max: 280 });
+  const today = todayId();
+  if (qid !== today) throw new ApiError(400, 'QUESTION_CLOSED', 'Only today\'s question can be answered');
+  const fs = fsOf(c.env);
+  const aid = answerId(qid, uid);
+  const [q, u0, prev] = await Promise.all([fs.get(`questions/${qid}`), fs.get(`users/${uid}`), fs.get(`answers/${aid}`)]);
+  if (!q || q.data.status !== 'live') throw new ApiError(404, 'QUESTION_NOT_LIVE', 'Question is not live');
+  if (prev) throw new ApiError(409, 'ALREADY_ANSWERED', 'Already answered');
+  if (!u0?.data.nickname) throw new ApiError(403, 'PROFILE_REQUIRED', 'Complete your profile first');
+  if (u0.data.banned) throw new ApiError(403, 'BANNED', 'Account is banned');
+  if (!u0.data.country) throw new ApiError(403, 'LOCATION_REQUIRED', 'Location required to answer');
+  if (q.data.type === 'choice') {
+    if (!optionId || !(q.data.options ?? []).some((o: any) => o.id === optionId)) throw bad('INVALID_OPTIONID', 'Pick a valid option');
+  } else if (!comment) throw bad('COMMENT_REQUIRED', 'Text questions need an answer');
+  if (comment && q.data.type === 'choice' && q.data.allowComment === false) throw bad('COMMENTS_DISABLED');
+
+  let status: 'visible' | 'pending' = 'visible';
+  let moderation: { flagged: boolean; reason: string } | undefined;
+  if (comment) {
+    const v = await moderate(c.env, comment);
+    moderation = { flagged: v.flagged, reason: v.reason };
+    if (v.flagged) status = 'pending';
+  }
+
+  let u = u0;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ud = u.data;
+    const ag = (ageGroup(ud.birthYear) ?? null) as AgeGroup | null;
+    const answer = {
+      questionId: qid, uid, nickname: ud.nickname, country: ud.country, city: ud.city ?? null,
+      gender: ud.gender ?? null, ageGroup: ag, optionId: optionId ?? null, comment: comment ?? null,
+      lang: ud.lang ?? 'tr', likes: 0, status, moderation: moderation ?? null, createdAt: now(),
+    };
+    const s = computeStreak({ streak: ud.streak ?? 0, bestStreak: ud.bestStreak ?? 0, lastAnswerDate: ud.lastAnswerDate, freezes: ud.freezes ?? 0 }, today);
+    const writes: Write[] = [
+      fs.create(`answers/${aid}`, answer),
+      statsWrite(fs, qid, { optionId, country: ud.country, city: ud.city, gender: ud.gender, ageGroup: ag }, 1),
+      fs.set(`users/${uid}`, { streak: s.streak, bestStreak: s.bestStreak, lastAnswerDate: s.lastAnswerDate, freezes: s.freezes, ageGroup: ag, updatedAt: now() },
+        { precondition: { updateTime: u.updateTime! }, transforms: [inc('totalAnswers', 1)] }),
+    ];
+    try {
+      await fs.commit(writes);
+      const st = await fs.get(`stats/${qid}`);
+      const user = await fs.get(`users/${uid}`);
+      return c.json({
+        answer: { id: aid, ...answer, createdAt: new Date().toISOString() },
+        stats: st?.data ?? null,
+        rank: st?.data.total ?? null,
+        streak: { streak: s.streak, bestStreak: s.bestStreak, freezeUsed: s.freezeUsed },
+        user: publicUser(uid, user?.data),
+      });
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) throw e;
+      if (await fs.get(`answers/${aid}`)) throw new ApiError(409, 'ALREADY_ANSWERED', 'Already answered');
+      const fresh = await fs.get(`users/${uid}`);
+      if (!fresh) throw e;
+      u = fresh; // user doc changed concurrently → retry
+    }
+  }
+  throw new ApiError(409, 'CONFLICT', 'Please retry');
+});
+
+auth.get('/answers', async (c) => {
+  const { uid } = c.get('user');
+  const qid = c.req.query('questionId') || '';
+  if (!isDayId(qid)) throw bad('INVALID_QUESTIONID');
+  const sort = c.req.query('sort') === 'new' ? 'new' : 'top';
+  const limit = int(c.req.query('limit'), 'limit', { optional: true, min: 1, max: 50 }) ?? 20;
+  const offset = int(c.req.query('cursor'), 'cursor', { optional: true, min: 0, max: 100000 }) ?? 0;
+  const today = todayId();
+  if (qid > today) throw new ApiError(404, 'NOT_FOUND', 'Question not available');
+  const fs = fsOf(c.env);
+  if (qid === today && !(await fs.get(`answers/${answerId(qid, uid)}`))) throw new ApiError(403, 'ANSWER_FIRST', 'Answer first to see others');
+  const [page, blocks] = await Promise.all([
+    fs.query({
+      collection: 'answers',
+      where: [['questionId', 'EQUAL', qid], ['status', 'EQUAL', 'visible']],
+      orderBy: sort === 'top' ? [['likes', 'DESCENDING'], ['createdAt', 'DESCENDING']] : [['createdAt', 'DESCENDING']],
+      limit, offset,
+    }),
+    fs.query({ collection: 'blocks', parent: `users/${uid}`, select: [], limit: 1000 }),
+  ]);
+  const blocked = new Set(blocks.map((b) => b.id));
+  const liked = await fs.getMany(page.map((a) => `likes/${a.id}_${uid}`));
+  const answers = page
+    .map((a, i) => ({
+      ...publicAnswer(a),
+      likedByMe: liked.has(`likes/${a.id}_${uid}`),
+      pinned: sort === 'top' && offset === 0 && i < 3 && (a.data.likes ?? 0) > 0,
+    }))
+    .filter((a) => !blocked.has((a as Record<string, any>).uid));
+  return c.json({ answers, nextCursor: page.length === limit ? String(offset + limit) : null });
+});
+
+auth.post('/likes', async (c) => {
+  const { uid } = c.get('user');
+  const aid = str((await body(c)).answerId, 'answerId', { max: 200 })!;
+  const fs = fsOf(c.env);
+  const a = await fs.get(`answers/${aid}`);
+  if (!a || a.data.status !== 'visible') throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
+  if (a.data.uid === uid) throw new ApiError(400, 'OWN_ANSWER', 'You cannot like your own answer');
+  const likePath = `likes/${aid}_${uid}`;
+  const existing = await fs.get(likePath);
+  const liked = !existing;
+  const d = liked ? 1 : -1;
+  try {
+    await fs.commit([
+      liked ? fs.create(likePath, { answerId: aid, uid, createdAt: now() }) : fs.del(likePath, { exists: true }),
+      fs.transform(`answers/${aid}`, [inc('likes', d)], { exists: true }),
+      fs.transform(`users/${a.data.uid}`, [inc('totalLikesReceived', d)]),
+    ]);
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 409)) throw e; // concurrent double-tap: state already as requested
+  }
+  const after = await fs.get(`answers/${aid}`);
+  return c.json({ liked, likes: after?.data.likes ?? 0 });
+});
+
+auth.post('/reports', async (c) => {
+  const { uid } = c.get('user');
+  const b = await body(c);
+  const aid = str(b.answerId, 'answerId', { max: 200 })!;
+  const reason = oneOf(b.reason, REPORT_REASONS, 'reason')!;
+  const fs = fsOf(c.env);
+  const a = await fs.get(`answers/${aid}`);
+  if (!a) throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
+  try {
+    await fs.commit([fs.create(`reports/${aid}_${uid}`, { answerId: aid, reporterUid: uid, reason, createdAt: now(), resolved: false })]);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) return c.json({ ok: true, duplicate: true });
+    throw e;
+  }
+  const n = await fs.count({ collection: 'reports', where: [['answerId', 'EQUAL', aid], ['resolved', 'EQUAL', false]] });
+  if (n >= 3 && a.data.status === 'visible') await fs.commit([fs.set(`answers/${aid}`, { status: 'pending' }, { precondition: { exists: true } })]);
+  return c.json({ ok: true });
+});
+
+auth.post('/blocks', async (c) => {
+  const { uid } = c.get('user');
+  const other = str((await body(c)).uid, 'uid', { max: 128 })!;
+  if (other === uid) throw bad('CANNOT_BLOCK_SELF');
+  const fs = fsOf(c.env);
+  await fs.commit([fs.set(`users/${uid}/blocks/${other}`, { createdAt: now() }, { merge: false })]);
+  return c.json({ ok: true });
+});
+auth.delete('/blocks/:uid', async (c) => {
+  const { uid } = c.get('user');
+  const fs = fsOf(c.env);
+  await fs.commit([fs.del(`users/${uid}/blocks/${c.req.param('uid')}`)]);
+  return c.json({ ok: true });
+});
+
+auth.post('/translate', async (c) => {
+  const b = await body(c);
+  const aid = str(b.answerId, 'answerId', { max: 200 })!;
+  const target = oneOf(b.target, LANGS, 'target')!;
+  const key = `tr:${aid}:${target}`;
+  const cached = await c.env.OQ_KV.get(key);
+  if (cached !== null) return c.json({ text: cached, cached: true });
+  const a = await fsOf(c.env).get(`answers/${aid}`);
+  if (!a || a.data.status !== 'visible' || !a.data.comment) throw new ApiError(404, 'NOT_FOUND', 'Nothing to translate');
+  const text = a.data.lang === target ? a.data.comment : await translate(c.env, a.data.comment, a.data.lang, target);
+  await c.env.OQ_KV.put(key, text, { expirationTtl: 60 * 60 * 24 * 30 });
+  return c.json({ text });
+});
+
+auth.post('/suggestions', async (c) => {
+  const { uid } = c.get('user');
+  const text = str((await body(c)).text, 'text', { min: 10, max: 200 })!;
+  const fs = fsOf(c.env);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const u = await fs.get(`users/${uid}`);
+    if (!u?.data.nickname) throw new ApiError(403, 'PROFILE_REQUIRED', 'Complete your profile first');
+    if (u.data.banned) throw new ApiError(403, 'BANNED', 'Account is banned');
+    if ((u.data.suggestCredits ?? 0) <= 0) throw new ApiError(403, 'NO_CREDIT', 'No suggestion credits');
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    try {
+      await fs.commit([
+        fs.set(`users/${uid}`, { updatedAt: now() }, { precondition: { updateTime: u.updateTime! }, transforms: [inc('suggestCredits', -1)] }),
+        fs.create(`suggestions/${id}`, { uid, nickname: u.data.nickname, text, lang: u.data.lang ?? 'tr', status: 'pending', createdAt: now() }),
+      ]);
+      return c.json({ ok: true, id, suggestCredits: (u.data.suggestCredits ?? 0) - 1 });
+    } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
+  }
+  throw new ApiError(409, 'CONFLICT', 'Please retry');
+});
+
+auth.post('/push/register', async (c) => {
+  const { uid } = c.get('user');
+  const b = await body(c);
+  const token = str(b.token, 'token', { max: 300 })!;
+  if (!/^(ExponentPushToken|ExpoPushToken)\[.+\]$/.test(token)) throw bad('INVALID_TOKEN', 'Expo push token expected');
+  const platform = oneOf(b.platform, ['ios', 'android', 'web'] as const, 'platform')!;
+  const lang = oneOf(b.lang, LANGS, 'lang')!;
+  const tz = str(b.tz, 'tz', { max: 64 })!;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { throw bad('INVALID_TZ'); }
+  const notifHour = int(b.notifHour, 'notifHour', { optional: true, min: 0, max: 23 }) ?? 10;
+  const fs = fsOf(c.env);
+  await fs.commit([fs.set(`pushTokens/${uid}`, { token, platform, lang, tz, notifHour, updatedAt: now() }, { merge: false })]);
+  return c.json({ ok: true });
+});
+
+auth.delete('/push/register', async (c) => {
+  const { uid } = c.get('user');
+  const fs = fsOf(c.env);
+  await fs.commit([fs.del(`pushTokens/${uid}`)]);
+  return c.json({ ok: true });
+});
+
+auth.delete('/account', async (c) => {
+  const { uid, email } = c.get('user');
+  await deleteAccount(c.env, uid, email);
+  return c.json({ ok: true });
+});
+
+export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?: string | null) {
+  const fs = fsOf(env);
+  const [me, answers, myLikes, suggestions, blocks] = await Promise.all([
+    fs.get(`users/${uid}`),
+    fs.queryAll({ collection: 'answers', where: [['uid', 'EQUAL', uid]] }),
+    fs.queryAll({ collection: 'likes', where: [['uid', 'EQUAL', uid]] }),
+    fs.queryAll({ collection: 'suggestions', where: [['uid', 'EQUAL', uid]], select: [] }),
+    fs.queryAll({ collection: 'blocks', parent: `users/${uid}`, select: [] }),
+  ]);
+  const writes: Write[] = [];
+  const myAnswerIds = new Set(answers.map((a) => a.id));
+  // likes this user gave → decrement others' counters
+  for (const l of myLikes) {
+    writes.push(fs.del(l.path));
+    const aid = l.data.answerId as string;
+    if (myAnswerIds.has(aid)) continue;
+    writes.push(fs.transform(`answers/${aid}`, [inc('likes', -1)], { exists: true }));
+    const authorUid = aid.slice(11); // `${YYYY-MM-DD}_${uid}`
+    if (authorUid) writes.push(fs.transform(`users/${authorUid}`, [inc('totalLikesReceived', -1)], { exists: true }));
+  }
+  // own answers: decrement stats, delete likes on them, delete answer
+  for (const a of answers as Doc[]) {
+    const d = a.data;
+    writes.push(statsWrite(fs, d.questionId, { optionId: d.optionId, country: d.country, city: d.city, gender: d.gender, ageGroup: d.ageGroup }, -1));
+    writes.push(fs.del(a.path));
+    if ((d.likes ?? 0) > 0) {
+      const likes = await fs.queryAll({ collection: 'likes', where: [['answerId', 'EQUAL', a.id]], select: [] });
+      for (const l of likes) writes.push(fs.del(l.path));
+    }
+  }
+  for (const s of [...suggestions, ...blocks]) writes.push(fs.del(s.path));
+  writes.push(fs.del(`pushTokens/${uid}`), fs.del(`users/${uid}`), fs.del(`admins/${uid}`));
+  // banned accounts keep a minimal hashed-email record so they cannot simply re-register (privacy policy §6)
+  const bk = me?.data.banned ? await banKey(email) : null;
+  if (bk) writes.push(fs.set(bk, { createdAt: now() }, { merge: false }));
+  // writes with exists-preconditions may fail if targets vanished; commit those individually-tolerant
+  for (const w of chunkTolerant(writes)) {
+    try { await fs.commit(w); } catch (e) {
+      if (!(e instanceof ApiError && (e.status === 409 || e.status === 404))) throw e;
+      for (const single of w) { try { await fs.commit([single]); } catch {} }
+    }
+  }
+  await deleteAuthUser(env, uid);
+}
+function chunkTolerant<T>(a: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < a.length; i += 400) out.push(a.slice(i, i + 400));
+  return out;
+}
+
+app.route('/v1', auth);
+export default app;

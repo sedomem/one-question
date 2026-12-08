@@ -1,0 +1,95 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { Logo } from '@/components/Logo';
+import { Button, Txt } from '@/components/ui';
+import { useI18n } from '@/i18n';
+import { GOOGLE_WEB_CLIENT_ID, LEGAL } from '@/lib/config';
+import { radius, space, useTheme } from '@/theme';
+
+export default function SignIn() {
+  const { d } = useI18n();
+  const { colors, isDark } = useTheme();
+  const { signInGoogle, signInApple, continueAsGuest } = useAuth();
+  const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [appleOk, setAppleOk] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => {});
+  }, []);
+
+  const run = async (kind: 'google' | 'apple') => {
+    setError(null);
+    if (kind === 'google' && !GOOGLE_WEB_CLIENT_ID) return setError(d.signIn.googleMissing);
+    setBusy(kind);
+    try {
+      await (kind === 'google' ? signInGoogle() : signInApple());
+    } catch {
+      setError(d.signIn.failed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={styles.hero}>
+        <Logo size={112} />
+        <Txt v="hero" style={{ textAlign: 'center', marginTop: space(6) }} accessibilityRole="header">
+          {d.signIn.title}
+        </Txt>
+        <Txt tone="text2" style={{ textAlign: 'center', marginTop: space(2) }}>
+          {d.signIn.subtitle}
+        </Txt>
+      </View>
+      <View style={styles.actions}>
+        {appleOk ? (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={isDark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            cornerRadius={radius.control}
+            style={{ height: 52 }}
+            onPress={() => !busy && run('apple')}
+          />
+        ) : null}
+        <Button
+          kind="secondary"
+          title={d.signIn.google}
+          loading={busy === 'google'}
+          disabled={!!busy}
+          icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
+          onPress={() => run('google')}
+        />
+        {error ? (
+          <Txt v="small" tone="danger" style={{ textAlign: 'center' }} accessibilityRole="alert">
+            {error}
+          </Txt>
+        ) : null}
+        <Button kind="ghost" title={d.signIn.guest} disabled={!!busy} onPress={continueAsGuest} />
+        <Txt v="tiny" tone="text3" style={{ textAlign: 'center', marginTop: space(2) }}>
+          {d.signIn.legal}
+        </Txt>
+        <View style={styles.links}>
+          <Txt v="small" tone="primary" accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>
+            {d.setup.terms}
+          </Txt>
+          <Txt v="small" tone="primary" accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>
+            {d.setup.privacy}
+          </Txt>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
+  actions: { padding: space(5), gap: space(3) },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: space(5) },
+});

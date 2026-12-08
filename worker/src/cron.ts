@@ -1,0 +1,153 @@
+import type { Env } from './env';
+import { fsOf, now } from './lib/domain';
+import type { Doc, Write } from './lib/firestore';
+import { sendPush, type PushMsg } from './lib/push';
+import { addDays, dayId, liveStreak, localTime } from './lib/util';
+import { Ts } from './lib/fsvalue';
+
+export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
+  const jobs: [string, () => Promise<unknown>][] = [];
+  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)]);
+  else if (cron === '0 * * * *') jobs.push(['leaderboards', () => leaderboards(env, at)]);
+  else if (cron === '5 0 * * *') jobs.push(['metrics', () => dailyMetrics(env, at)]);
+  else console.warn('unknown cron', cron);
+  for (const [name, fn] of jobs) {
+    try { await fn(); } catch (e) { console.error(`cron ${name} failed`, (e as Error).stack || e); }
+  }
+}
+
+// ---------- (a) rollover: idempotent, runs every tick ----------
+export async function rollover(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const today = dayId(at), yest = addDays(today, -1);
+  const [q, y] = await Promise.all([fs.get(`questions/${today}`), fs.get(`questions/${yest}`)]);
+  const writes: Write[] = [];
+  if (y && y.data.status === 'live') writes.push(fs.set(y.path, { status: 'archived', updatedAt: now() }));
+  if (q) {
+    if (q.data.status === 'scheduled') writes.push(fs.set(q.path, { status: 'live', updatedAt: now() }));
+  } else {
+    const next = await fs.query({ collection: 'questions', where: [['status', 'EQUAL', 'scheduled']], limit: 50 });
+    const cand = next.filter((d) => d.id > today).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+    if (cand) {
+      const { createdAt, updatedAt, ...rest } = cand.data;
+      writes.push(fs.create(`questions/${today}`, { ...rest, status: 'live', promotedFrom: cand.id, createdAt: now(), updatedAt: now() }), fs.del(cand.path));
+    } else {
+      const m = await fs.get(`metrics/${today}`);
+      if (!m?.data.alert) writes.push(fs.set(`metrics/${today}`, { alert: 'NO_QUESTION', alertAt: now() }));
+      console.error('ROLLOVER: no question for', today);
+    }
+  }
+  if (writes.length) await fs.commit(writes);
+}
+
+// ---------- (b) scheduled notifications ----------
+interface Notif { title: { tr: string; en: string }; body: { tr: string; en: string }; target: 'all' | 'tr' | 'en' }
+export async function dueNotifications(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const due = (await fs.query<any>({ collection: 'notifications', where: [['status', 'EQUAL', 'scheduled']], limit: 50 }))
+    .filter((d) => new Date(d.data.scheduledAt).getTime() <= at.getTime());
+  for (const d of due) await sendNotification(env, d.id, d.data);
+}
+export async function sendNotification(env: Env, id: string, n: Notif) {
+  const fs = fsOf(env);
+  // claim it (precondition-free; status flip guards double send across ticks)
+  await fs.commit([fs.set(`notifications/${id}`, { status: 'sending' })]);
+  try {
+    const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
+    const msgs: PushMsg[] = tokens
+      .filter((t) => n.target === 'all' || t.data.lang === n.target)
+      .map((t) => {
+        const lang = t.data.lang === 'en' ? 'en' : 'tr';
+        return { uid: t.id, to: t.data.token, title: n.title[lang], body: n.body[lang], data: { type: 'broadcast', id } };
+      });
+    const sent = await sendPush(env, fs, msgs);
+    await fs.commit([fs.set(`notifications/${id}`, { status: 'sent', sentAt: now(), sentCount: sent })]);
+  } catch (e) {
+    await fs.commit([fs.set(`notifications/${id}`, { status: 'failed', error: String((e as Error).message).slice(0, 200) })]);
+    throw e;
+  }
+}
+
+// ---------- (c) daily question push at local notifHour ----------
+export async function dailyPush(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const today = dayId(at);
+  const q = await fs.get(`questions/${today}`);
+  if (!q || q.data.status !== 'live') return;
+  const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
+  const due = tokens.filter((t) => {
+    const { hour, minute } = localTime(t.data.tz, at);
+    return hour === (t.data.notifHour ?? 10) && minute < 15;
+  });
+  if (!due.length) return;
+  const answered = await fs.getMany(due.map((t) => `answers/${today}_${t.id}`));
+  const msgs: PushMsg[] = due
+    .filter((t) => !answered.has(`answers/${today}_${t.id}`))
+    .map((t) => {
+      const lang = t.data.lang === 'en' ? 'en' : 'tr';
+      return {
+        uid: t.id, to: t.data.token,
+        title: lang === 'en' ? 'Today\'s question is here 🌍' : 'Günün sorusu hazır 🌍',
+        body: (lang === 'en' ? q.data.text?.en : q.data.text?.tr) || '',
+        data: { type: 'daily', questionId: today },
+      };
+    });
+  await sendPush(env, fs, msgs);
+}
+
+// ---------- leaderboards (hourly) ----------
+export async function leaderboards(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const today = dayId(at);
+  const ok = (d: Doc<any>) => d.data.nickname && !d.data.banned;
+  const [byAnswers, byStreak, likedAll, likedToday, statsDocs] = await Promise.all([
+    fs.query<any>({ collection: 'users', orderBy: [['totalAnswers', 'DESCENDING']], limit: 40 }),
+    fs.query<any>({ collection: 'users', orderBy: [['streak', 'DESCENDING']], limit: 100 }),
+    fs.query<any>({ collection: 'answers', where: [['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
+    fs.query<any>({ collection: 'answers', where: [['questionId', 'EQUAL', today], ['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
+    fs.query<any>({ collection: 'stats', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `stats/${addDays(today, -29)}`]], orderBy: [['__name__', 'ASCENDING']] }),
+  ]);
+  const topAnswerers = byAnswers.filter(ok).slice(0, 20).map((d) => ({ uid: d.id, nickname: d.data.nickname, country: d.data.country ?? null, count: d.data.totalAnswers ?? 0 }));
+  const topStreaks = byStreak.filter(ok)
+    .map((d) => ({ uid: d.id, nickname: d.data.nickname, country: d.data.country ?? null, streak: liveStreak(d.data, today) }))
+    .filter((x) => x.streak > 0).sort((a, b) => b.streak - a.streak).slice(0, 20);
+  const liked = (l: Doc<any>[]) => l.filter((a) => (a.data.likes ?? 0) > 0).map((a) => ({
+    answerId: a.id, questionId: a.data.questionId, nickname: a.data.nickname, country: a.data.country, comment: a.data.comment ?? null, optionId: a.data.optionId ?? null, likes: a.data.likes ?? 0,
+  }));
+  const geo = (docs: Doc<any>[]) => {
+    const countries = new Map<string, number>(), cities = new Map<string, number>();
+    for (const s of docs) {
+      for (const [cc, v] of Object.entries<any>(s.data.byCountry ?? {})) countries.set(cc, (countries.get(cc) ?? 0) + (v.total ?? 0));
+      for (const [k, v] of Object.entries<any>(s.data.byCity ?? {})) cities.set(k, (cities.get(k) ?? 0) + (v.total ?? 0));
+    }
+    return {
+      topCountries: [...countries].map(([country, count]) => ({ country, count })).sort((a, b) => b.count - a.count).slice(0, 20),
+      // privacy: city shown only when total ≥ 5
+      topCities: [...cities].filter(([, n]) => n >= 5).map(([key, count]) => { const [country, ...c] = key.split('|'); return { key, country, city: c.join('|'), count }; })
+        .sort((a, b) => b.count - a.count).slice(0, 20),
+    };
+  };
+  const todayStats = statsDocs.filter((s) => s.id === today);
+  await fs.commit([
+    fs.set('leaderboards/current', { topAnswerers, topStreaks, topLiked: liked(likedAll), ...geo(statsDocs), updatedAt: now() }, { merge: false }),
+    fs.set('leaderboards/today', { questionId: today, topAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
+  ]);
+}
+
+// ---------- daily metrics + AI summary (00:05 UTC) ----------
+export async function dailyMetrics(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const day = addDays(dayId(at), -1);
+  const from = new Ts(day + 'T00:00:00Z'), to = new Ts(dayId(at) + 'T00:00:00Z');
+  const range = (collection: string) => fs.count({ collection, where: [['createdAt', 'GREATER_THAN_OR_EQUAL', from], ['createdAt', 'LESS_THAN', to]] });
+  const [st, newUsers, likes, suggestions] = await Promise.all([fs.get<any>(`stats/${day}`), range('users'), range('likes'), range('suggestions')]);
+  const answers = st?.data.total ?? 0;
+  await fs.commit([fs.set(`metrics/${day}`, {
+    dau: answers, answers, newUsers, signups: newUsers, countries: Object.keys(st?.data.byCountry ?? {}).length, likes, suggestions, updatedAt: now(),
+  })]);
+  const q = await fs.get(`questions/${day}`);
+  if (q && !q.data.aiSummary && answers > 0 && env.ANTHROPIC_API_KEY) {
+    const { summarize } = await import('./routes/admin');
+    try { await summarize(env, day); } catch (e) { console.error('summary failed', (e as Error).message); }
+  }
+}

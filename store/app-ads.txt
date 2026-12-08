@@ -1,0 +1,2 @@
+# Replace pub-XXXXXXXXXXXXXXXX with your real AdMob publisher ID (AdMob > Account > Settings; format pub-1234567890123456) before publishing.
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

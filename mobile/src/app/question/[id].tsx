@@ -1,0 +1,53 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { RefreshControl, ScrollView } from 'react-native';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { AnswersSection } from '@/components/AnswersSection';
+import { BannerAdView } from '@/components/BannerAdView';
+import { QuestionCard } from '@/components/QuestionCard';
+import { Results } from '@/components/Results';
+import { SectionTitle, SkeletonCard, StateView } from '@/components/ui';
+import { fetchQuestion, fetchStats } from '@/hooks/data';
+import { useAsync } from '@/hooks/useAsync';
+import { useI18n } from '@/i18n';
+import { formatDay } from '@/lib/date';
+import { space, useTheme } from '@/theme';
+
+export default function QuestionDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { d, lang, errorText } = useI18n();
+  const { colors } = useTheme();
+  const { me } = useAuth();
+  const data = useAsync(async () => {
+    const [question, stats] = await Promise.all([fetchQuestion(id), fetchStats(id)]);
+    return { question, stats };
+  }, [id]);
+  const q = data.data?.question;
+
+  return (
+    <>
+      <Stack.Screen options={{ title: formatDay(id, lang) }} />
+      <ScrollView
+        style={{ backgroundColor: colors.bg }}
+        contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }}
+        refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={data.refresh} tintColor={colors.primary} />}>
+        {data.loading ? (
+          <>
+            <SkeletonCard lines={1} />
+            <SkeletonCard lines={3} />
+          </>
+        ) : data.error || !q ? (
+          <StateView title={data.error ? errorText(data.error) : d.archive.empty} action={d.common.retry} onAction={data.reload} />
+        ) : (
+          <>
+            <QuestionCard question={q} label={d.archive.title} showCountdown={false} />
+            <SectionTitle style={{ marginBottom: -space(2) }}>{d.archive.results}</SectionTitle>
+            <Results question={q} stats={data.data!.stats} country={me?.country} city={me?.city} />
+            <AnswersSection questionId={q.id} options={q.options} />
+          </>
+        )}
+      </ScrollView>
+      <BannerAdView />
+    </>
+  );
+}

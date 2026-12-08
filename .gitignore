@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+.wrangler/
+*.jks
+*.keystore
+keystore-credentials.txt
+.env
+.env.*
+.dev.vars
