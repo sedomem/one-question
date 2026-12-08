@@ -4,7 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "kv_namespaces": [{ "binding": "OQ_KV", "id": "REPLACE_WITH_KV_ID" }],
+  "kv_namespaces": [{ "binding": "OQ_KV", "id": "45d63df7727f483dadf503a73621f698" }],
   "vars": {
     "API_ORIGIN": "https://still-dawn-6f56.sedomem.workers.dev",
     "ADMIN_EMAIL": "sedomem@gmail.com",
