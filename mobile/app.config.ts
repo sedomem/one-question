@@ -36,6 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'One Question',
   slug: 'one-question',
+  owner: 'sedome',
   scheme: 'onequestion',
   version: '2.0.0',
   orientation: 'portrait',
@@ -116,7 +117,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
     apiUrl: env.API_URL ?? 'https://still-dawn-6f56.sedomem.workers.dev',
-    googleWebClientId: env.GOOGLE_WEB_CLIENT_ID ?? '',
+    googleWebClientId: env.GOOGLE_WEB_CLIENT_ID ?? '4603457953-hk1vrm0aum86pc19pea0quib0am3s51t.apps.googleusercontent.com',
     googleIosClientId: iosClientId,
     iosAppStoreId: env.IOS_APP_STORE_ID ?? '',
     admob: {
@@ -133,6 +134,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ios: env.ADMOB_BANNER_IOS ?? TEST.bannerIos,
       },
     },
-    eas: env.EAS_PROJECT_ID ? { projectId: env.EAS_PROJECT_ID } : undefined,
+    eas: { projectId: env.EAS_PROJECT_ID ?? '359e4d86-dc23-44b4-8001-14810d1ef1fd' },
   },
 });
