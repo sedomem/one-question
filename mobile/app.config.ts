@@ -80,7 +80,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     [
       'expo-build-properties',
-      { android: { compileSdkVersion: 36, targetSdkVersion: 36 } },
+      { android: { compileSdkVersion: 37, targetSdkVersion: 36 } },
     ],
     ['@react-native-google-signin/google-signin', { iosUrlScheme }],
     [

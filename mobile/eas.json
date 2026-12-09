@@ -7,25 +7,35 @@
     "base": {
       "env": {
         "API_URL": "https://still-dawn-6f56.sedomem.workers.dev"
-      }
+      },
+      "node": "24.12.0"
     },
     "development": {
       "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      },
+      "node": "24.12.0"
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "channel": "preview"
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview",
+      "node": "24.12.0"
     },
     "production": {
       "extends": "base",
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" },
-      "channel": "production"
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "channel": "production",
+      "node": "24.12.0"
     }
   },
   "submit": {
