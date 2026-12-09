@@ -117,8 +117,21 @@ describe('gemini request/response', () => {
     expect(await adminAI(env({ ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g' }), { prompt: 'p' })).toBe('hi');
     expect(f.mock.calls[0]![0]).toBe('https://api.anthropic.com/v1/messages');
   });
-  it('gemini HTTP error → 502 AI_ERROR', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 429 })));
+  it('gemini non-retryable HTTP error → 502 AI_ERROR', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 400 })));
     await expect(adminAI(env({ GEMINI_API_KEY: 'g' }), { prompt: 'p' })).rejects.toMatchObject({ status: 502, code: 'AI_ERROR' });
+  });
+  it('gemini overloaded on every model → 503 AI_BUSY after trying fallbacks', async () => {
+    const f = vi.fn(async () => new Response('x', { status: 503 }));
+    vi.stubGlobal('fetch', f);
+    await expect(adminAI(env({ GEMINI_API_KEY: 'g' }), { prompt: 'p' })).rejects.toMatchObject({ status: 503, code: 'AI_BUSY' });
+    expect(f.mock.calls.length).toBe(3);
+  });
+  it('gemini falls back to the next model when the first is overloaded', async () => {
+    let n = 0;
+    vi.stubGlobal('fetch', vi.fn(async () => (++n === 1
+      ? new Response('busy', { status: 503 })
+      : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }), { status: 200 }))));
+    await expect(adminAI(env({ GEMINI_API_KEY: 'g' }), { prompt: 'p' })).resolves.toBe('ok');
   });
 });
