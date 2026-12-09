@@ -80,7 +80,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     [
       'expo-build-properties',
-      { android: { compileSdkVersion: 37, targetSdkVersion: 36 } },
+      {
+        android: {
+          compileSdkVersion: 37,
+          targetSdkVersion: 36,
+          // R8 is on for release builds; keep Room/WorkManager generated classes (instantiated by reflection).
+          extraProguardRules: [
+            '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+            '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+            '-keep class androidx.work.** { *; }',
+            '-keep class androidx.room.** { *; }',
+            '-dontwarn androidx.room.**',
+            '-dontwarn androidx.work.**',
+          ].join('\n'),
+        },
+      },
     ],
     ['@react-native-google-signin/google-signin', { iosUrlScheme }],
     [
