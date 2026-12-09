@@ -7,6 +7,8 @@ export interface Env {
   MODEL_SMART?: string;
   FIREBASE_SA_JSON: string;
   ANTHROPIC_API_KEY?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
   EXPO_ACCESS_TOKEN?: string;
 }
 

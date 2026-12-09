@@ -146,7 +146,7 @@ export async function dailyMetrics(env: Env, at: Date) {
     dau: answers, answers, newUsers, signups: newUsers, countries: Object.keys(st?.data.byCountry ?? {}).length, likes, suggestions, updatedAt: now(),
   })]);
   const q = await fs.get(`questions/${day}`);
-  if (q && !q.data.aiSummary && answers > 0 && env.ANTHROPIC_API_KEY) {
+  if (q && !q.data.aiSummary && answers > 0 && (env.ANTHROPIC_API_KEY || env.GEMINI_API_KEY)) {
     const { summarize } = await import('./routes/admin');
     try { await summarize(env, day); } catch (e) { console.error('summary failed', (e as Error).message); }
   }

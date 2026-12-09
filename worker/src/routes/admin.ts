@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer } from '../lib/domain';
 import type { Write } from '../lib/firestore';
-import { claude, smartModel, translate } from '../lib/ai';
+import { adminAI, adminTranslate } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
 import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, LANGS, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
@@ -105,7 +105,7 @@ Reply ONLY with a JSON array, no prose.`;
 export async function generateDrafts(env: Env, count: number, category?: string, seed?: string) {
   const prompt = `${seed ? `Turn this user suggestion into a polished question: "${seed}"\n` : ''}Generate ${count} question(s)${category ? ` in category "${category}"` : ''}.
 Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "choice", "options": [{"id": "a", "tr": string, "en": string}, ...], "allowComment": true}]`;
-  const out = await claude(env, { model: smartModel(env), system: GEN_SYSTEM, prompt, maxTokens: 400 + count * 350 });
+  const out = await adminAI(env, { system: GEN_SYSTEM, prompt, maxTokens: 400 + count * 350, json: true });
   let arr: unknown;
   try { arr = extractJson(out); } catch { throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned invalid JSON'); }
   if (!Array.isArray(arr)) arr = [arr];
@@ -128,7 +128,7 @@ admin.post('/ai/translate', async (c) => {
   const text = str(b.text, 'text', { max: 2000 })!;
   const from = oneOf(b.from, LANGS, 'from', true);
   const to = oneOf(b.to, LANGS, 'to')!;
-  return c.json({ text: await translate(c.env, text, from, to, smartModel(c.env)) });
+  return c.json({ text: await adminTranslate(c.env, text, from, to) });
 });
 export async function summarize(env: Env, qid: string) {
   const fs = fsOf(env);
@@ -139,8 +139,9 @@ export async function summarize(env: Env, qid: string) {
     question: q.data.text, options: q.data.options, total: s.total ?? 0, byOption: s.byOption ?? {},
     byGender: s.byGender ?? {}, byAge: s.byAge ?? {}, countryCount: Object.keys(s.byCountry ?? {}).length,
   };
-  const out = await claude(env, {
-    model: smartModel(env),
+  // Aggregated stats only (no user comments) → may use Gemini when Anthropic isn't configured.
+  const out = await adminAI(env, {
+    json: true,
     system: 'You write short, neutral, engaging result summaries for a global daily-question app. No per-country breakdowns or rankings of countries; describe the global picture, gender and age trends only if each bucket total ≥ 5. 2-3 sentences. Reply ONLY JSON {"tr": string, "en": string}.',
     prompt: JSON.stringify(compact),
     maxTokens: 600,
@@ -247,7 +248,7 @@ admin.post('/suggestions/:id', async (c) => {
   try { q = (await generateDrafts(c.env, 1, undefined, s.data.text))[0]; } catch (e) { console.error('suggestion AI failed', (e as Error).message); }
   if (!q) {
     let other = s.data.text;
-    try { other = await translate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en'); } catch {}
+    try { other = await adminTranslate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en'); } catch {}
     q = { text: s.data.lang === 'en' ? { tr: other, en: s.data.text } : { tr: s.data.text, en: other }, type: 'text', allowComment: true, category: 'Öneri', status: 'draft' };
   }
   await fs.commit([

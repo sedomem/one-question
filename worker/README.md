@@ -13,10 +13,21 @@ npx wrangler kv namespace create OQ_KV      # copy the id into wrangler.jsonc (r
 The account needs **Cloud Datastore User** and **Firebase Authentication Admin** roles (the default `firebase-adminsdk` account already has both).
 ```bash
 npx wrangler secret put FIREBASE_SA_JSON < one-question-sa.json   # paste the whole JSON
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put ANTHROPIC_API_KEY                          # optional (AI moderation, comment translation, admin AI)
+npx wrangler secret put GEMINI_API_KEY                             # optional (free-tier fallback for ADMIN AI only)
 npx wrangler secret put EXPO_ACCESS_TOKEN                          # optional (only if Expo push security is enabled)
 ```
-Vars live in `wrangler.jsonc` (`API_ORIGIN`, `ADMIN_EMAIL`, `FIREBASE_PROJECT_ID`, `MODEL_FAST`, `MODEL_SMART`).
+Vars live in `wrangler.jsonc` (`API_ORIGIN`, `ADMIN_EMAIL`, `FIREBASE_PROJECT_ID`, `MODEL_FAST`, `MODEL_SMART`, `GEMINI_MODEL`).
+
+**AI & moderation (both keys optional):**
+- User text (answer comments, nicknames, suggestions) always goes through the free local filter `src/lib/badwords.ts` first
+  (TR/EN profanity, slurs, sexual/hate terms, links, emails, @handles, phone numbers). Flagged → comment `pending`,
+  nickname `NICKNAME_REJECTED`, suggestion stored with `moderation.flagged`. Not flagged → Claude moderation if
+  `ANTHROPIC_API_KEY` is set, otherwise accepted. User text is **never** sent to Gemini.
+- Comment translation (`POST /v1/translate`) needs `ANTHROPIC_API_KEY`; without it → `503 AI_DISABLED`.
+- Admin AI (question generation, question translation, daily stats summary): Anthropic if `ANTHROPIC_API_KEY` is set,
+  else Gemini if `GEMINI_API_KEY` is set (model `GEMINI_MODEL`, default `gemini-3.8-flash`, free tier available —
+  key from https://aistudio.google.com/apikey), else `503 AI_DISABLED`. The summary only uses aggregated stats.
 
 **Firestore indexes:** deploy `firestore.indexes.json` (copy into `infra/` or run `firebase deploy --only firestore:indexes`). Missing indexes return `FIRESTORE_ERROR` with a link in the Worker logs.
 

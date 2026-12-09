@@ -3,6 +3,7 @@ import type { AppEnv } from '../env';
 import { fsOf, requireAuth, now, todayId, answerId, statsWrite, publicUser, publicAnswer, pickLang, isAdmin, banKey } from '../lib/domain';
 import { inc, type Doc, type Write } from '../lib/firestore';
 import { moderate, translate } from '../lib/ai';
+import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
 import { verifySsv } from '../lib/ssv';
 import {
@@ -327,6 +328,7 @@ auth.post('/translate', async (c) => {
   const key = `tr:${aid}:${target}`;
   const cached = await c.env.OQ_KV.get(key);
   if (cached !== null) return c.json({ text: cached, cached: true });
+  if (!c.env.ANTHROPIC_API_KEY) throw new ApiError(503, 'AI_DISABLED', 'Translation unavailable');
   const a = await fsOf(c.env).get(`answers/${aid}`);
   if (!a || a.data.status !== 'visible' || !a.data.comment) throw new ApiError(404, 'NOT_FOUND', 'Nothing to translate');
   const text = a.data.lang === target ? a.data.comment : await translate(c.env, a.data.comment, a.data.lang, target);
@@ -337,6 +339,9 @@ auth.post('/translate', async (c) => {
 auth.post('/suggestions', async (c) => {
   const { uid } = c.get('user');
   const text = str((await body(c)).text, 'text', { min: 10, max: 200 })!;
+  // Suggestions are always reviewed by an admin (status 'pending'); the free local filter just marks them.
+  const lf = checkText(text);
+  const moderation = { flagged: lf.flagged, reason: lf.flagged ? `local:${lf.reason}` : '' };
   const fs = fsOf(c.env);
   for (let attempt = 0; attempt < 3; attempt++) {
     const u = await fs.get(`users/${uid}`);
@@ -347,7 +352,7 @@ auth.post('/suggestions', async (c) => {
     try {
       await fs.commit([
         fs.set(`users/${uid}`, { updatedAt: now() }, { precondition: { updateTime: u.updateTime! }, transforms: [inc('suggestCredits', -1)] }),
-        fs.create(`suggestions/${id}`, { uid, nickname: u.data.nickname, text, lang: u.data.lang ?? 'tr', status: 'pending', createdAt: now() }),
+        fs.create(`suggestions/${id}`, { uid, nickname: u.data.nickname, text, lang: u.data.lang ?? 'tr', status: 'pending', moderation, createdAt: now() }),
       ]);
       return c.json({ ok: true, id, suggestCredits: (u.data.suggestCredits ?? 0) - 1 });
     } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
