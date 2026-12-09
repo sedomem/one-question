@@ -30,8 +30,10 @@ export default function SignIn() {
     setBusy(kind);
     try {
       await (kind === 'google' ? signInGoogle() : signInApple());
-    } catch {
-      setError(d.signIn.failed);
+    } catch (e: any) {
+      // Code is shown so a failure can be diagnosed from a screenshot (e.g. 10 = DEVELOPER_ERROR: SHA-1 not registered).
+      const code = e?.code ?? e?.message ?? '';
+      setError(code ? `${d.signIn.failed} (${String(code).slice(0, 60)})` : d.signIn.failed);
     } finally {
       setBusy(null);
     }

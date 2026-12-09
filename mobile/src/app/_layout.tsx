@@ -57,7 +57,7 @@ function RootNavigator() {
         <Stack.Protected guard={!user && !guest && !onboarded}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
-        <Stack.Protected guard={!user}>
+        <Stack.Protected guard={!user && !guest}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={!!user && meStatus === 'missing'}>
