@@ -33,32 +33,47 @@ export async function claude(env: Env, o: { model: string; system?: string; prom
 /** Gemini generateContent (REST). Only ever used for admin features — never with user comments/nicknames. */
 export async function gemini(env: Env, o: { system?: string; prompt: string; maxTokens?: number; temperature?: number; json?: boolean }): Promise<string> {
   if (!env.GEMINI_API_KEY) throw aiDisabled();
-  const model = geminiModel(env);
-  // Gemini 3+ counts thinking tokens against maxOutputTokens: keep thinking low and leave headroom.
-  const thinking = /^gemini-(3|4)/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
-      contents: [{ role: 'user', parts: [{ text: o.prompt }] }],
-      generationConfig: {
-        maxOutputTokens: (o.maxTokens ?? 1024) + 2048,
-        ...(o.temperature !== undefined ? { temperature: o.temperature } : {}),
-        ...(o.json ? { responseMimeType: 'application/json' } : {}),
-        ...thinking,
-      },
-    }),
-  });
-  if (!res.ok) {
-    const t = await res.text();
-    console.error('gemini error', res.status, t.slice(0, 300));
-    throw new ApiError(502, 'AI_ERROR', `Gemini ${res.status}`);
+  // Free-tier models are often overloaded (503/429): try the configured model, then lighter fallbacks.
+  const models = [...new Set([geminiModel(env), 'gemini-flash-latest', 'gemini-flash-lite-latest'])];
+  let lastStatus = 0;
+  for (const model of models) {
+    // Gemini 3+ counts thinking tokens against maxOutputTokens: keep thinking low and leave headroom.
+    const thinking = /^gemini-(3|4)/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({
+          ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
+          contents: [{ role: 'user', parts: [{ text: o.prompt }] }],
+          generationConfig: {
+            maxOutputTokens: (o.maxTokens ?? 1024) + 2048,
+            ...(o.temperature !== undefined ? { temperature: o.temperature } : {}),
+            ...(o.json ? { responseMimeType: 'application/json' } : {}),
+            ...thinking,
+          },
+        }),
+      });
+    } catch (e) {
+      console.error('gemini fetch failed', model, String(e));
+      lastStatus = 504;
+      continue;
+    }
+    if (!res.ok) {
+      const t = await res.text();
+      console.error('gemini error', model, res.status, t.slice(0, 300));
+      lastStatus = res.status;
+      if ([404, 429, 500, 502, 503, 504].includes(res.status)) continue;
+      throw new ApiError(502, 'AI_ERROR', `Gemini ${res.status}`);
+    }
+    const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    const text = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join('').trim();
+    if (text) return text;
+    lastStatus = 502;
   }
-  const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-  const text = (j.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join('').trim();
-  if (!text) throw new ApiError(502, 'AI_BAD_OUTPUT', 'Gemini returned no text');
-  return text;
+  throw new ApiError(503, 'AI_BUSY', `Gemini unavailable (${lastStatus}), try again shortly`);
 }
 
 export type AdminProvider = 'anthropic' | 'gemini';
