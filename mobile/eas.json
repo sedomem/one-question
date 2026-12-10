@@ -35,7 +35,17 @@
         "buildType": "app-bundle"
       },
       "channel": "production",
-      "node": "24.12.0"
+      "node": "24.12.0",
+      "env": {
+        "ADMOB_ANDROID_APP_ID": "ca-app-pub-1063962879847877~3641185811",
+        "ADMOB_IOS_APP_ID": "ca-app-pub-1063962879847877~9687719410",
+        "ADMOB_BANNER_ANDROID": "ca-app-pub-1063962879847877/7716162198",
+        "ADMOB_REWARDED_SUGGEST_ANDROID": "ca-app-pub-1063962879847877/8837672177",
+        "ADMOB_REWARDED_FREEZE_ANDROID": "ca-app-pub-1063962879847877/1042942634",
+        "ADMOB_BANNER_IOS": "ca-app-pub-1063962879847877/2954790101",
+        "ADMOB_REWARDED_SUGGEST_IOS": "ca-app-pub-1063962879847877/5445222070",
+        "ADMOB_REWARDED_FREEZE_IOS": "ca-app-pub-1063962879847877/7879813721"
+      }
     }
   },
   "submit": {
