@@ -4,7 +4,7 @@
 One Question – Günün Sorusu
 
 ## Play short description (≤80)
-Dünyaya her gün tek soru. Ülke, şehir, yaş ve cinsiyete göre cevapları gör.
+Dünya halkına tek bir soru. Ülke, şehir, yaş ve cinsiyete göre cevapları gör.
 
 ## Play full description (≤4000)
 Her gün tek bir soru. Bütün dünya aynı soruyu cevaplıyor. Sen ne dersin?
@@ -51,7 +51,7 @@ Bugünün sorusu seni bekliyor. Bir soru. Bütün dünya.
 İletişim: sedomem@gmail.com
 
 ## iOS subtitle (≤30)
-Günde bir soru, bütün dünya
+Dünya halkına tek bir soru
 
 ## iOS keywords (≤100)
 anket,soru,dünya,harita,günlük,oylama,istatistik,topluluk,fikir,ülke,şehir,seri,yaş,cinsiyet
@@ -72,9 +72,9 @@ Yepyeni One Question: günün sorusu, dünya haritası, ülke/şehir/cinsiyet/ya
 
 ## Character counts (script-verified)
 - App name: 27
-- Play short description: 75
+- Play short description: 77
 - Play full description: 2352
-- iOS subtitle: 27
+- iOS subtitle: 26
 - iOS keywords: 92 chars, 98 bytes UTF-8 (≤100)
 - iOS promotional text: 136
 - What's new v2.0.0: 203
