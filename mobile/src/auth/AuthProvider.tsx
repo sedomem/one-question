@@ -11,6 +11,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { api, ApiError } from '@/lib/api';
@@ -25,6 +26,23 @@ GoogleSignin.configure({
   webClientId: GOOGLE_WEB_CLIENT_ID || undefined,
   iosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
 });
+
+/**
+ * Account deletion (App Store 5.1.1(v)): iOS users signed in with Apple re-authorize so the server can
+ * revoke their Apple token. Returns undefined when not applicable, null when the user cancelled
+ * (abort deletion), otherwise a fresh authorizationCode (valid ~5 min — fetch right before deleting).
+ */
+export async function appleDeletionCode(): Promise<string | null | undefined> {
+  const u = auth.currentUser;
+  if (Platform.OS !== 'ios' || !u?.providerData.some((p) => p.providerId === 'apple.com')) return undefined;
+  try {
+    const cred = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    return cred.authorizationCode ?? undefined;
+  } catch (e: any) {
+    if (e?.code === 'ERR_REQUEST_CANCELED') return null;
+    return undefined; // best-effort: deletion proceeds without revocation
+  }
+}
 
 export type MeStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
 

@@ -69,7 +69,7 @@ Auth (Firebase ID token):
 - `POST /v1/translate` {answerId, target:'tr'|'en'} → {text} (Claude Haiku, cached in KV `tr:{answerId}:{target}`)
 - `POST /v1/suggestions` {text(10-200)} → consumes 1 `suggestCredits` (403 `NO_CREDIT` if 0)
 - `POST /v1/push/register` {token, platform, lang, tz, notifHour?} ; `DELETE /v1/push/register` (notifications off)
-- `DELETE /v1/account` → deletes user doc, blocks, answers (and decrements stats), likes by user, suggestions, pushTokens, then Firebase Auth user (Identity Toolkit `accounts:delete` with service account). Required by both stores.
+- `DELETE /v1/account` → deletes user doc, blocks, answers (and decrements stats), likes by user, suggestions, pushTokens, then Firebase Auth user (Identity Toolkit `accounts:delete` with service account). Required by both stores. Optional JSON body `{ appleAuthorizationCode?: string (≤2000) }` — iOS Apple users re-authorize at delete time; the Worker exchanges the code and revokes the Apple token (`appleid.apple.com/auth/token` + `/auth/revoke`, guideline 5.1.1(v)), best-effort, never blocks deletion.
 - `GET /v1/admob/ssv?...` AdMob server-side verification callback (public, signature-verified with Google's AdMob verifier keys `https://www.gstatic.com/admob/reward/verifier-keys.json`, ECDSA P-256/SHA-256). `custom_data` = `suggest` | `freeze`; `user_id` = uid. Credits +1 `suggestCredits` or `freezes` (max 3). Idempotent on `transaction_id` (KV).
 Admin (ID token + `admins/{uid}` exists):
 - `POST /admin/bootstrap` (auth only; first admin, email must equal `ADMIN_EMAIL`)
@@ -84,7 +84,7 @@ Admin (ID token + `admins/{uid}` exists):
 - `POST /admin/notifications` {title{tr,en}, body{tr,en}, target, scheduledAt?} ; `GET /admin/notifications`
 - `GET /admin/config` ; `PUT /admin/config` (only provided keys are updated)
 Cron (wrangler `crons`): `*/15 * * * *` → (a) at 00:00-00:14 UTC: set yesterday `archived`, today `live`; if today missing, promote next `scheduled` or alert in metrics; (b) send due scheduled notifications; (c) daily-question push to users whose local time hour == notifHour and haven't answered (Expo push API, batches of 100). `0 * * * *` → rebuild leaderboards. `5 0 * * *` → write metrics for yesterday + AI summary of yesterday.
-Secrets: `FIREBASE_SA_JSON` (service account JSON), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN` (optional). KV binding `OQ_KV`. Firestore via REST (`firestore.googleapis.com/v1/projects/one-question-8e3bc/databases/(default)/documents`, OAuth2 JWT from service account, scope datastore + identitytoolkit, token cached in KV). Reverse geocode: `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=..&longitude=..&localityLanguage=en` (fallback `request.cf.country`, city from `request.cf.city`).
+Secrets: `FIREBASE_SA_JSON` (service account JSON), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN` (optional), `APPLE_KEY_ID` + `APPLE_PRIVATE_KEY` (optional, Sign in with Apple revocation; vars `APPLE_TEAM_ID`, `APPLE_CLIENT_ID`). KV binding `OQ_KV`. Firestore via REST (`firestore.googleapis.com/v1/projects/one-question-8e3bc/databases/(default)/documents`, OAuth2 JWT from service account, scope datastore + identitytoolkit, token cached in KV). Reverse geocode: `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=..&longitude=..&localityLanguage=en` (fallback `request.cf.country`, city from `request.cf.city`).
 Models: moderation/translation `claude-haiku-5-5`, generation `claude-sonnet-5-5` (verify names via Anthropic docs).
 
 ## Ads (AdMob)

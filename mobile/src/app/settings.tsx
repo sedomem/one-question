@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 
-import { useAuth } from '@/auth/AuthProvider';
+import { appleDeletionCode, useAuth } from '@/auth/AuthProvider';
 import { Sheet, SheetItem } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
 import { Card, Chip, SectionTitle, Txt } from '@/components/ui';
@@ -97,7 +97,9 @@ export default function Settings() {
               style: 'destructive',
               onPress: async () => {
                 try {
-                  await api('/v1/account', { method: 'DELETE' });
+                  const appleAuthorizationCode = await appleDeletionCode();
+                  if (appleAuthorizationCode === null) return; // Apple prompt cancelled → abort deletion
+                  await api('/v1/account', { method: 'DELETE', body: appleAuthorizationCode ? { appleAuthorizationCode } : undefined });
                   await clearLocationCache();
                   toast(d.settings.deleted);
                   await signOut();

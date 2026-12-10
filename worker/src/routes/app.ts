@@ -5,10 +5,11 @@ import { inc, type Doc, type Write } from '../lib/firestore';
 import { moderate, translate } from '../lib/ai';
 import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
+import { revokeAppleToken } from '../lib/apple';
 import { verifySsv } from '../lib/ssv';
 import {
   ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
-  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup,
+  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup, obj,
 } from '../lib/util';
 
 const app = new Hono<AppEnv>();
@@ -430,11 +431,19 @@ auth.delete('/push/register', async (c) => {
 
 auth.delete('/account', async (c) => {
   const { uid, email } = c.get('user');
-  await deleteAccount(c.env, uid, email);
+  // Body is optional (older clients send none); iOS Apple users send a fresh appleAuthorizationCode.
+  const raw = await c.req.text().catch(() => '');
+  let appleCode: string | undefined;
+  if (raw.trim()) {
+    let b: Record<string, unknown>;
+    try { b = obj(JSON.parse(raw)); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
+    appleCode = str(b.appleAuthorizationCode, 'appleAuthorizationCode', { optional: true, max: 2000 });
+  }
+  await deleteAccount(c.env, uid, email, appleCode);
   return c.json({ ok: true });
 });
 
-export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?: string | null) {
+export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?: string | null, appleAuthorizationCode?: string) {
   const fs = fsOf(env);
   const [me, answers, myLikes, suggestions, blocks] = await Promise.all([
     fs.get(`users/${uid}`),
@@ -477,6 +486,8 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
       for (const single of w) { try { await fs.commit([single]); } catch {} }
     }
   }
+  // Best-effort Sign in with Apple revocation (never blocks deletion; logs internally).
+  if (appleAuthorizationCode) await revokeAppleToken(env, appleAuthorizationCode);
   await deleteAuthUser(env, uid);
 }
 

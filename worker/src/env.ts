@@ -10,6 +10,11 @@ export interface Env {
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
   EXPO_ACCESS_TOKEN?: string;
+  // Sign in with Apple token revocation on account deletion (optional; skipped when missing)
+  APPLE_TEAM_ID?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
 }
 
 export interface AuthUser { uid: string; email?: string; emailVerified?: boolean }

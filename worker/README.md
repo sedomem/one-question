@@ -16,8 +16,15 @@ npx wrangler secret put FIREBASE_SA_JSON < one-question-sa.json   # paste the wh
 npx wrangler secret put ANTHROPIC_API_KEY                          # optional (AI moderation, comment translation, admin AI)
 npx wrangler secret put GEMINI_API_KEY                             # optional (free-tier fallback for ADMIN AI only)
 npx wrangler secret put EXPO_ACCESS_TOKEN                          # optional (only if Expo push security is enabled)
+npx wrangler secret put APPLE_KEY_ID                               # optional (Sign in with Apple key ID, 10 chars)
+npx wrangler secret put APPLE_PRIVATE_KEY < AuthKey_XXXXXXXXXX.p8  # optional (the .p8 PEM for that key)
 ```
-Vars live in `wrangler.jsonc` (`API_ORIGIN`, `ADMIN_EMAIL`, `FIREBASE_PROJECT_ID`, `MODEL_FAST`, `MODEL_SMART`, `GEMINI_MODEL`).
+Vars live in `wrangler.jsonc` (`API_ORIGIN`, `ADMIN_EMAIL`, `FIREBASE_PROJECT_ID`, `MODEL_FAST`, `MODEL_SMART`, `GEMINI_MODEL`, `APPLE_TEAM_ID`, `APPLE_CLIENT_ID`).
+
+**Sign in with Apple revocation (App Store 5.1.1(v)):** Apple Developer → Certificates, Identifiers & Profiles → Keys →
+new key with *Sign in with Apple* enabled (primary App ID `com.sedomem.onequestion`) → download the `.p8` once. With
+`APPLE_KEY_ID` + `APPLE_PRIVATE_KEY` set, `DELETE /v1/account` exchanges the client's `appleAuthorizationCode` and revokes
+the Apple token. Without them the revoke is skipped (logged); deletion always proceeds.
 
 **AI & moderation (both keys optional):**
 - User text (answer comments, nicknames, suggestions) always goes through the free local filter `src/lib/badwords.ts` first

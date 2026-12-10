@@ -25,6 +25,8 @@ Sırayla ilerle. ✋ = senin yapman gereken (hesap girişi/onay gerektirir), �
 
 ## 4. Cloudflare Worker
 - [ ] 🤖 KV namespace oluştur, secret'ları ekle (`FIREBASE_SA_JSON`, `ANTHROPIC_API_KEY`), deploy. Cloudflare girişin gerekir.
+- [ ] ✋ Apple Developer → Keys → "Sign in with Apple" etkin yeni anahtar (App ID `com.sedomem.onequestion`) → `.p8` dosyasını indir (tek sefer), Key ID'yi not et.
+- [ ] 🤖 Worker secret'ları `APPLE_KEY_ID` ve `APPLE_PRIVATE_KEY` (.p8 içeriği) ekle — hesap silmede Apple token iptali için (App Store kuralı 5.1.1(v)). Eksikse iptal atlanır, silme yine çalışır.
 - [ ] ✋ Admin paneline gir → "Yönetici yap" → ilk 14 günün sorularını takvime ekle (AI üretici var).
 
 ## 5. Expo / EAS

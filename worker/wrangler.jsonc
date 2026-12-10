@@ -11,9 +11,13 @@
     "FIREBASE_PROJECT_ID": "one-question-8e3bc",
     "MODEL_FAST": "claude-haiku-5-5",
     "MODEL_SMART": "claude-sonnet-5-5",
-    "GEMINI_MODEL": "gemini-3.8-flash"
+    "GEMINI_MODEL": "gemini-3.8-flash",
+    "APPLE_TEAM_ID": "C7B48BF848",
+    "APPLE_CLIENT_ID": "com.sedomem.onequestion",
+    "APPLE_KEY_ID": "QXKWWJ94Z9"
   },
-  // Secrets (wrangler secret put): FIREBASE_SA_JSON, ANTHROPIC_API_KEY (optional), GEMINI_API_KEY (optional), EXPO_ACCESS_TOKEN (optional)
+  // Secrets (wrangler secret put): FIREBASE_SA_JSON, ANTHROPIC_API_KEY (optional), GEMINI_API_KEY (optional), EXPO_ACCESS_TOKEN (optional),
+  // APPLE_PRIVATE_KEY (Sign in with Apple .p8 key, id in APPLE_KEY_ID; optional, enables token revocation on account deletion)
   "triggers": { "crons": ["*/15 * * * *", "0 * * * *", "5 0 * * *"] },
   "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.txt"], "fallthrough": true }],
   "observability": { "enabled": true }
