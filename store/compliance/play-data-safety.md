@@ -22,8 +22,9 @@
 | Location – Approximate location (country/city; coords processed transiently, not stored) | Yes | **Yes** (rounded coordinates sent to BigDataCloud for reverse geocoding) | Required to answer | App functionality, Analytics | No |
 | Location – Precise location | **No** | No | – | – | – |
 | Messages / App activity – Other user-generated content (answers, comments, suggestions) | Yes | **Yes** (comment text to Anthropic for moderation/translation; shown to other users) | Optional (comment), Required (answer) | App functionality, Fraud prevention/security | No |
-| App activity – App interactions (likes, reports, blocks, streaks) | Yes | No | Optional | App functionality, Fraud prevention/security | No |
-| App info and performance – Crash logs / Diagnostics | Only if the Firebase/Expo build includes them; **No** by default (declare Yes if Sentry/Crashlytics is added) | – | – | – | – |
+| App activity – App interactions (likes, reports, blocks, streaks; ad interactions via AdMob SDK) | Yes | **Yes** (Google AdMob) | Optional | App functionality, Fraud prevention/security, Advertising or marketing, Analytics | No |
+| App info and performance – Crash logs | Yes (AdMob SDK) | **Yes** (Google AdMob) | Required for ads | Advertising or marketing, Analytics | No |
+| App info and performance – Diagnostics (performance) | Yes (AdMob SDK) | **Yes** (Google AdMob) | Required for ads | Advertising or marketing, Analytics | No |
 | Device or other IDs – Advertising ID | Yes (AdMob) | **Yes** (Google AdMob) | Optional (depends on consent) | Advertising or marketing, Fraud prevention | No |
 | Device or other IDs – Push token | Yes | **Yes** (Expo push service, Google FCM) | Optional | App functionality (notifications) | No |
 | Device or other IDs – IP address / device info (via AdMob SDK) | Yes | Yes (AdMob) | Required for ads | Advertising, Analytics | Yes for server logs |
@@ -32,5 +33,5 @@
 Notes for the form:
 - Data processed by service providers on our behalf (Firebase, Cloudflare) is **not** "shared" under Play rules. Anthropic, Expo and BigDataCloud act as processors; if conservative, declare them as shared (as above).
 - Mark "Data is processed ephemerally" only for coordinates (not a separate type; mention in policy).
-- Declare that data collected by AdMob follows Google's disclosures (Advertising ID, App interactions, Diagnostics collected by the SDK: **Diagnostics – Crash logs / Performance** and **App interactions** = collected+shared for Advertising/Analytics). Add these two rows if the Play Console SDK check flags them.
+- Data collected by the AdMob SDK follows Google's disclosures: Advertising ID, App interactions, Crash logs and Diagnostics are declared above as collected + shared for Advertising/Analytics (matches Apple labels: Product Interaction, Crash Data, Performance Data).
 - Families policy: **not** a Families app; target audience 13+ (declare 13-15, 16-17, 18+; not under 13).

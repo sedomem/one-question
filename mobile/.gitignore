@@ -44,3 +44,7 @@ example
 
 .env
 secrets/
+
+# Firebase native config (provided via EAS file env vars)
+google-services.json
+GoogleService-Info.plist

@@ -44,7 +44,7 @@ GOOD TO KNOW
 • Answering needs approximate location permission. Without it you can browse but not answer.
 • Comments go through AI-assisted moderation. You can report inappropriate content and block users.
 • For ages 13 and up.
-• The app contains ads served by Google AdMob; we ask for your choice on first launch. There are no ads on the today, answer or results screens.
+• The app contains ads served by Google AdMob; we ask for your choice on first launch. There are no ads on today's question and answer screens; banners appear only on Archive, Leaderboard and Profile.
 
 Today's question is waiting. One question. The whole world.
 
@@ -73,7 +73,7 @@ All-new One Question: daily question, world map, country/city/gender/age stats, 
 ## Character counts (script-verified)
 - App name: 29
 - Play short description: 79
-- Play full description: 2199
+- Play full description: 2255
 - iOS subtitle: 29
 - iOS keywords: 94
 - iOS promotional text: 152

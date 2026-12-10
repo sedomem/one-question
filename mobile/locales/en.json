@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored.",
+    "NSUserTrackingUsageDescription": "Allow One Question to use your data to show you more relevant ads that keep the app free. You can change this in Settings."
+  }
+}

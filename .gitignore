@@ -8,3 +8,10 @@ keystore-credentials.txt
 .env
 .env.*
 .dev.vars
+*-firebase-adminsdk-*.json
+google-services.json
+GoogleService-Info.plist
+*.p8
+*.p12
+*.key
+secrets/

@@ -44,7 +44,7 @@ DİĞER
 • Cevap vermek için yaklaşık konum izni gerekir; izin vermezsen uygulamaya göz atabilirsin ama cevaplayamazsın.
 • Yorumlar yapay zekâ destekli denetimden geçer. Uygunsuz içerik bildirilebilir, kullanıcılar engellenebilir.
 • Uygulama 13 yaş ve üzeri içindir.
-• Uygulama reklam içerir. Reklamlar Google AdMob ile gösterilir; ilk açılışta tercihini sorarız. Bugünün sorusu ve cevap ekranlarında reklam yoktur.
+• Uygulama reklam içerir. Reklamlar Google AdMob ile gösterilir; ilk açılışta tercihini sorarız. Bugünün sorusu ve cevap ekranlarında reklam yoktur; banner reklamlar yalnızca Arşiv, Liderlik ve Profil ekranlarında görünür.
 
 Bugünün sorusu seni bekliyor. Bir soru. Bütün dünya.
 
@@ -54,7 +54,7 @@ Bugünün sorusu seni bekliyor. Bir soru. Bütün dünya.
 Günde bir soru, bütün dünya
 
 ## iOS keywords (≤100)
-anket,soru,dünya,harita,günlük,oylama,istatistik,topluluk,fikir,ülke,şehir,seri,yaş,cinsiyet,sohbet
+anket,soru,dünya,harita,günlük,oylama,istatistik,topluluk,fikir,ülke,şehir,seri,yaş,cinsiyet
 
 ## iOS promotional text (≤170)
 Bugün dünya ne düşünüyor? Günün sorusunu cevapla, ülke, şehir, yaş ve cinsiyete göre sonuçları gör, serini büyüt ve en iyi 3 yoruma gir.
@@ -73,8 +73,8 @@ Yepyeni One Question: günün sorusu, dünya haritası, ülke/şehir/cinsiyet/ya
 ## Character counts (script-verified)
 - App name: 27
 - Play short description: 75
-- Play full description: 2278
+- Play full description: 2352
 - iOS subtitle: 27
-- iOS keywords: 99
+- iOS keywords: 92 chars, 98 bytes UTF-8 (≤100)
 - iOS promotional text: 136
 - What's new v2.0.0: 203

@@ -21,10 +21,40 @@ const TEST = {
   bannerIos: 'ca-app-pub-3940256099942544/2435281174',
 };
 
-const LOCATION_TEXT =
-  'One Question uses your approximate location to show which country/city answers come from. Only your city is stored — never your coordinates. / Cevapların hangi ülke ve şehirden geldiğini göstermek için yaklaşık konumun kullanılır; yalnızca şehir saklanır.';
-const TRACKING_TEXT =
-  'Your choice lets us show more relevant ads that keep One Question free. / Seçimin, One Question’ı ücretsiz tutan reklamların daha alakalı olmasını sağlar.';
+// Default (English) permission strings; Turkish lives in ./locales/tr.json (iOS InfoPlist.strings).
+const EN_IOS: Record<string, string> = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'locales', 'en.json'), 'utf8'),
+).ios;
+const LOCATION_TEXT = EN_IOS.NSLocationWhenInUseUsageDescription;
+const TRACKING_TEXT = EN_IOS.NSUserTrackingUsageDescription;
+
+// Google's SKAdNetwork list (developers.google.com/admob/ios/3p-skadnetworks, updated 2026-01-30).
+const SKADNETWORK_ITEMS = [
+  'cstr6suwn9', '4fzdc2evr5', '2fnua5tdw4', 'ydx93a7ass', 'p78axxw29g', 'v72qych5uu', 'ludvb6z3bs', 'cp8zw746q7',
+  '3sh42y64q3', 'c6k4g5qg8m', 's39g8k73mm', 'wg4vff78zm', '3qy4746246', 'f38h382jlk', 'hs6bdukanm', 'mlmmfzh3r3',
+  'v4nxqhlyqp', 'wzmmz9fp6w', 'su67r6k2v3', 'yclnxrl5pm', 't38b2kh725', '7ug5zh24hu', 'gta9lk7p23', 'vutu7akeur',
+  'y5ghdn5j9k', 'v9wttpbfk9', 'n38lu8286q', '47vhws6wlr', 'kbd757ywx3', '9t245vhmpl', 'a2p9lx4jpn', '22mmun2rn5',
+  '44jx6755aq', 'k674qkevps', '4468km3ulz', '2u9pt9hc89', '8s468mfl3y', 'klf5c3l5u5', 'ppxm28t8ap', 'kbmxgpxpgc',
+  'uw77j35x4d', '578prtvx9j', '4dzt52r2t5', 'tl55sbb4fm', 'c3frkrj4fj', 'e5fvkxwrpn', '8c4e2ghe7u', '3rd42ekr43',
+  '97r2b46745', '3qcr597p9d',
+].map((id) => `${id}.skadnetwork`);
+
+// Must match store/compliance/apple-privacy-labels.md.
+const P = {
+  fn: 'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+  an: 'NSPrivacyCollectedDataTypePurposeAnalytics',
+  ads: 'NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising',
+};
+const collected = (type: string, linked: boolean, tracking: boolean, purposes: string[]) => ({
+  NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+  NSPrivacyCollectedDataTypeLinked: linked,
+  NSPrivacyCollectedDataTypeTracking: tracking,
+  NSPrivacyCollectedDataTypePurposes: purposes,
+});
+
+// FCM config: EAS file env var GOOGLE_SERVICES_JSON, else a local file if present (preview builds work without it).
+const googleServicesFile =
+  env.GOOGLE_SERVICES_JSON ?? (fs.existsSync(path.join(__dirname, 'google-services.json')) ? './google-services.json' : undefined);
 
 // iOS Google Sign-In needs the reversed iOS client id as URL scheme.
 const iosClientId = env.GOOGLE_IOS_CLIENT_ID ?? '';
@@ -45,7 +75,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#0B1420',
   ios: {
     bundleIdentifier: 'com.sedomem.onequestion',
-    buildNumber: '1',
     supportsTablet: false,
     usesAppleSignIn: true,
     infoPlist: {
@@ -53,10 +82,34 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSUserTrackingUsageDescription: TRACKING_TEXT,
       ITSAppUsesNonExemptEncryption: false,
     },
+    privacyManifests: {
+      NSPrivacyTracking: true,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        collected('EmailAddress', true, false, [P.fn]),
+        collected('Name', true, false, [P.fn]),
+        collected('UserID', true, false, [P.fn]),
+        collected('DeviceID', true, true, [P.ads]),
+        collected('CoarseLocation', true, false, [P.fn, P.an]),
+        collected('OtherUserContent', true, false, [P.fn]),
+        collected('OtherDataTypes', true, false, [P.fn, P.an]),
+        collected('ProductInteraction', false, true, [P.ads, P.an]),
+        collected('AdvertisingData', true, true, [P.ads]),
+        collected('CrashData', false, false, [P.fn, P.an]),
+        collected('PerformanceData', false, false, [P.fn, P.an]),
+      ],
+    },
   },
+  locales: { en: './locales/en.json', tr: './locales/tr.json' },
   android: {
     package: 'com.sedomem.onequestion',
-    versionCode: 2,
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: brand('adaptive-icon-foreground.png', './assets/images/android-icon-foreground.png'),
       backgroundImage: brand('adaptive-icon-background.png', './assets/images/android-icon-background.png'),
@@ -104,6 +157,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         iosAppId: env.ADMOB_IOS_APP_ID ?? TEST.iosAppId,
         delayAppMeasurementInit: true,
         userTrackingUsageDescription: TRACKING_TEXT,
+        skAdNetworkItems: SKADNETWORK_ITEMS,
       },
     ],
     [

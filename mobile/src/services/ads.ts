@@ -4,6 +4,7 @@ import mobileAds, {
   AdEventType,
   AdsConsent,
   AdsConsentPrivacyOptionsRequirementStatus,
+  MaxAdContentRating,
   RewardedAd,
   RewardedAdEventType,
   TestIds,
@@ -38,6 +39,8 @@ export function initAds(): Promise<boolean> {
         }
       }
       if (canRequest) {
+        // 13+ app: cap ad content at Teen. No child-directed / under-age-of-consent tags.
+        await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.T });
         await mobileAds().initialize();
         initialized = true;
       }

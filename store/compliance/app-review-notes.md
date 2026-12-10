@@ -7,13 +7,13 @@
 
 **Sign in with Apple (4.8):** Offered next to Google sign-in on the sign-in gate; only name/email requested; "Hide My Email" is supported.
 
-**Location (5.1.1, 2.5.x):** "While Using" permission only, requested when the user taps Answer. Purpose string: "One Question uses your approximate location once a day to attribute your answer to your country and city for the world statistics. Exact coordinates are never stored." Coordinates are rounded to 2 decimals, converted server-side to country and city, and discarded. If denied the user can browse but cannot answer. Location is not used in the background.
+**Location (5.1.1, 2.5.x):** "While Using" permission only, requested when the user taps Answer. Purpose string (EN): "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." (TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.") Coordinates are rounded to 2 decimals, converted server-side to country and city, and discarded. If denied the user can browse but cannot answer. Location is not used in the background.
 
 **User-generated content (1.2):** Comments are optional. Safeguards: (1) AI-assisted pre-moderation of every comment (flagged comments are held), (2) in-app Report on every comment (spam/hate/sexual/harassment/other; 3 reports auto-hide pending review), (3) Block user (hides their content), (4) admin moderation panel with ban, (5) Terms prohibit objectionable content, (6) contact sedomem@gmail.com with 24h review target. Users are identified only by nickname + country/city.
 
 **Account deletion (5.1.1(v)):** Profile → Settings → Delete my account (confirmation, then immediate deletion of profile, answers, comments, likes and the Firebase Auth account). Web page: https://still-dawn-6f56.sedomem.workers.dev/legal/delete-account
 
-**Ads (5.1.2):** Google AdMob. Google UMP consent form at first launch, then ATT prompt (iOS 14.5+). Banners appear only on Archive, Leaderboard and Profile; optional rewarded ads give a question-suggestion credit or streak freeze. No ads on the question/answer/results screens; no interstitials. App works if ATT is denied (non-personalized ads).
+**Ads (5.1.2):** Google AdMob. Google UMP consent form at first launch, then ATT prompt (iOS 14.5+). ATT purpose string (EN): "Allow One Question to use your data to show you more relevant ads that keep the app free. You can change this in Settings." (TR: "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin.") Banners appear only on Archive (including a past question's results), Leaderboard and Profile; optional rewarded ads give a question-suggestion credit or streak freeze. No ads on Today's question, answer or results screens; no interstitials. Max ad content rating: T (teen). App works if ATT is denied (non-personalized ads).
 
 **Notifications:** Optional daily reminder (permission requested after first answer).
 
