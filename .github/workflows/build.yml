@@ -103,8 +103,8 @@ jobs:
           # Parola ve alias'ı da doğrudan buraya yazdım.
           jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA256 \
             -keystore release.keystore \
-            -storepass "onequestion2024" \
-            -keypass "onequestion2024" \
+            -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
+            -keypass "${{ secrets.KEY_PASSWORD }}" \
             android/app/build/outputs/bundle/release/app-release-unsigned.aab \
             "onequestion"
           
