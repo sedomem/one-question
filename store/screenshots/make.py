@@ -75,11 +75,25 @@ def compose(shot, caption, W, H):
     return canvas.convert('RGB')
 
 
+EN_SHOTS = [
+    ('a77a1f83', [(75, 1520)], 'One question a day.\nSee how the world answers.'),
+    ('76a5b130', [(75, 1520)], 'Compare countries\non the world map'),
+    ('3b6afac8', [(75, 1206), (1432, 1520)], 'Keep your streak,\ncollect badges'),
+    ('780a18c3', [(75, 1206), (1432, 1520)], 'Climb the\nleaderboard'),
+    ('a73bab75', [(75, 1517)], 'Your privacy,\nyour control'),
+]
 SIZES = {'appstore-6.9': (1320, 2868), 'play-phone': (1080, 2160)}
 for n, (fid, bands, tr, en) in enumerate(SHOTS, 1):
     shot = crop(fid, bands)
     shot.save(f'{OUT}raw-{n}.png')
     for key, (W, H) in SIZES.items():
-        for lang, cap in (('tr', tr), ('en', en)):
+        for lang, cap in (('tr', tr),):
             compose(shot, cap, W, H).save(f'{OUT}{key}-{lang}-{n}.png', optimize=True)
+import os
+for f in os.listdir(OUT):
+    if '-en-' in f: os.remove(OUT + f)
+for n, (fid, bands, cap) in enumerate(EN_SHOTS, 1):
+    shot = crop(fid, bands)
+    for key, (W, H) in SIZES.items():
+        compose(shot, cap, W, H).save(f'{OUT}{key}-en-{n}.png', optimize=True)
 print('done')
