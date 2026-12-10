@@ -46,9 +46,8 @@
         "releaseStatus": "draft"
       },
       "ios": {
-        "appleId": "REPLACE_WITH_APPLE_ID_EMAIL",
-        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "REPLACE_WITH_APPLE_TEAM_ID"
+        "ascAppId": "6845492384",
+        "appleTeamId": "C7B48BF848"
       }
     }
   }

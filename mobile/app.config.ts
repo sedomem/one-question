@@ -57,7 +57,7 @@ const googleServicesFile =
   env.GOOGLE_SERVICES_JSON ?? (fs.existsSync(path.join(__dirname, 'google-services.json')) ? './google-services.json' : undefined);
 
 // iOS Google Sign-In needs the reversed iOS client id as URL scheme.
-const iosClientId = env.GOOGLE_IOS_CLIENT_ID ?? '';
+const iosClientId = env.GOOGLE_IOS_CLIENT_ID ?? '4603457953-2ffhchc1f2bdkvljhd6cbo06a7c5ii28.apps.googleusercontent.com'; // public OAuth client id
 const iosUrlScheme =
   env.GOOGLE_IOS_URL_SCHEME ??
   (iosClientId ? iosClientId.split('.').reverse().join('.') : 'com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID');
@@ -75,6 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#0B1420',
   ios: {
     bundleIdentifier: 'com.sedomem.onequestion',
+    buildNumber: '1', // initial value for EAS remote versioning
     supportsTablet: false,
     usesAppleSignIn: true,
     infoPlist: {
@@ -109,6 +110,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   locales: { en: './locales/en.json', tr: './locales/tr.json' },
   android: {
     package: 'com.sedomem.onequestion',
+    versionCode: 2, // initial value for EAS remote versioning (> live v1)
     ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: brand('adaptive-icon-foreground.png', './assets/images/android-icon-foreground.png'),
