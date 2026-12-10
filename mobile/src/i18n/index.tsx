@@ -19,13 +19,21 @@ export function deviceLang(): Lang {
 }
 
 type Vars = Record<string, string | number>;
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) : s);
+const num = (v: unknown) => Number(String(v ?? '').replace(/[^\d.-]/g, ''));
+/** `{n}` inserts a var; `{n|one|other}` picks the singular form when the var equals 1. */
+const fill = (s: string, vars?: Vars) =>
+  vars
+    ? s
+        .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, k, one, other) => (num(vars[k]) === 1 ? one : other))
+        .replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''))
+    : s;
 
 interface I18n {
   lang: Lang;
   d: Dict;
   setLang: (l: Lang) => void;
   f: (s: string, vars?: Vars) => string;
+  upper: (s: string) => string;
   loc: (v?: Localized | null) => string;
   errorText: (e: unknown) => string;
 }
@@ -53,6 +61,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       d,
       setLang,
       f: fill,
+      upper: (s) => s.toLocaleUpperCase(lang === 'tr' ? 'tr-TR' : 'en-US'),
       loc: (v) => (v ? v[lang] || v.en || v.tr || '' : ''),
       errorText: (e) => {
         if (e instanceof ApiError) {

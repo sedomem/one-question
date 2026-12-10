@@ -200,9 +200,10 @@ export function StateView({
 }
 
 export function SectionTitle({ children, style }: { children: ReactNode; style?: TextStyle }) {
+  const { upper } = useI18n(); // locale-aware: avoids Turkish dotted İ in English text on tr devices
   return (
-    <Txt v="tiny" tone="text3" style={[{ textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: space(2) }, style]}>
-      {children}
+    <Txt v="tiny" tone="text3" style={[{ letterSpacing: 0.8, marginBottom: space(2) }, style]}>
+      {typeof children === 'string' ? upper(children) : children}
     </Txt>
   );
 }

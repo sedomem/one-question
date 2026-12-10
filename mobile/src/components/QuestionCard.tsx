@@ -33,7 +33,7 @@ export function Countdown() {
 }
 
 export function QuestionCard({ question, label, showCountdown = true }: { question: Question; label?: string; showCountdown?: boolean }) {
-  const { d, lang, loc } = useI18n();
+  const { d, lang, loc, upper } = useI18n();
   const { colors, isDark } = useTheme();
   const sp = question.sponsor;
   return (
@@ -41,8 +41,8 @@ export function QuestionCard({ question, label, showCountdown = true }: { questi
       <Glow opacity={isDark ? 0.32 : 0.18} id={`glow-${question.id}`} />
     <Card style={{ gap: space(4), padding: space(6), borderColor: colors.primary + '44' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Txt v="tiny" tone="primary" style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-          {label ?? d.today.label}
+        <Txt v="tiny" tone="primary" style={{ letterSpacing: 0.8 }}>
+          {upper(label ?? d.today.label)}
         </Txt>
         <Txt v="tiny" tone="text3">
           {formatDay(question.id, lang)}
