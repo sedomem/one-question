@@ -13,6 +13,7 @@ import { AD_UNITS } from '@/lib/config';
 
 let initPromise: Promise<boolean> | null = null;
 let canRequest = false;
+let initialized = false;
 const listeners = new Set<(ok: boolean) => void>();
 
 /** UMP consent → ATT (iOS) → SDK init. Safe to call many times. */
@@ -36,8 +37,13 @@ export function initAds(): Promise<boolean> {
           /* ATT unavailable */
         }
       }
-      if (canRequest) await mobileAds().initialize();
+      if (canRequest) {
+        await mobileAds().initialize();
+        initialized = true;
+      }
       listeners.forEach((l) => l(canRequest));
+      // Don't cache a failed init: consent may be granted later (privacy options, next launch).
+      if (!canRequest) initPromise = null;
       return canRequest;
     })().catch(() => {
       initPromise = null;
@@ -65,6 +71,7 @@ export async function privacyOptionsRequired() {
 export async function showPrivacyOptions() {
   const info = await AdsConsent.showPrivacyOptionsForm();
   canRequest = info.canRequestAds;
+  if (canRequest && !initialized) initAds().catch(() => {});
 }
 
 export const bannerUnitId = () => (__DEV__ ? TestIds.ADAPTIVE_BANNER : AD_UNITS.banner);

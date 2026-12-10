@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -31,6 +31,11 @@ function AnswerItemBase({
   const toast = useToast();
   const [likes, setLikes] = useState(answer.likes ?? 0);
   const [liked, setLiked] = useState(!!answer.liked);
+  // Keep in sync when the parent refetches (pull-to-refresh, sort switch).
+  useEffect(() => {
+    setLikes(answer.likes ?? 0);
+    setLiked(!!answer.liked);
+  }, [answer.likes, answer.liked]);
   const [translated, setTranslated] = useState<string | null>(null);
   const [showTr, setShowTr] = useState(false);
   const [trLoading, setTrLoading] = useState(false);

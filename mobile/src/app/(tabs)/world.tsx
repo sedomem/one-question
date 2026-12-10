@@ -30,12 +30,20 @@ function World() {
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState<MapMode>('leading');
   const [selected, setSelected] = useState<string | null>(null);
+  const { me, meStatus, refreshMe } = useAuth();
+  const answered = !!me?.answeredToday;
+  const meLoading = !me && meStatus === 'loading';
 
-  const data = useAsync(async () => {
-    const t = await fetchToday(lang);
-    const stats = t.question ? await fetchStats(t.question.id) : null;
-    return { question: t.question, stats };
-  }, [lang]);
+  // Today's stats are only for those who answered (server enforces ANSWER_FIRST too).
+  const data = useAsync(
+    async () => {
+      const t = await fetchToday(lang);
+      const stats = t.question ? await fetchStats(t.question.id) : null;
+      return { question: t.question, stats };
+    },
+    [lang],
+    answered,
+  );
 
   const q = data.data?.question;
   const stats = data.data?.stats;
@@ -66,15 +74,17 @@ function World() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }}
-        refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={data.refresh} tintColor={colors.primary} />}>
+        refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={answered ? data.refresh : () => void refreshMe()} tintColor={colors.primary} />}>
         <Txt v="title" accessibilityRole="header">
           {d.world.title}
         </Txt>
-        {data.loading && !data.data ? (
+        {meLoading || (data.loading && !data.data) ? (
           <>
             <Skeleton h={mapW * 0.52} r={16} />
             <SkeletonCard />
           </>
+        ) : !answered ? (
+          <StateView title={d.errors.ANSWER_FIRST} />
         ) : data.error && !data.data ? (
           <StateView title={errorText(data.error)} action={d.common.retry} onAction={data.reload} />
         ) : !q || !stats?.total ? (

@@ -9,6 +9,8 @@ import { type Dict, en } from './en';
 import { tr } from './tr';
 
 const dicts: Record<Lang, Dict> = { tr, en };
+/** Non-React access to a language's strings (e.g. native notification channel names). */
+export const dictFor = (l: Lang): Dict => dicts[l] ?? en;
 const KEY = 'oq:lang';
 
 export function deviceLang(): Lang {

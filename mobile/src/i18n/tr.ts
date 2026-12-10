@@ -184,6 +184,7 @@ export const tr: Dict = {
     notifications: 'Günlük hatırlatma',
     notifHour: 'Hatırlatma saati',
     notifDenied: 'Bildirimler sistem ayarlarında kapalı.',
+    notifChannel: 'Günün sorusu',
     editProfile: 'Profili düzenle',
     privacy: 'Gizlilik Politikası',
     terms: 'Kullanım Koşulları',

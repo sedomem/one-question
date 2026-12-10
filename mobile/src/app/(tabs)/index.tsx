@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,6 +45,8 @@ export default function TodayScreen() {
   const [sharing, setSharing] = useState(false);
   const shareRef = useRef<ShareCardHandle>(null);
   const day = useRef(utcDate());
+  const [awaitingNew, setAwaitingNew] = useState(false);
+  const focused = useIsFocused();
 
   const loadStats = useCallback(async () => {
     if (question?.id && answered) setStats(await fetchStats(question.id).catch(() => null));
@@ -59,6 +62,7 @@ export default function TodayScreen() {
       if (utcDate() !== day.current) {
         day.current = utcDate();
         setStats(null);
+        setAwaitingNew(true);
         today.reload();
         refreshMe();
       }
@@ -71,6 +75,19 @@ export default function TodayScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // After rollover the new question may not be published yet → retry every 30s until it is.
+  useEffect(() => {
+    if (!awaitingNew || today.loading) return;
+    if (question?.id === utcDate()) {
+      setAwaitingNew(false);
+      return;
+    }
+    if (!focused) return;
+    const t = setTimeout(() => today.reload(), 30000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingNew, today.loading, question?.id, focused]);
 
   const onRefresh = async () => {
     await Promise.all([today.refresh(), user ? refreshMe() : null]);
@@ -168,7 +185,13 @@ export default function TodayScreen() {
               </Card>
             ) : null}
             {stats ? (
-              <Results question={question} stats={stats} country={me?.country} city={me?.city} myOption={myAnswer?.optionId} />
+              <Results
+                question={question}
+                stats={stats}
+                country={myAnswer?.country ?? me?.country}
+                city={myAnswer?.city ?? me?.city}
+                myOption={myAnswer?.optionId}
+              />
             ) : (
               <SkeletonCard lines={3} />
             )}

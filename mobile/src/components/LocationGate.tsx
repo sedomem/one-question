@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -41,10 +41,13 @@ export function LocationGate({ children }: { children: ReactNode }) {
     setCanAsk(r.canAskAgain);
     if (r.status === 'granted') sync(!me?.country);
   }, [sync, me?.country]);
+  // AppState listener is registered once; always call the latest `check` (fresh me.country).
+  const checkRef = useRef(check);
+  checkRef.current = check;
 
   useEffect(() => {
-    check();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    checkRef.current();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && checkRef.current());
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,11 +90,16 @@ export function LocationGate({ children }: { children: ReactNode }) {
           title={d.today.locationAllow}
           loading={busy}
           onPress={async () => {
-            const s = await requestLocationPermission();
-            const r = await getLocationPermission();
-            setPerm(s);
-            setCanAsk(r.canAskAgain);
-            if (s === 'granted') sync(true);
+            try {
+              const s = await requestLocationPermission();
+              const r = await getLocationPermission();
+              setPerm(s);
+              setCanAsk(r.canAskAgain);
+              if (s === 'granted') sync(true);
+            } catch {
+              // Permission API failed; re-read the current state instead of leaving an unhandled rejection.
+              checkRef.current();
+            }
           }}
         />
       )}

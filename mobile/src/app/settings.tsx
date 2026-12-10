@@ -60,11 +60,15 @@ export default function Settings() {
 
   const changeLang = async (l: Lang) => {
     if (l === lang || !me) return;
+    const prev = lang;
     setLang(l);
     try {
       await api('/v1/profile', {
         method: 'POST',
         body: { nickname: me.nickname, lang: l, gender: me.gender, birthYear: me.birthYear, ageConfirmed: true },
+      }).catch((e) => {
+        setLang(prev); // server still has the old language; keep UI in sync
+        throw e;
       });
       await refreshMe();
       if (prefs) registerPush(l, prefs, false).catch(() => {});

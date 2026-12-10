@@ -73,9 +73,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshMe = useCallback(async () => {
     if (!auth.currentUser) return null;
+    const uid = auth.currentUser.uid;
     setMeStatus((s) => (s === 'ready' ? s : 'loading'));
     try {
       const m = await api<MeResponse>('/v1/me');
+      // Signed out / switched account while in flight → drop the stale result.
+      if (auth.currentUser?.uid !== uid) return null;
       if (!m?.nickname) {
         setMe(null);
         setMeStatus('missing');
@@ -85,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMeStatus('ready');
       return m;
     } catch (e) {
+      if (auth.currentUser?.uid !== uid) return null;
       if (e instanceof ApiError && (e.status === 404 || e.code === 'NO_PROFILE' || e.code === 'NOT_FOUND')) {
         setMe(null);
         setMeStatus('missing');
@@ -162,6 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Best-effort: stop daily pushes to this device for the signed-out account.
+    await api('/v1/push/register', { method: 'DELETE' }).catch(() => {});
     try {
       await GoogleSignin.signOut();
     } catch {

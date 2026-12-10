@@ -182,6 +182,7 @@ export const en = {
     notifications: 'Daily reminder',
     notifHour: 'Reminder time',
     notifDenied: 'Notifications are disabled in system settings.',
+    notifChannel: 'Daily question',
     editProfile: 'Edit profile',
     privacy: 'Privacy Policy',
     terms: 'Terms of Use',

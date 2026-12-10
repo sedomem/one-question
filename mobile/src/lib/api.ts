@@ -14,10 +14,15 @@ export class ApiError extends Error {
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export async function api<T>(path: string, opts: { method?: Method; body?: unknown; auth?: boolean } = {}): Promise<T> {
+  return request<T>(path, opts, false);
+}
+
+async function request<T>(path: string, opts: { method?: Method; body?: unknown; auth?: boolean }, forceRefresh: boolean): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const authed = opts.auth !== false && !!auth.currentUser;
   if (opts.auth !== false && auth.currentUser) {
-    headers.Authorization = `Bearer ${await auth.currentUser.getIdToken()}`;
+    headers.Authorization = `Bearer ${await auth.currentUser.getIdToken(forceRefresh)}`;
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
@@ -41,6 +46,8 @@ export async function api<T>(path: string, opts: { method?: Method; body?: unkno
   } catch {
     data = null;
   }
+  // Expired/revoked token: retry once with a freshly minted one.
+  if (res.status === 401 && authed && !forceRefresh && auth.currentUser) return request<T>(path, opts, true);
   if (!res.ok) {
     const err = data?.error ?? {};
     throw new ApiError(res.status, err.code ?? `HTTP_${res.status}`, err.message ?? res.statusText);

@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { dictFor } from '@/i18n';
 import { api } from '@/lib/api';
 import { EAS_PROJECT_ID } from '@/lib/config';
 import type { Lang } from '@/lib/types';
@@ -49,7 +50,7 @@ export async function registerPush(lang: Lang, prefs: NotifPrefs, ask = true): P
   if (!Device.isDevice) return false;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Daily question',
+      name: dictFor(lang).settings.notifChannel,
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

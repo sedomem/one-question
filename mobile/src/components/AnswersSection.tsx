@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { fetchAnswers } from '@/hooks/data';
@@ -26,18 +26,23 @@ export function AnswersSection({
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Bumped on every (re)load so stale responses (old sort / old page) are dropped.
+  const seq = useRef(0);
 
   const load = useCallback(async () => {
+    const id = ++seq.current;
     setLoading(true);
+    setMore(false);
     setError(null);
     try {
       const r = await fetchAnswers(questionId, sort);
+      if (id !== seq.current) return;
       setItems(r.answers);
       setCursor(r.cursor ?? null);
     } catch (e) {
-      setError(e);
+      if (id === seq.current) setError(e);
     } finally {
-      setLoading(false);
+      if (id === seq.current) setLoading(false);
     }
   }, [questionId, sort]);
 
@@ -46,19 +51,21 @@ export function AnswersSection({
   }, [load, reloadKey]);
 
   const loadMore = async () => {
-    if (!cursor) return;
+    if (!cursor || more) return;
+    const id = seq.current;
     setMore(true);
     try {
       const r = await fetchAnswers(questionId, sort, cursor);
+      if (id !== seq.current) return;
       setItems((prev) => {
         const seen = new Set(prev.map((a) => a.id));
         return [...prev, ...r.answers.filter((a) => !seen.has(a.id))];
       });
       setCursor(r.cursor ?? null);
     } catch (e) {
-      setError(e);
+      if (id === seq.current) setError(e);
     } finally {
-      setMore(false);
+      if (id === seq.current) setMore(false);
     }
   };
 

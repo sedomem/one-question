@@ -11,6 +11,7 @@ import { BannerAdView } from '@/components/BannerAdView';
 import { SignInGate } from '@/components/SignInGate';
 import { useToast } from '@/components/Toast';
 import { Button, Card, SectionTitle, SkeletonCard, Txt } from '@/components/ui';
+import { useAppConfig } from '@/hooks/AppConfig';
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
 import { earnReward } from '@/services/rewards';
@@ -31,6 +32,8 @@ function Profile() {
   const toast = useToast();
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<'suggest' | 'freeze' | null>(null);
+  const config = useAppConfig();
+  const adsOn = config.data?.adsEnabled !== false;
 
   if (!me) return <SkeletonCard lines={4} />;
 
@@ -42,6 +45,8 @@ function Profile() {
       else if (r === 'pending') toast(d.profile.creditPending);
       else if (r === 'failed') toast(d.profile.adFailed);
       if (r === 'credited' && kind === 'suggest') router.push('/suggest');
+    } catch {
+      toast(d.profile.adFailed);
     } finally {
       setBusy(null);
     }
@@ -168,7 +173,7 @@ function Profile() {
           </View>
           {(me.suggestCredits ?? 0) > 0 ? (
             <Button title={d.profile.suggest} onPress={() => router.push('/suggest')} />
-          ) : (
+          ) : adsOn ? (
             <Button
               kind="secondary"
               title={busy === 'suggest' ? d.profile.adLoading : d.profile.suggestWatch}
@@ -177,7 +182,7 @@ function Profile() {
               icon={<Ionicons name="play-circle-outline" size={18} color={colors.text} />}
               onPress={() => reward('suggest')}
             />
-          )}
+          ) : null}
         </Card>
 
         <Card style={{ gap: space(3) }}>
@@ -193,14 +198,16 @@ function Profile() {
           <Txt v="small" tone="text2">
             {freezes >= 3 ? d.profile.freezeMax : d.profile.freezeHint}
           </Txt>
-          <Button
-            kind="secondary"
-            title={busy === 'freeze' ? d.profile.adLoading : d.profile.freezeEarn}
-            loading={busy === 'freeze'}
-            disabled={!!busy || freezes >= 3}
-            icon={<Ionicons name="play-circle-outline" size={18} color={colors.text} />}
-            onPress={() => reward('freeze')}
-          />
+          {adsOn ? (
+            <Button
+              kind="secondary"
+              title={busy === 'freeze' ? d.profile.adLoading : d.profile.freezeEarn}
+              loading={busy === 'freeze'}
+              disabled={!!busy || freezes >= 3}
+              icon={<Ionicons name="play-circle-outline" size={18} color={colors.text} />}
+              onPress={() => reward('freeze')}
+            />
+          ) : null}
         </Card>
       </ScrollView>
       <BannerAdView />

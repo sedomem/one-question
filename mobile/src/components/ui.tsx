@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useI18n } from '@/i18n';
 import { radius, space, type as typo, useTheme } from '@/theme';
 
 type Variant = keyof typeof typo;
@@ -153,8 +154,9 @@ export function Skeleton({ h = 16, w = '100%', r = 8, style }: { h?: number; w?:
 }
 
 export function SkeletonCard({ lines = 3 }: { lines?: number }) {
+  const { d } = useI18n();
   return (
-    <Card style={{ gap: space(3) }} accessibilityLabel="Loading">
+    <Card style={{ gap: space(3) }} accessibilityLabel={d.common.loading}>
       <Skeleton h={22} w="70%" />
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton key={i} h={44} r={12} />

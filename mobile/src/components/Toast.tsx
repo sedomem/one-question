@@ -14,15 +14,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<string | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const seq = useRef(0);
 
   const show = useCallback(
     (m: string) => {
+      const id = ++seq.current;
       setMsg(m);
       AccessibilityInfo.announceForAccessibility(m);
       clearTimeout(timer.current);
       Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
       timer.current = setTimeout(() => {
-        Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setMsg(null));
+        Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
+          // A newer toast may have interrupted this fade-out; don't hide it.
+          if (finished && id === seq.current) setMsg(null);
+        });
       }, 2600);
     },
     [opacity],

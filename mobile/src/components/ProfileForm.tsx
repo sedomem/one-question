@@ -19,7 +19,7 @@ const GENDERS: Gender[] = ['female', 'male', 'other', 'na'];
 export function ProfileForm({ mode, onDone }: { mode: 'setup' | 'edit'; onDone?: () => void }) {
   const { d, lang, setLang, errorText } = useI18n();
   const { colors } = useTheme();
-  const { me, refreshMe } = useAuth();
+  const { me, refreshMe, signOut } = useAuth();
   const [nickname, setNickname] = useState(me?.nickname ?? '');
   const [pLang, setPLang] = useState<Lang>(me?.lang ?? lang);
   const [gender, setGender] = useState<Gender | undefined>(me?.gender);
@@ -148,6 +148,7 @@ export function ProfileForm({ mode, onDone }: { mode: 'setup' | 'edit'; onDone?:
           </Txt>
         ) : null}
         <Button title={mode === 'setup' ? d.setup.submit : d.common.save} disabled={!valid} loading={busy} onPress={submit} />
+        {mode === 'setup' ? <Button kind="ghost" title={d.settings.signOut} disabled={busy} onPress={() => signOut().catch(() => {})} /> : null}
       </ScrollView>
 
       <Sheet visible={yearsOpen} onClose={() => setYearsOpen(false)} title={d.setup.birthYear} scroll>
