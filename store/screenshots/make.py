@@ -1,4 +1,4 @@
-import sys
+import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 U = '/mnt/user-data/uploads/'
@@ -19,7 +19,8 @@ SHOTS = [
 
 
 def crop(fid, bands):
-    im = Image.open(U + fid + '-image.jpg').convert('RGB')
+    src = '/home/claude/shots/src/' + fid + '-image.jpg'
+    im = Image.open(src if os.path.exists(src) else U + fid + '-image.jpg').convert('RGB')
     parts = [im.crop((0, a, im.width, b)) for a, b in bands]
     h = sum(p.height for p in parts)
     out = Image.new('RGB', (im.width, h), (246, 248, 251))
