@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer } from '../lib/domain';
 import type { Write } from '../lib/firestore';
-import { adminAI, adminTranslate } from '../lib/ai';
+import { adminAI, adminTranslate, translate, smartModel } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
-import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, LANGS, type QuestionInput } from '../lib/util';
+import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 
 const admin = new Hono<AppEnv>();
@@ -19,8 +19,8 @@ admin.post('/bootstrap', async (c) => {
   const fs = fsOf(c.env);
   const any = await fs.query({ collection: 'admins', limit: 1, select: [] });
   if (any.length) throw new ApiError(403, 'ALREADY_BOOTSTRAPPED', 'Admins already exist');
-  // Email/password accounts are unverified by default, so verification is not required here; run bootstrap right after creating the account.
-  if (!user.email || !c.env.ADMIN_EMAIL || user.email.toLowerCase() !== c.env.ADMIN_EMAIL.toLowerCase())
+  // Email must be verified (Google sign-in is verified; email/password accounts must complete verification first).
+  if (!user.email || user.emailVerified !== true || !c.env.ADMIN_EMAIL || user.email.toLowerCase() !== c.env.ADMIN_EMAIL.toLowerCase())
     throw new ApiError(403, 'FORBIDDEN', 'Not allowed');
   await fs.commit([fs.create(`admins/${user.uid}`, { email: user.email, createdAt: now() })]);
   return c.json({ ok: true, uid: user.uid });
@@ -56,7 +56,7 @@ admin.post('/questions/import', async (c) => {
   return c.json({ ok: true, created, updated, skipped });
 });
 admin.get('/questions/:id', async (c) => {
-  const d = await fsOf(c.env).get(`questions/${c.req.param('id')}`);
+  const d = await fsOf(c.env).get(`questions/${dayParam(c.req.param('id'))}`);
   if (!d) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
   return c.json({ question: { id: d.id, ...d.data } });
 });
@@ -93,7 +93,7 @@ admin.put('/questions/:id', async (c) => {
 });
 admin.delete('/questions/:id', async (c) => {
   const fs = fsOf(c.env);
-  await fs.commit([fs.del(`questions/${c.req.param('id')}`)]);
+  await fs.commit([fs.del(`questions/${dayParam(c.req.param('id'))}`)]);
   return c.json({ ok: true });
 });
 
@@ -134,7 +134,7 @@ export async function summarize(env: Env, qid: string) {
   const fs = fsOf(env);
   const [q, st] = await Promise.all([fs.get(`questions/${qid}`), fs.get(`stats/${qid}`)]);
   if (!q) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
-  const s = st?.data ?? { total: 0 };
+  const s = privacyStats(st?.data ?? { total: 0 });
   const compact = {
     question: q.data.text, options: q.data.options, total: s.total ?? 0, byOption: s.byOption ?? {},
     byGender: s.byGender ?? {}, byAge: s.byAge ?? {}, countryCount: Object.keys(s.byCountry ?? {}).length,
@@ -152,7 +152,7 @@ export async function summarize(env: Env, qid: string) {
   await fs.commit([fs.set(`questions/${qid}`, { aiSummary, updatedAt: now() }, { precondition: { exists: true } })]);
   return aiSummary;
 }
-admin.post('/ai/summary/:questionId', async (c) => c.json({ aiSummary: await summarize(c.env, c.req.param('questionId')) }));
+admin.post('/ai/summary/:questionId', async (c) => c.json({ aiSummary: await summarize(c.env, dayParam(c.req.param('questionId'), 'questionId')) }));
 
 // ---------- moderation ----------
 admin.get('/moderation', async (c) => {
@@ -180,7 +180,7 @@ admin.get('/moderation', async (c) => {
   return c.json({ answers, reports: reportList });
 });
 admin.post('/moderation/:answerId', async (c) => {
-  const aid = c.req.param('answerId');
+  const aid = checkId(c.req.param('answerId'), ANSWER_ID_RE, 'answerId');
   const action = oneOf((await body(c)).action, ['approve', 'hide', 'ban'] as const, 'action')!;
   const fs = fsOf(c.env);
   const a = await fs.get(`answers/${aid}`);
@@ -212,7 +212,7 @@ admin.get('/users', async (c) => {
   return c.json({ users: docs.map((d) => publicUser(d.id, d.data)) });
 });
 admin.post('/users/:uid', async (c) => {
-  const uid = c.req.param('uid');
+  const uid = checkId(c.req.param('uid'), UID_RE, 'uid');
   const action = oneOf((await body(c)).action, ['ban', 'unban'] as const, 'action')!;
   const fs = fsOf(c.env);
   await fs.commit([fs.set(`users/${uid}`, { banned: action === 'ban', updatedAt: now() }, { precondition: { exists: true } })]);
@@ -231,7 +231,7 @@ admin.get('/suggestions', async (c) => {
   return c.json({ suggestions: docs.map((d) => ({ id: d.id, ...d.data })) });
 });
 admin.post('/suggestions/:id', async (c) => {
-  const id = c.req.param('id');
+  const id = checkId(c.req.param('id'), DOC_ID_RE, 'id');
   const b = await body(c);
   const action = oneOf(b.action, ['approve', 'reject', 'schedule'] as const, 'action')!;
   const fs = fsOf(c.env);
@@ -244,11 +244,15 @@ admin.post('/suggestions/:id', async (c) => {
   if (date < todayId()) throw bad('INVALID_DATE', 'date must not be in the past');
   if (await fs.get(`questions/${date}`)) throw new ApiError(409, 'EXISTS', 'A question already exists on this date');
   // Build a bilingual draft (AI), falling back to a text question with raw text.
+  // Suggestion text is user-written → Anthropic only (never Gemini); without an Anthropic key keep the raw text.
+  const anthropic = !!c.env.ANTHROPIC_API_KEY;
   let q: QuestionInput | undefined;
-  try { q = (await generateDrafts(c.env, 1, undefined, s.data.text))[0]; } catch (e) { console.error('suggestion AI failed', (e as Error).message); }
+  if (anthropic) {
+    try { q = (await generateDrafts(c.env, 1, undefined, s.data.text))[0]; } catch (e) { console.error('suggestion AI failed', (e as Error).message); }
+  }
   if (!q) {
     let other = s.data.text;
-    try { other = await adminTranslate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en'); } catch {}
+    if (anthropic) try { other = await translate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en', smartModel(c.env)); } catch {}
     q = { text: s.data.lang === 'en' ? { tr: other, en: s.data.text } : { tr: s.data.text, en: other }, type: 'text', allowComment: true, category: 'Öneri', status: 'draft' };
   }
   await fs.commit([

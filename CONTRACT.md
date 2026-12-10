@@ -12,7 +12,7 @@ messagingSenderId 4603457953 · appId 1:4603457953:web:d26c47589086ab78559be0
 Backend: Cloudflare Worker at `https://still-dawn-6f56.sedomem.workers.dev` (name `still-dawn-6f56`). Base `API = https://still-dawn-6f56.sedomem.workers.dev`.
 
 ## Core rules
-- **Clients never write Firestore.** All writes go through the Worker. Clients read Firestore directly only for public collections (questions, stats, answers with status `visible`, leaderboards, config). Firestore rules = read-only for those, deny everything else.
+- **Clients never write Firestore.** All writes go through the Worker. Clients read Firestore directly only for public collections (questions, stats, leaderboards, config); `answers` are readable directly only by their author and admins (everyone else uses `GET /v1/answers`). Firestore rules = read-only for those, deny everything else.
 - Auth: Firebase Auth. Google + Apple (iOS required) sign-in. Guest = not signed in (no anonymous auth). Worker verifies Firebase ID token (`Authorization: Bearer <idToken>`), RS256 against Google securetoken JWKs, `aud=one-question-8e3bc`, `iss=https://securetoken.google.com/one-question-8e3bc`.
 - Guest: sees today's question + blurred top-3 teaser only. Every other screen shows a sign-in gate.
 - Location required to answer: device sends coarse coords once per day (rounded to 2 decimals); Worker reverse-geocodes to `country` (ISO-2) + `city`, stores only those, never coordinates. If permission denied → user can browse but not answer. Worker cross-checks with `request.cf.country`; on mismatch keep geocoded value but set `locationMismatch=true` on user.

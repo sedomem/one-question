@@ -7,8 +7,8 @@ import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
 import { verifySsv } from '../lib/ssv';
 import {
-  ApiError, bad, obj, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey,
-  LANGS, REPORT_REASONS, type AgeGroup,
+  ApiError, bad, obj, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
+  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, type AgeGroup,
 } from '../lib/util';
 
 const app = new Hono<AppEnv>();
@@ -46,6 +46,10 @@ app.get('/v1/today', async (c) => {
   todayCache.set(key, { exp: Date.now() + 60_000, body: out });
   return c.json(out);
 });
+async function sha256Hex(s: string) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 function stripQuestion(q: Record<string, any>) {
   const { suggestionId, ...rest } = q;
   return rest;
@@ -70,20 +74,32 @@ app.get('/v1/admob/ssv', async (c) => {
   const kind = p.get('custom_data');
   if (!tx || !uid) return c.json({ ok: true, test: true }); // AdMob console verification ping
   const kvKey = `ssv:${tx}`;
-  if (await c.env.OQ_KV.get(kvKey)) return c.json({ ok: true, duplicate: true });
+  if (await c.env.OQ_KV.get(kvKey)) return c.json({ ok: true, duplicate: true }); // fast path
+  if (!UID_RE.test(uid)) { console.error('ssv: invalid user_id', uid); return c.json({ ok: true }); }
   const fs = fsOf(c.env);
+  // Durable idempotency: ssv/{transaction_id} is created (exists:false) in the same commit as the credit.
+  const ssvPath = `ssv/${DOC_ID_RE.test(tx) ? tx : await sha256Hex(tx)}`;
+  const marker = () => fs.create(ssvPath, { uid, kind: kind ?? null, createdAt: now() });
   if (kind === 'suggest' || kind === 'freeze') {
     for (let attempt = 0; attempt < 3; attempt++) {
       const u = await fs.get(`users/${uid}`);
       if (!u) { console.error('ssv: unknown user', uid); break; }
       try {
-        if (kind === 'suggest') await fs.commit([fs.transform(`users/${uid}`, [inc('suggestCredits', 1)], { exists: true })]);
+        if (kind === 'suggest') await fs.commit([marker(), fs.transform(`users/${uid}`, [inc('suggestCredits', 1)], { exists: true })]);
         else {
           const f = Number(u.data.freezes ?? 0);
-          if (f < 3) await fs.commit([fs.set(`users/${uid}`, { freezes: f + 1, updatedAt: now() }, { precondition: { updateTime: u.updateTime! } })]);
+          await fs.commit(f < 3
+            ? [marker(), fs.set(`users/${uid}`, { freezes: f + 1, updatedAt: now() }, { precondition: { updateTime: u.updateTime! } })]
+            : [marker()]);
         }
         break;
-      } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
+      } catch (e) {
+        if (!(e instanceof ApiError && e.status === 409)) throw e;
+        if (await fs.get(ssvPath)) {
+          await c.env.OQ_KV.put(kvKey, '1', { expirationTtl: 60 * 60 * 24 * 30 });
+          return c.json({ ok: true, duplicate: true });
+        }
+      }
     }
   } else console.error('ssv: unknown custom_data', kind);
   await c.env.OQ_KV.put(kvKey, '1', { expirationTtl: 60 * 60 * 24 * 30 });
@@ -93,6 +109,14 @@ app.get('/v1/admob/ssv', async (c) => {
 // ---------------- authenticated ----------------
 const auth = new Hono<AppEnv>();
 auth.use('*', requireAuth);
+/** Same BANNED check as POST /answers, for other social actions. */
+async function assertNotBanned(fs: ReturnType<typeof fsOf>, uid: string) {
+  const u = await fs.get(`users/${uid}`);
+  if (u?.data.banned) throw new ApiError(403, 'BANNED', 'Account is banned');
+  return u;
+}
+/** Nickname reservation doc (atomic uniqueness). Prefix keeps ids clear of Firestore's reserved `__x__` pattern. */
+const nickPath = (lower: string) => `nicknames/n_${lower}`;
 
 auth.post('/profile', async (c) => {
   const { uid, email } = c.get('user');
@@ -125,7 +149,22 @@ auth.post('/profile', async (c) => {
       country: existing?.data.country ?? null, city: existing?.data.city ?? null, createdAt: now(),
     });
   }
-  await fs.commit([fs.set(`users/${uid}`, fields)]);
+  const writes: Write[] = [fs.set(`users/${uid}`, fields)];
+  const oldLower = existing?.data.nicknameLower as string | undefined;
+  if (oldLower !== nicknameLower) {
+    // reserve atomically (exists:false) with the profile write; release the previous reservation
+    writes.push(fs.create(nickPath(nicknameLower), { uid, createdAt: now() }));
+    if (oldLower) writes.push(fs.del(nickPath(oldLower)));
+  }
+  try {
+    await fs.commit(writes);
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 409) || writes.length === 1) throw e;
+    const r = (await fs.getMany([nickPath(nicknameLower)])).get(nickPath(nicknameLower));
+    if (!r) throw e;
+    if (r.data.uid !== uid) throw new ApiError(409, 'NICKNAME_TAKEN', 'Nickname already taken');
+    await fs.commit(writes.filter((_, i) => i !== 1)); // reservation already ours
+  }
   const u = publicUser(uid, (await fs.get(`users/${uid}`))!.data);
   return c.json({ ...u, user: u });
 });
@@ -215,7 +254,7 @@ auth.post('/answers', async (c) => {
       const user = await fs.get(`users/${uid}`);
       return c.json({
         answer: { id: aid, ...answer, createdAt: new Date().toISOString() },
-        stats: st?.data ?? null,
+        stats: st ? privacyStats(st.data) : null,
         rank: st?.data.total ?? null,
         streak: { streak: s.streak, bestStreak: s.bestStreak, freezeUsed: s.freezeUsed },
         user: publicUser(uid, user?.data),
@@ -237,7 +276,7 @@ auth.get('/answers', async (c) => {
   if (!isDayId(qid)) throw bad('INVALID_QUESTIONID');
   const sort = c.req.query('sort') === 'new' ? 'new' : 'top';
   const limit = int(c.req.query('limit'), 'limit', { optional: true, min: 1, max: 50 }) ?? 20;
-  const offset = int(c.req.query('cursor'), 'cursor', { optional: true, min: 0, max: 100000 }) ?? 0;
+  const offset = int(c.req.query('cursor'), 'cursor', { optional: true, min: 0, max: 1000 }) ?? 0;
   const today = todayId();
   if (qid > today) throw new ApiError(404, 'NOT_FOUND', 'Question not available');
   const fs = fsOf(c.env);
@@ -265,9 +304,9 @@ auth.get('/answers', async (c) => {
 
 auth.post('/likes', async (c) => {
   const { uid } = c.get('user');
-  const aid = str((await body(c)).answerId, 'answerId', { max: 200 })!;
+  const aid = checkId((await body(c)).answerId, ANSWER_ID_RE, 'answerId');
   const fs = fsOf(c.env);
-  const a = await fs.get(`answers/${aid}`);
+  const [a] = await Promise.all([fs.get(`answers/${aid}`), assertNotBanned(fs, uid)]);
   if (!a || a.data.status !== 'visible') throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
   if (a.data.uid === uid) throw new ApiError(400, 'OWN_ANSWER', 'You cannot like your own answer');
   const likePath = `likes/${aid}_${uid}`;
@@ -290,10 +329,10 @@ auth.post('/likes', async (c) => {
 auth.post('/reports', async (c) => {
   const { uid } = c.get('user');
   const b = await body(c);
-  const aid = str(b.answerId, 'answerId', { max: 200 })!;
+  const aid = checkId(b.answerId, ANSWER_ID_RE, 'answerId');
   const reason = oneOf(b.reason, REPORT_REASONS, 'reason')!;
   const fs = fsOf(c.env);
-  const a = await fs.get(`answers/${aid}`);
+  const [a] = await Promise.all([fs.get(`answers/${aid}`), assertNotBanned(fs, uid)]);
   if (!a) throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
   try {
     await fs.commit([fs.create(`reports/${aid}_${uid}`, { answerId: aid, reporterUid: uid, reason, createdAt: now(), resolved: false })]);
@@ -308,28 +347,38 @@ auth.post('/reports', async (c) => {
 
 auth.post('/blocks', async (c) => {
   const { uid } = c.get('user');
-  const other = str((await body(c)).uid, 'uid', { max: 128 })!;
+  const other = checkId((await body(c)).uid, UID_RE, 'uid');
   if (other === uid) throw bad('CANNOT_BLOCK_SELF');
   const fs = fsOf(c.env);
+  await assertNotBanned(fs, uid);
   await fs.commit([fs.set(`users/${uid}/blocks/${other}`, { createdAt: now() }, { merge: false })]);
   return c.json({ ok: true });
 });
 auth.delete('/blocks/:uid', async (c) => {
   const { uid } = c.get('user');
+  const other = checkId(c.req.param('uid'), UID_RE, 'uid');
   const fs = fsOf(c.env);
-  await fs.commit([fs.del(`users/${uid}/blocks/${c.req.param('uid')}`)]);
+  await assertNotBanned(fs, uid);
+  await fs.commit([fs.del(`users/${uid}/blocks/${other}`)]);
   return c.json({ ok: true });
 });
 
 auth.post('/translate', async (c) => {
+  const { uid } = c.get('user');
   const b = await body(c);
-  const aid = str(b.answerId, 'answerId', { max: 200 })!;
+  const aid = checkId(b.answerId, ANSWER_ID_RE, 'answerId');
   const target = oneOf(b.target, LANGS, 'target')!;
+  const fs = fsOf(c.env);
+  await assertNotBanned(fs, uid);
+  // same reveal rule as GET /answers: today's answers only after answering (answerId starts with its question day)
+  const qid = aid.slice(0, 10);
+  if (qid === todayId() && aid !== answerId(qid, uid) && !(await fs.get(`answers/${answerId(qid, uid)}`)))
+    throw new ApiError(403, 'ANSWER_FIRST', 'Answer first to see others');
   const key = `tr:${aid}:${target}`;
   const cached = await c.env.OQ_KV.get(key);
   if (cached !== null) return c.json({ text: cached, cached: true });
   if (!c.env.ANTHROPIC_API_KEY) throw new ApiError(503, 'AI_DISABLED', 'Translation unavailable');
-  const a = await fsOf(c.env).get(`answers/${aid}`);
+  const a = await fs.get(`answers/${aid}`);
   if (!a || a.data.status !== 'visible' || !a.data.comment) throw new ApiError(404, 'NOT_FOUND', 'Nothing to translate');
   const text = a.data.lang === target ? a.data.comment : await translate(c.env, a.data.comment, a.data.lang, target);
   await c.env.OQ_KV.put(key, text, { expirationTtl: 60 * 60 * 24 * 30 });
@@ -420,6 +469,7 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
   }
   for (const s of [...suggestions, ...blocks]) writes.push(fs.del(s.path));
   writes.push(fs.del(`pushTokens/${uid}`), fs.del(`users/${uid}`), fs.del(`admins/${uid}`));
+  if (me?.data.nicknameLower) writes.push(fs.del(nickPath(me.data.nicknameLower)));
   // banned accounts keep a minimal hashed-email record so they cannot simply re-register (privacy policy §6)
   const bk = me?.data.banned ? await banKey(email) : null;
   if (bk) writes.push(fs.set(bk, { createdAt: now() }, { merge: false }));

@@ -3,10 +3,17 @@ import { b64ToBytes, derToRawEcdsa, parseSsvQuery } from './crypto';
 
 const KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-keys.json';
 let mem: { keys: Record<string, string>; exp: number } | null = null;
+// Forced refetch (unknown key_id) is attacker-triggerable: at most once per 5 min per isolate.
+const REFETCH_MS = 5 * 60_000;
+let lastForced = 0;
 
 async function loadKeys(env: Env, force: boolean): Promise<Record<string, string>> {
   const now = Date.now();
   if (!force && mem && mem.exp > now) return mem.keys;
+  if (force) {
+    if (now - lastForced < REFETCH_MS) return mem?.keys ?? {};
+    lastForced = now;
+  }
   if (!force) {
     const kv = await env.OQ_KV.get<{ keys: Record<string, string>; exp: number }>('admob:keys', 'json');
     if (kv && kv.exp > now) return (mem = kv).keys;
@@ -16,8 +23,9 @@ async function loadKeys(env: Env, force: boolean): Promise<Record<string, string
   const j = (await res.json()) as { keys: { keyId: number | string; base64: string }[] };
   const keys: Record<string, string> = {};
   for (const k of j.keys) keys[String(k.keyId)] = k.base64;
+  const prev = mem?.keys;
   mem = { keys, exp: now + 24 * 3600 * 1000 };
-  await env.OQ_KV.put('admob:keys', JSON.stringify(mem), { expirationTtl: 24 * 3600 });
+  if (!force || JSON.stringify(keys) !== JSON.stringify(prev)) await env.OQ_KV.put('admob:keys', JSON.stringify(mem), { expirationTtl: 24 * 3600 });
   return keys;
 }
 

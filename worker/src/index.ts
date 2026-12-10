@@ -15,9 +15,9 @@ const app = new Hono<AppEnv>();
 
 app.use('*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 }));
 
-const html = (body: string, cache = 300) => () =>
-  new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${cache}` } });
-app.get('/', html(adminHtml, 0));
+const html = (body: string, cache = 300, extra: Record<string, string> = {}) => () =>
+  new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${cache}`, ...extra } });
+app.get('/', html(adminHtml, 0, { 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'" }));
 app.get('/legal/privacy', html(privacyHtml));
 app.get('/legal/terms', html(termsHtml));
 app.get('/legal/delete-account', html(deleteHtml));

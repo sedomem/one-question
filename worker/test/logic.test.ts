@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   computeStreak, liveStreak, ageGroup, sanitizeKey, cityKey, quoteSegment, statIncrements, validateProfile,
   validateQuestion, isDayId, addDays, extractJson, localTime, ApiError, parseImport,
+  privacyStats, checkId, ANSWER_ID_RE, UID_RE,
 } from '../src/lib/util';
 import { encode, decode, encodeFields, decodeFields, Ts } from '../src/lib/fsvalue';
 import { derToRawEcdsa, parseSsvQuery, b64ToBytes, bytesToB64url } from '../src/lib/crypto';
@@ -135,6 +136,11 @@ describe('AdMob SSV', () => {
     expect(p.params.get('custom_data')).toBe('suggest');
     expect(() => parseSsvQuery('a=1&key_id=2')).toThrow();
   });
+  it('ignores params appended after the signature', () => {
+    const p = parseSsvQuery('custom_data=freeze&user_id=u1&signature=sig&key_id=1&user_id=evil&custom_data=suggest');
+    expect(p.params.get('user_id')).toBe('u1');
+    expect(p.params.getAll('custom_data')).toEqual(['freeze']);
+  });
   it('DER → raw handles leading zero padding and short ints', () => {
     const raw = new Uint8Array(64);
     raw[0] = 0x80; raw[31] = 1; // r high bit set → DER needs 0x00 prefix
@@ -177,5 +183,20 @@ describe('parseImport', () => {
     expect(() => parseImport({ questions: [] })).toThrow(ApiError);
     expect(() => parseImport({})).toThrow(ApiError);
     expect(() => parseImport({ questions: [q('2026-12-20')], overwrite: 'yes' })).toThrow(ApiError);
+  });
+});
+
+describe('security helpers', () => {
+  it('privacyStats drops city/gender/age buckets < 5, keeps the rest', () => {
+    const s = privacyStats({ total: 9, byCountry: { TR: { total: 1 } }, byCity: { 'TR|A': { total: 4 }, 'TR|B': { total: 5 } }, byGender: { male: { total: 2 } }, byAge: { '18-24': { total: 7 } } });
+    expect(s.byCity).toEqual({ 'TR|B': { total: 5 } });
+    expect(s.byGender).toEqual({});
+    expect(s.byAge).toEqual({ '18-24': { total: 7 } });
+    expect(s.byCountry).toEqual({ TR: { total: 1 } });
+  });
+  it('checkId rejects path-like ids', () => {
+    expect(checkId('2026-12-08_abcDEF123', ANSWER_ID_RE, 'answerId')).toBe('2026-12-08_abcDEF123');
+    for (const bad of ['2026-12-08_a/../x', '../users/x', '', 'x'.repeat(129)]) expect(() => checkId(bad, UID_RE, 'uid')).toThrow(ApiError);
+    expect(() => checkId('2026-12-08_a/b', ANSWER_ID_RE, 'answerId')).toThrow(ApiError);
   });
 });

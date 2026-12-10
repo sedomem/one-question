@@ -54,9 +54,11 @@ export function parseSsvQuery(query: string): { message: string; signature: stri
   const idx = q.indexOf('&signature=');
   if (idx < 0) throw new Error('missing signature');
   const message = q.slice(0, idx);
-  const params = new URLSearchParams(q);
-  const signature = params.get('signature');
-  const keyId = params.get('key_id');
+  // Only the signed portion is trusted for params; signature/key_id come from the tail.
+  const params = new URLSearchParams(message);
+  const tail = new URLSearchParams(q.slice(idx + 1));
+  const signature = tail.get('signature');
+  const keyId = tail.get('key_id');
   if (!signature || !keyId) throw new Error('missing signature or key_id');
   return { message, signature, keyId, params };
 }

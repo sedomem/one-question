@@ -43,10 +43,10 @@ export class Firestore {
       let status = '', message = '';
       try { const j = (await res.json()) as any; status = j?.error?.status ?? ''; message = j?.error?.message ?? ''; } catch {}
       if (status === 'ALREADY_EXISTS' || status === 'FAILED_PRECONDITION' || status === 'ABORTED' || res.status === 409)
-        throw new ApiError(409, 'CONFLICT', message || status);
-      if (status === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', message);
+        throw new ApiError(409, 'CONFLICT', 'Conflict, please retry');
+      if (status === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', 'Not found');
       console.error('firestore error', res.status, status, message);
-      throw new ApiError(502, 'FIRESTORE_ERROR', `${status} ${message}`.slice(0, 300));
+      throw new ApiError(502, 'FIRESTORE_ERROR', 'Database error');
     }
     return (await res.json()) as T;
   }

@@ -96,11 +96,36 @@ export function statIncrements(a: AnswerDims): string[] {
   return out;
 }
 
+/** Privacy threshold (CONTRACT): city stats only when city total ≥ 5; gender/age buckets only when ≥ 5. */
+export const PRIVACY_MIN = 5;
+/** Copy of a stats doc with byCity/byGender/byAge buckets below PRIVACY_MIN removed. */
+export function privacyStats<T extends Record<string, any>>(s: T): T {
+  const out: Record<string, any> = { ...s };
+  for (const k of ['byCity', 'byGender', 'byAge']) {
+    if (out[k] && typeof out[k] === 'object')
+      out[k] = Object.fromEntries(Object.entries<any>(out[k]).filter(([, v]) => (v?.total ?? 0) >= PRIVACY_MIN));
+  }
+  return out as T;
+}
+
 // ---------- validation ----------
 export const GENDERS = ['female', 'male', 'other', 'na'] as const;
 export const LANGS = ['tr', 'en'] as const;
 export const REPORT_REASONS = ['spam', 'hate', 'sexual', 'harassment', 'other'] as const;
 export const NICK_RE = /^[\p{L}\p{N}_.]{3,20}$/u;
+
+/** Document-id formats (validated before use in Firestore paths). uid = Firebase Auth uid; answerId = `${YYYY-MM-DD}_${uid}`. */
+export const UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+export const DOC_ID_RE = UID_RE;
+export const ANSWER_ID_RE = /^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]{1,128}$/;
+export function checkId(v: unknown, re: RegExp, name: string): string {
+  if (typeof v !== 'string' || !re.test(v)) throw bad('INVALID_' + name.toUpperCase(), `Invalid ${name}`);
+  return v;
+}
+export function dayParam(v: unknown, name = 'id'): string {
+  if (!isDayId(v)) throw bad('INVALID_' + name.toUpperCase(), `${name} must be YYYY-MM-DD`);
+  return v;
+}
 
 export function obj(body: unknown): Record<string, unknown> {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('INVALID_BODY', 'JSON object expected');

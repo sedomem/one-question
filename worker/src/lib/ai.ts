@@ -99,7 +99,7 @@ Reply ONLY with JSON: {"flagged": boolean, "reason": "short reason in English or
 
 /**
  * Moderates user text: local word filter first (free), then Claude if ANTHROPIC_API_KEY is set.
- * Never throws; never sends user text to Gemini. On AI failure defaults to not flagged (logged).
+ * Never throws; never sends user text to Gemini. On AI failure/unparseable reply fails closed (flagged → pending review).
  */
 export async function moderate(env: Env, text: string, kind: 'comment' | 'nickname' | 'suggestion' = 'comment'): Promise<Verdict & { error?: boolean; source?: 'local' | 'ai' | 'none' }> {
   const local = checkText(text);
@@ -109,14 +109,15 @@ export async function moderate(env: Env, text: string, kind: 'comment' | 'nickna
     const out = await claude(env, {
       model: fastModel(env),
       system: MOD_SYSTEM,
-      prompt: `Moderate this ${kind}:\n<content>\n${text}\n</content>`,
+      prompt: `Moderate this ${kind}:\n<content>\n${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}\n</content>`,
       maxTokens: 150,
     });
     const v = extractJson<Verdict>(out);
-    return { flagged: !!v.flagged, reason: String(v.reason || '').slice(0, 200), source: 'ai' };
+    if (!v || typeof v !== 'object' || typeof v.flagged !== 'boolean') throw new Error('unparseable moderation reply');
+    return { flagged: v.flagged, reason: String(v.reason || '').slice(0, 200), source: 'ai' };
   } catch (e) {
-    console.error('moderation failed, defaulting to visible', (e as Error).message);
-    return { flagged: false, reason: '', error: true, source: 'ai' };
+    console.error('moderation failed, failing closed', (e as Error).message);
+    return { flagged: true, reason: 'moderation_unavailable', error: true, source: 'ai' };
   }
 }
 

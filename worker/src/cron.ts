@@ -2,7 +2,7 @@ import type { Env } from './env';
 import { fsOf, now } from './lib/domain';
 import type { Doc, Write } from './lib/firestore';
 import { sendPush, type PushMsg } from './lib/push';
-import { addDays, dayId, liveStreak, localTime } from './lib/util';
+import { ApiError, addDays, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
 import { Ts } from './lib/fsvalue';
 
 export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
@@ -46,12 +46,20 @@ export async function dueNotifications(env: Env, at: Date) {
   const fs = fsOf(env);
   const due = (await fs.query<any>({ collection: 'notifications', where: [['status', 'EQUAL', 'scheduled']], limit: 50 }))
     .filter((d) => new Date(d.data.scheduledAt).getTime() <= at.getTime());
-  for (const d of due) await sendNotification(env, d.id, d.data);
+  for (const d of due) {
+    try {
+      await sendNotification(env, d.id, d.data, d.updateTime);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) continue; // claimed by a concurrent tick
+      throw e;
+    }
+  }
 }
-export async function sendNotification(env: Env, id: string, n: Notif) {
+/** `claimFrom` = updateTime of the doc read with status 'scheduled': the claim only succeeds if it is unchanged (no double send). */
+export async function sendNotification(env: Env, id: string, n: Notif, claimFrom?: string) {
   const fs = fsOf(env);
-  // claim it (precondition-free; status flip guards double send across ticks)
-  await fs.commit([fs.set(`notifications/${id}`, { status: 'sending' })]);
+  if (claimFrom) await fs.commit([fs.set(`notifications/${id}`, { status: 'sending' }, { precondition: { updateTime: claimFrom } })]);
+  else await fs.commit([fs.set(`notifications/${id}`, { status: 'sending' })]); // admin "send now": created as 'sending'
   try {
     const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
     const msgs: PushMsg[] = tokens
@@ -123,7 +131,7 @@ export async function leaderboards(env: Env, at: Date) {
     return {
       topCountries: [...countries].map(([country, count]) => ({ country, count })).sort((a, b) => b.count - a.count).slice(0, 20),
       // privacy: city shown only when total ≥ 5
-      topCities: [...cities].filter(([, n]) => n >= 5).map(([key, count]) => { const [country, ...c] = key.split('|'); return { key, country, city: c.join('|'), count }; })
+      topCities: [...cities].filter(([, n]) => n >= PRIVACY_MIN).map(([key, count]) => { const [country, ...c] = key.split('|'); return { key, country, city: c.join('|'), count }; })
         .sort((a, b) => b.count - a.count).slice(0, 20),
     };
   };
