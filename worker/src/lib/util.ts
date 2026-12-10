@@ -231,6 +231,13 @@ export function parseImport(body: unknown): { items: ImportItem[]; overwrite: bo
   return { items, overwrite: b.overwrite === true, errors };
 }
 
+/** Parses a request's JSON body as an object; 400 INVALID_JSON / INVALID_BODY otherwise. */
+export async function jsonBody(c: { req: { json: () => Promise<unknown> } }): Promise<Record<string, unknown>> {
+  try { return obj(await c.req.json()); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
+}
+
+/** Max writes per Firestore commit used by route handlers (API limit 500). */
+export const WRITE_BATCH = 400;
 export function chunk<T>(a: T[], n: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n));

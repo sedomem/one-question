@@ -98,4 +98,3 @@ function WorldMapBase({
 }
 
 export const WorldMap = memo(WorldMapBase);
-export const MAP_ASPECT = ASPECT;

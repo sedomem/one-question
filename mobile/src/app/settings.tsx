@@ -12,7 +12,7 @@ import { Card, Chip, SectionTitle, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { APP_VERSION, LEGAL } from '@/lib/config';
-import type { Lang } from '@/lib/types';
+import { LANGUAGES, type Lang } from '@/lib/types';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/services/ads';
 import { clearLocationCache } from '@/services/location';
 import { loadNotifPrefs, type NotifPrefs, registerPush, saveNotifPrefs } from '@/services/push';
@@ -119,8 +119,9 @@ export default function Settings() {
         <Card>
           <SectionTitle>{d.settings.language}</SectionTitle>
           <View style={{ flexDirection: 'row', gap: space(2) }}>
-            <Chip label="Türkçe" selected={lang === 'tr'} onPress={() => changeLang('tr')} />
-            <Chip label="English" selected={lang === 'en'} onPress={() => changeLang('en')} />
+            {LANGUAGES.map((l) => (
+              <Chip key={l.id} label={l.label} selected={lang === l.id} onPress={() => changeLang(l.id)} />
+            ))}
           </View>
         </Card>
 

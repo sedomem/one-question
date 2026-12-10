@@ -36,8 +36,6 @@ export const light: typeof dark = {
   mapEmpty: '#D7E1EB',
 };
 
-export type Colors = typeof dark;
-
 export const optionColors: Record<OptionId, string> = {
   a: '#3CAFF6',
   b: '#FF8A5B',

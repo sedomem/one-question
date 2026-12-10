@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { accessToken } from './google';
-import { ApiError, chunk } from './util';
+import { ApiError, chunk, quoteSegment } from './util';
 import { encode, encodeFields, decodeFields, type FsFields, type FsValue } from './fsvalue';
 
 export interface Doc<T = Record<string, any>> { id: string; path: string; data: T; updateTime?: string; createTime?: string }
@@ -127,7 +127,7 @@ export class Firestore {
   /** Merge-set given fields (updateMask = top-level keys, or explicit paths). */
   set(path: string, data: Record<string, unknown>, o: { merge?: boolean; precondition?: Precondition; transforms?: FieldTransform[] } = {}): Write {
     const w: any = { update: { name: this.name(path), fields: encodeFields(data) } };
-    if (o.merge !== false) w.updateMask = { fieldPaths: Object.keys(data).filter((k) => data[k] !== undefined).map(quote) };
+    if (o.merge !== false) w.updateMask = { fieldPaths: Object.keys(data).filter((k) => data[k] !== undefined).map(quoteSegment) };
     if (o.transforms?.length) w.updateTransforms = o.transforms;
     if (o.precondition) w.currentDocument = o.precondition;
     return w;
@@ -155,8 +155,6 @@ export class Firestore {
 }
 
 export const inc = (fieldPath: string, by = 1): FieldTransform => ({ fieldPath, increment: { integerValue: String(by) } });
-export const serverTime = (fieldPath: string): FieldTransform => ({ fieldPath, setToServerValue: 'REQUEST_TIME' });
-const quote = (k: string) => (/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(k) ? k : '`' + k.replace(/\\/g, '\\\\').replace(/`/g, '\\`') + '`');
 
 /** Split a Firestore field path (with backtick-quoted segments) into raw segments. */
 export function splitPath(fp: string): string[] {

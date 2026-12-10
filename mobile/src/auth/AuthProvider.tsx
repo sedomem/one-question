@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return m;
     } catch (e) {
       if (auth.currentUser?.uid !== uid) return null;
-      if (e instanceof ApiError && (e.status === 404 || e.code === 'NO_PROFILE' || e.code === 'NOT_FOUND')) {
+      if (e instanceof ApiError && (e.status === 404 || e.code === 'NOT_FOUND')) {
         setMe(null);
         setMeStatus('missing');
       } else {

@@ -7,14 +7,13 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useI18n } from '@/i18n';
 import { api, isApiError } from '@/lib/api';
 import { LEGAL } from '@/lib/config';
-import type { Gender, Lang, UserProfile } from '@/lib/types';
+import { GENDERS, LANGUAGES, type Gender, type Lang, type UserProfile } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 
 import { Sheet, SheetItem } from './Sheet';
 import { Button, Chip, SectionTitle, Txt } from './ui';
 
 const NICK_RE = /^[\p{L}\p{N}_.]{3,20}$/u;
-const GENDERS: Gender[] = ['female', 'male', 'other', 'na'];
 
 export function ProfileForm({ mode, onDone }: { mode: 'setup' | 'edit'; onDone?: () => void }) {
   const { d, lang, setLang, errorText } = useI18n();
@@ -85,8 +84,9 @@ export function ProfileForm({ mode, onDone }: { mode: 'setup' | 'edit'; onDone?:
         <View>
           <SectionTitle>{d.setup.language}</SectionTitle>
           <View style={styles.row}>
-            <Chip label="Türkçe" selected={pLang === 'tr'} onPress={() => setPLang('tr')} />
-            <Chip label="English" selected={pLang === 'en'} onPress={() => setPLang('en')} />
+            {LANGUAGES.map((l) => (
+              <Chip key={l.id} label={l.label} selected={pLang === l.id} onPress={() => setPLang(l.id)} />
+            ))}
           </View>
         </View>
 

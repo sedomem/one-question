@@ -73,20 +73,6 @@
       ]
     },
     {
-      "collectionGroup": "reports",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "answerId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "resolved",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "suggestions",
       "queryScope": "COLLECTION",
       "fields": [

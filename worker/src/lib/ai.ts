@@ -2,8 +2,8 @@ import type { Env } from '../env';
 import { ApiError, extractJson } from './util';
 import { checkText } from './badwords';
 
-export const fastModel = (env: Env) => env.MODEL_FAST || 'claude-haiku-4-5';
-export const smartModel = (env: Env) => env.MODEL_SMART || 'claude-sonnet-4-6';
+export const fastModel = (env: Env) => env.MODEL_FAST || 'claude-haiku-5-5';
+export const smartModel = (env: Env) => env.MODEL_SMART || 'claude-sonnet-5-5';
 export const geminiModel = (env: Env) => env.GEMINI_MODEL || 'gemini-3.8-flash';
 
 export const aiDisabled = () => new ApiError(503, 'AI_DISABLED', 'No AI provider configured');
@@ -85,9 +85,9 @@ export function adminProvider(env: Env): AdminProvider | null {
 }
 
 /** Text generation for ADMIN features (question drafts, question translation, stats summary). Throws 503 AI_DISABLED when no provider. */
-export async function adminAI(env: Env, o: { tier?: 'fast' | 'smart'; system?: string; prompt: string; maxTokens?: number; json?: boolean }): Promise<string> {
+export async function adminAI(env: Env, o: { system?: string; prompt: string; maxTokens?: number; json?: boolean }): Promise<string> {
   const p = adminProvider(env);
-  if (p === 'anthropic') return claude(env, { model: o.tier === 'fast' ? fastModel(env) : smartModel(env), system: o.system, prompt: o.prompt, maxTokens: o.maxTokens });
+  if (p === 'anthropic') return claude(env, { model: smartModel(env), system: o.system, prompt: o.prompt, maxTokens: o.maxTokens });
   if (p === 'gemini') return gemini(env, { system: o.system, prompt: o.prompt, maxTokens: o.maxTokens, json: o.json });
   throw aiDisabled();
 }
@@ -101,7 +101,7 @@ Reply ONLY with JSON: {"flagged": boolean, "reason": "short reason in English or
  * Moderates user text: local word filter first (free), then Claude if ANTHROPIC_API_KEY is set.
  * Never throws; never sends user text to Gemini. On AI failure/unparseable reply fails closed (flagged → pending review).
  */
-export async function moderate(env: Env, text: string, kind: 'comment' | 'nickname' | 'suggestion' = 'comment'): Promise<Verdict & { error?: boolean; source?: 'local' | 'ai' | 'none' }> {
+export async function moderate(env: Env, text: string, kind: 'comment' | 'nickname' = 'comment'): Promise<Verdict & { error?: boolean; source?: 'local' | 'ai' | 'none' }> {
   const local = checkText(text);
   if (local.flagged) return { flagged: true, reason: `local:${local.reason}`, source: 'local' };
   if (!env.ANTHROPIC_API_KEY) return { flagged: false, reason: '', source: 'none' };
@@ -133,5 +133,5 @@ export async function translate(env: Env, text: string, from: string | undefined
 
 /** Translates ADMIN content (question text, approved suggestions): Anthropic → Gemini → 503 AI_DISABLED. */
 export async function adminTranslate(env: Env, text: string, from: string | undefined, to: 'tr' | 'en'): Promise<string> {
-  return adminAI(env, { tier: 'smart', system: TRANSLATE_SYSTEM, prompt: translatePrompt(text, from, to), maxTokens: 600 });
+  return adminAI(env, { system: TRANSLATE_SYSTEM, prompt: translatePrompt(text, from, to), maxTokens: 600 });
 }

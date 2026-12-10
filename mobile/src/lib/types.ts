@@ -1,6 +1,13 @@
 export type Lang = 'tr' | 'en';
 export type OptionId = 'a' | 'b' | 'c' | 'd';
 export type Gender = 'female' | 'male' | 'other' | 'na';
+export const GENDERS: readonly Gender[] = ['female', 'male', 'other', 'na'];
+export const AGE_GROUPS = ['13-17', '18-24', '25-34', '35-44', '45-54', '55+'] as const;
+/** Language picker chips (label is each language's own name). */
+export const LANGUAGES: readonly { id: Lang; label: string }[] = [
+  { id: 'tr', label: 'Türkçe' },
+  { id: 'en', label: 'English' },
+];
 
 export interface Localized {
   tr: string;

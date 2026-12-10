@@ -4,13 +4,10 @@ import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer
 import type { Write } from '../lib/firestore';
 import { adminAI, adminTranslate, translate, smartModel } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
-import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, type QuestionInput } from '../lib/util';
+import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 
 const admin = new Hono<AppEnv>();
-const body = async (c: { req: { json: () => Promise<unknown> } }) => {
-  try { return obj(await c.req.json()); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
-};
 admin.use('*', requireAuth);
 
 // bootstrap: only auth, not admin
@@ -40,7 +37,7 @@ admin.get('/questions', async (c) => {
 });
 // Bulk JSON import: upsert by date; existing dates are skipped unless overwrite:true. Invalid payload → 400 with per-item errors, nothing written.
 admin.post('/questions/import', async (c) => {
-  const { items, overwrite, errors } = parseImport(await body(c));
+  const { items, overwrite, errors } = parseImport(await jsonBody(c));
   if (errors.length) return c.json({ error: { code: 'INVALID_IMPORT', message: `${errors.length} invalid question(s)`, details: errors } }, 400);
   const fs = fsOf(c.env);
   const existing = await fs.getMany(items.map((i) => `questions/${i.id}`));
@@ -52,7 +49,7 @@ admin.post('/questions/import', async (c) => {
     else if (overwrite) { writes.push(fs.set(path, questionFields(q))); updated.push(id); }
     else skipped.push(id);
   }
-  for (const part of chunk(writes, 400)) await fs.commit(part);
+  for (const part of chunk(writes, WRITE_BATCH)) await fs.commit(part);
   return c.json({ ok: true, created, updated, skipped });
 });
 admin.get('/questions/:id', async (c) => {
@@ -67,7 +64,7 @@ function questionFields(q: QuestionInput) {
   };
 }
 admin.post('/questions', async (c) => {
-  const b = await body(c);
+  const b = await jsonBody(c);
   const id = b.id ?? b.date;
   if (!isDayId(id)) throw bad('INVALID_ID', 'id must be YYYY-MM-DD');
   const q = validateQuestion(b);
@@ -83,7 +80,7 @@ admin.post('/questions', async (c) => {
 admin.put('/questions/:id', async (c) => {
   const id = c.req.param('id');
   if (!isDayId(id)) throw bad('INVALID_ID');
-  const q = validateQuestion(await body(c));
+  const q = validateQuestion(await jsonBody(c));
   const fs = fsOf(c.env);
   const ex = await fs.get(`questions/${id}`);
   const fields: Record<string, unknown> = questionFields(q);
@@ -116,7 +113,7 @@ Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "cho
   return drafts;
 }
 admin.post('/ai/generate', async (c) => {
-  const b = await body(c);
+  const b = await jsonBody(c);
   const count = int(b.count, 'count', { optional: true, min: 1, max: 10 }) ?? 5;
   const category = str(b.category, 'category', { optional: true, max: 60 });
   const drafts = await generateDrafts(c.env, count, category);
@@ -124,7 +121,7 @@ admin.post('/ai/generate', async (c) => {
   return c.json({ drafts });
 });
 admin.post('/ai/translate', async (c) => {
-  const b = await body(c);
+  const b = await jsonBody(c);
   const text = str(b.text, 'text', { max: 2000 })!;
   const from = oneOf(b.from, LANGS, 'from', true);
   const to = oneOf(b.to, LANGS, 'to')!;
@@ -181,7 +178,7 @@ admin.get('/moderation', async (c) => {
 });
 admin.post('/moderation/:answerId', async (c) => {
   const aid = checkId(c.req.param('answerId'), ANSWER_ID_RE, 'answerId');
-  const action = oneOf((await body(c)).action, ['approve', 'hide', 'ban'] as const, 'action')!;
+  const action = oneOf((await jsonBody(c)).action, ['approve', 'hide', 'ban'] as const, 'action')!;
   const fs = fsOf(c.env);
   const a = await fs.get(`answers/${aid}`);
   if (!a) throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
@@ -213,7 +210,7 @@ admin.get('/users', async (c) => {
 });
 admin.post('/users/:uid', async (c) => {
   const uid = checkId(c.req.param('uid'), UID_RE, 'uid');
-  const action = oneOf((await body(c)).action, ['ban', 'unban'] as const, 'action')!;
+  const action = oneOf((await jsonBody(c)).action, ['ban', 'unban'] as const, 'action')!;
   const fs = fsOf(c.env);
   await fs.commit([fs.set(`users/${uid}`, { banned: action === 'ban', updatedAt: now() }, { precondition: { exists: true } })]);
   return c.json({ ok: true, banned: action === 'ban' });
@@ -232,7 +229,7 @@ admin.get('/suggestions', async (c) => {
 });
 admin.post('/suggestions/:id', async (c) => {
   const id = checkId(c.req.param('id'), DOC_ID_RE, 'id');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const action = oneOf(b.action, ['approve', 'reject', 'schedule'] as const, 'action')!;
   const fs = fsOf(c.env);
   const s = await fs.get(`suggestions/${id}`);
@@ -291,7 +288,7 @@ admin.get('/notifications', async (c) => {
   return c.json({ notifications: docs.map((d) => ({ id: d.id, ...d.data })) });
 });
 admin.post('/notifications', async (c) => {
-  const b = await body(c);
+  const b = await jsonBody(c);
   const t = obj(b.title), bd = obj(b.body);
   const title = { tr: str(t.tr, 'title_tr', { max: 80 })!, en: str(t.en, 'title_en', { max: 80 })! };
   const nb = { tr: str(bd.tr, 'body_tr', { max: 200 })!, en: str(bd.en, 'body_en', { max: 200 })! };
@@ -313,7 +310,7 @@ admin.post('/notifications', async (c) => {
 // ---------- config ----------
 admin.get('/config', async (c) => c.json((await fsOf(c.env).get('config/app'))?.data ?? {}));
 admin.put('/config', async (c) => {
-  const b = await body(c);
+  const b = await jsonBody(c);
   const out: Record<string, unknown> = {};
   for (const k of ['minVersion', 'latestVersion'] as const) if (b[k] !== undefined) {
     const v = str(b[k], k, { max: 20 })!;

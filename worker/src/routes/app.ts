@@ -7,14 +7,11 @@ import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
 import { verifySsv } from '../lib/ssv';
 import {
-  ApiError, bad, obj, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
-  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, type AgeGroup,
+  ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
+  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup,
 } from '../lib/util';
 
 const app = new Hono<AppEnv>();
-const body = async (c: { req: { json: () => Promise<unknown> } }) => {
-  try { return obj(await c.req.json()); } catch (e) { if (e instanceof ApiError) throw e; throw bad('INVALID_JSON', 'Body must be JSON'); }
-};
 
 // ---------------- public ----------------
 const todayCache = new Map<string, { exp: number; body: unknown }>();
@@ -120,7 +117,7 @@ const nickPath = (lower: string) => `nicknames/n_${lower}`;
 
 auth.post('/profile', async (c) => {
   const { uid, email } = c.get('user');
-  const input = validateProfile(await body(c));
+  const input = validateProfile(await jsonBody(c));
   const fs = fsOf(c.env);
   const nicknameLower = input.nickname.toLowerCase();
   const [existing, same] = await Promise.all([
@@ -180,7 +177,7 @@ auth.get('/me', async (c) => {
 
 auth.post('/location', async (c) => {
   const { uid } = c.get('user');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const lat = Math.round(num(b.lat, 'lat', -90, 90) * 100) / 100;
   const lon = Math.round(num(b.lon, 'lon', -180, 180) * 100) / 100;
   const cf = (c.req.raw as any).cf as { country?: string; city?: string } | undefined;
@@ -204,7 +201,7 @@ auth.post('/location', async (c) => {
 
 auth.post('/answers', async (c) => {
   const { uid } = c.get('user');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const qid = str(b.questionId, 'questionId')!;
   if (!isDayId(qid)) throw bad('INVALID_QUESTIONID');
   const optionId = oneOf(b.optionId, ['a', 'b', 'c', 'd'] as const, 'optionId', true);
@@ -304,7 +301,7 @@ auth.get('/answers', async (c) => {
 
 auth.post('/likes', async (c) => {
   const { uid } = c.get('user');
-  const aid = checkId((await body(c)).answerId, ANSWER_ID_RE, 'answerId');
+  const aid = checkId((await jsonBody(c)).answerId, ANSWER_ID_RE, 'answerId');
   const fs = fsOf(c.env);
   const [a] = await Promise.all([fs.get(`answers/${aid}`), assertNotBanned(fs, uid)]);
   if (!a || a.data.status !== 'visible') throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
@@ -328,7 +325,7 @@ auth.post('/likes', async (c) => {
 
 auth.post('/reports', async (c) => {
   const { uid } = c.get('user');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const aid = checkId(b.answerId, ANSWER_ID_RE, 'answerId');
   const reason = oneOf(b.reason, REPORT_REASONS, 'reason')!;
   const fs = fsOf(c.env);
@@ -347,7 +344,7 @@ auth.post('/reports', async (c) => {
 
 auth.post('/blocks', async (c) => {
   const { uid } = c.get('user');
-  const other = checkId((await body(c)).uid, UID_RE, 'uid');
+  const other = checkId((await jsonBody(c)).uid, UID_RE, 'uid');
   if (other === uid) throw bad('CANNOT_BLOCK_SELF');
   const fs = fsOf(c.env);
   await assertNotBanned(fs, uid);
@@ -365,7 +362,7 @@ auth.delete('/blocks/:uid', async (c) => {
 
 auth.post('/translate', async (c) => {
   const { uid } = c.get('user');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const aid = checkId(b.answerId, ANSWER_ID_RE, 'answerId');
   const target = oneOf(b.target, LANGS, 'target')!;
   const fs = fsOf(c.env);
@@ -387,7 +384,7 @@ auth.post('/translate', async (c) => {
 
 auth.post('/suggestions', async (c) => {
   const { uid } = c.get('user');
-  const text = str((await body(c)).text, 'text', { min: 10, max: 200 })!;
+  const text = str((await jsonBody(c)).text, 'text', { min: 10, max: 200 })!;
   // Suggestions are always reviewed by an admin (status 'pending'); the free local filter just marks them.
   const lf = checkText(text);
   const moderation = { flagged: lf.flagged, reason: lf.flagged ? `local:${lf.reason}` : '' };
@@ -411,7 +408,7 @@ auth.post('/suggestions', async (c) => {
 
 auth.post('/push/register', async (c) => {
   const { uid } = c.get('user');
-  const b = await body(c);
+  const b = await jsonBody(c);
   const token = str(b.token, 'token', { max: 300 })!;
   if (!/^(ExponentPushToken|ExpoPushToken)\[.+\]$/.test(token)) throw bad('INVALID_TOKEN', 'Expo push token expected');
   const platform = oneOf(b.platform, ['ios', 'android', 'web'] as const, 'platform')!;
@@ -474,18 +471,13 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
   const bk = me?.data.banned ? await banKey(email) : null;
   if (bk) writes.push(fs.set(bk, { createdAt: now() }, { merge: false }));
   // writes with exists-preconditions may fail if targets vanished; commit those individually-tolerant
-  for (const w of chunkTolerant(writes)) {
+  for (const w of chunk(writes, WRITE_BATCH)) {
     try { await fs.commit(w); } catch (e) {
       if (!(e instanceof ApiError && (e.status === 409 || e.status === 404))) throw e;
       for (const single of w) { try { await fs.commit([single]); } catch {} }
     }
   }
   await deleteAuthUser(env, uid);
-}
-function chunkTolerant<T>(a: T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < a.length; i += 400) out.push(a.slice(i, i + 400));
-  return out;
 }
 
 app.route('/v1', auth);

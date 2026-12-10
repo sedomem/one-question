@@ -13,10 +13,8 @@ import { fetchStats, fetchToday } from '@/hooks/data';
 import { useAsync } from '@/hooks/useAsync';
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
+import { AGE_GROUPS, GENDERS } from '@/lib/types';
 import { optionColors, space, useTheme } from '@/theme';
-
-const AGES = ['13-17', '18-24', '25-34', '35-44', '45-54', '55+'];
-const GENDERS = ['female', 'male', 'other', 'na'] as const;
 
 export default function WorldScreen() {
   const { user } = useAuth();
@@ -171,7 +169,7 @@ function World() {
               <Breakdown
                 options={options}
                 emptyText={d.world.notEnough}
-                rows={AGES.map((a) => ({ key: a, label: a, bucket: stats.byAge?.[a] ?? { total: 0 } }))}
+                rows={AGE_GROUPS.map((a) => ({ key: a, label: a, bucket: stats.byAge?.[a] ?? { total: 0 } }))}
               />
             </Card>
           </>

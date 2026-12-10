@@ -29,7 +29,7 @@ Vars live in `wrangler.jsonc` (`API_ORIGIN`, `ADMIN_EMAIL`, `FIREBASE_PROJECT_ID
   else Gemini if `GEMINI_API_KEY` is set (model `GEMINI_MODEL`, default `gemini-3.8-flash`, free tier available —
   key from https://aistudio.google.com/apikey), else `503 AI_DISABLED`. The summary only uses aggregated stats.
 
-**Firestore indexes:** deploy `firestore.indexes.json` (copy into `infra/` or run `firebase deploy --only firestore:indexes`). Missing indexes return `FIRESTORE_ERROR` with a link in the Worker logs.
+**Firestore indexes:** deploy `../infra/firestore.indexes.json` (`firebase deploy --only firestore:indexes` from `infra/`). Missing indexes return `FIRESTORE_ERROR` with a link in the Worker logs.
 
 **AdMob SSV:** AdMob → Apps → app → Ad units → each rewarded unit → *Server-side verification* → callback URL
 `https://still-dawn-6f56.sedomem.workers.dev/v1/admob/ssv`. The app must set `userId = Firebase uid` and `customData = "suggest" | "freeze"`.
