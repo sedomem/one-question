@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import { fsOf, now } from './lib/domain';
-import type { Doc, Write } from './lib/firestore';
+import { inc, type Doc, type Write } from './lib/firestore';
 import { sendPush, type PushMsg } from './lib/push';
 import { ApiError, addDays, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
 import { Ts } from './lib/fsvalue';
@@ -76,31 +76,50 @@ export async function sendNotification(env: Env, id: string, n: Notif, claimFrom
   }
 }
 
-// ---------- (c) daily question push at local notifHour ----------
+// ---------- (c) daily question push: 10:00 (or the user's notifHour) + 20:00 reminder, local time ----------
+const REMIND_HOUR = 20;
+const localDate = (tz: string | undefined, at: Date) => {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC' }).format(at); } catch { return dayId(at); }
+};
 export async function dailyPush(env: Env, at: Date) {
   const fs = fsOf(env);
   const today = dayId(at);
   const q = await fs.get(`questions/${today}`);
   if (!q || q.data.status !== 'live') return;
   const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
-  const due = tokens.filter((t) => {
+  const dayStart = Date.parse(`${today}T00:00:00Z`);
+  const slotOf = (t: Doc<any>): 1 | 2 | 0 => {
     const { hour, minute } = localTime(t.data.tz, at);
-    return hour === (t.data.notifHour ?? 10) && minute < 15;
-  });
+    if (minute >= 15) return 0;
+    const first = t.data.notifHour ?? 10;
+    if (hour === first) return 1;
+    // reminder only if the user's local date is still this question's day
+    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today) return 2;
+    return 0;
+  };
+  const due = tokens.map((t) => ({ t, slot: slotOf(t) })).filter((x) => x.slot);
   if (!due.length) return;
-  const answered = await fs.getMany(due.map((t) => `answers/${today}_${t.id}`));
-  const msgs: PushMsg[] = due
-    .filter((t) => !answered.has(`answers/${today}_${t.id}`))
-    .map((t) => {
-      const lang = t.data.lang === 'en' ? 'en' : 'tr';
-      return {
-        uid: t.id, to: t.data.token,
-        title: lang === 'en' ? 'Today\'s question is here 🌍' : 'Günün sorusu hazır 🌍',
-        body: (lang === 'en' ? q.data.text?.en : q.data.text?.tr) || '',
-        data: { type: 'daily', questionId: today },
-      };
-    });
-  await sendPush(env, fs, msgs);
+  const answered = await fs.getMany(due.map((x) => `answers/${today}_${x.t.id}`));
+  const sent = { 1: 0, 2: 0 };
+  for (const slot of [1, 2] as const) {
+    const msgs: PushMsg[] = due
+      .filter((x) => x.slot === slot && !answered.has(`answers/${today}_${x.t.id}`))
+      // reminder: skip anyone who opened the app since the question went live
+      .filter((x) => slot === 1 || !(Date.parse(String(x.t.data.lastSeenAt ?? '')) >= dayStart))
+      .map(({ t }) => {
+        const en = t.data.lang === 'en';
+        return {
+          uid: t.id, to: t.data.token,
+          title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : (en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍'),
+          body: (en ? q.data.text?.en : q.data.text?.tr) || '',
+          data: { type: 'daily', questionId: today, slot },
+        };
+      });
+    if (msgs.length) sent[slot] = await sendPush(env, fs, msgs);
+  }
+  if (sent[1] || sent[2]) {
+    await fs.commit([fs.set(`pushStats/${today}`, { day: today, updatedAt: now() }, { transforms: [inc('slot1', sent[1]), inc('slot2', sent[2])] })]);
+  }
 }
 
 // ---------- leaderboards (hourly) ----------

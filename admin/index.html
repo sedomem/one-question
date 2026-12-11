@@ -399,8 +399,8 @@ function renderSug(){
 /* ---------- Bildirimler ---------- */
 const TPL={q:{tr:['Günün sorusu hazır 🌍','Bugün dünya ne cevap verecek? Sen de katıl.'],en:['Today\'s question is here 🌍','What will the world answer today? Join in.']},s:{tr:['Serini kaybetme 🔥','Bugünkü soruyu cevaplayıp serini sürdür.'],en:['Keep your streak 🔥','Answer today\'s question to keep it going.']},r:{tr:['Sonuçlar açıklandı 📊','Dünün sorusunda dünya nasıl cevap verdi, gör.'],en:['Results are in 📊','See how the world answered yesterday.']}};
 views.notifications=async()=>{
-  const r=await api('/admin/notifications');const L=arr(r,'notifications','items');
-  $('#view').innerHTML=head('Bildirimler')+`<div class="card"><div class="row" style="margin-bottom:10px"><span class="muted">Şablon:</span><button class="btn sm" data-act="tpl" data-k="q">Günün sorusu</button><button class="btn sm" data-act="tpl" data-k="s">Seri hatırlatma</button><button class="btn sm" data-act="tpl" data-k="r">Sonuçlar açıklandı</button></div>
+  const [r,ps]=await Promise.all([api('/admin/notifications'),api('/admin/push-stats').catch(()=>({days:[],tokens:0}))]);const L=arr(r,'notifications','items');
+  $('#view').innerHTML=head('Bildirimler')+`<div class="card" style="margin-bottom:12px"><h3>Otomatik günlük push</h3><p class="muted">Her gün 10:00 “Günün Sorusu Hazır”, 20:00 hatırlatma (yalnızca o gün uygulamayı açmamış ve cevap vermemiş kullanıcılara). Saatler kullanıcının yerel saatidir. Kayıtlı cihaz: <b>${num(ps.tokens)}</b></p>${ps.days?.length?`<table><thead><tr><th>Gün</th><th>10:00</th><th>20:00</th></tr></thead><tbody>${ps.days.map(d=>`<tr><td>${esc(d.day)}</td><td>${num(d.slot1)}</td><td>${num(d.slot2)}</td></tr>`).join('')}</tbody></table>`:'<div class="dim">Henüz gönderim yok</div>'}</div><div class="card"><div class="row" style="margin-bottom:10px"><span class="muted">Şablon:</span><button class="btn sm" data-act="tpl" data-k="q">Günün sorusu</button><button class="btn sm" data-act="tpl" data-k="s">Seri hatırlatma</button><button class="btn sm" data-act="tpl" data-k="r">Sonuçlar açıklandı</button></div>
   <form id="nf"><div class="cols"><label class="f"><span>Başlık (TR)</span><input type="text" name="ttr" required maxlength="60"></label><label class="f"><span>Title (EN)</span><input type="text" name="ten" required maxlength="60"></label></div>
   <div class="cols"><label class="f"><span>Mesaj (TR)</span><textarea name="btr" required maxlength="178"></textarea></label><label class="f"><span>Body (EN)</span><textarea name="ben" required maxlength="178"></textarea></label></div>
   <div class="row"><label class="f"><span>Hedef</span><select name="target"><option value="all">Herkes</option><option value="tr">Türkçe (tr)</option><option value="en">İngilizce (en)</option></select></label><label class="f"><span>Zamanlama (boş = hemen gönder)</span><input type="datetime-local" name="at"></label></div>
@@ -415,17 +415,17 @@ views.notifications=async()=>{
 
 /* ---------- Kullanıcılar ---------- */
 views.users=async()=>{
-  $('#view').innerHTML=head('Kullanıcılar')+`<form id="uf" class="row" role="search"><label class="f" style="margin:0"><span class="dim">Takma ad ara</span><input type="search" name="q" placeholder="nickname…" autofocus></label><button class="btn primary" style="align-self:flex-end">Ara</button></form><div id="ures" style="margin-top:16px">${emptyState('Aramaya başla','En az 2 karakter yaz.')}</div>`;
-  $('#uf').addEventListener('submit',async e=>{e.preventDefault();const q=e.target.q.value.trim();if(q.length<2)return toast('En az 2 karakter','err');
-    $('#ures').innerHTML='<div class="spin"></div>';
-    try{const r=await api('/admin/users?q='+encodeURIComponent(q));const L=arr(r,'users','items');renderUsers(L)}catch(err){$('#ures').innerHTML='';fail(err)}});
+  $('#view').innerHTML=head('Kullanıcılar')+`<form id="uf" class="row" role="search"><label class="f" style="margin:0"><span class="dim">Takma ad ara (boş = tüm liste)</span><input type="search" name="q" placeholder="nickname…"></label><button class="btn primary" style="align-self:flex-end">Ara / Listele</button></form><div id="ures" style="margin-top:16px"><div class="spin"></div></div>`;
+  const load=async(q,off)=>{const r=await api('/admin/users?q='+encodeURIComponent(q)+'&offset='+off);return arr(r,'users','items')};
+  const run=async(q)=>{$('#ures').innerHTML='<div class="spin"></div>';try{USERS=await load(q,0);renderUsers(USERS,q)}catch(err){$('#ures').innerHTML='';fail(err)}};
+  $('#uf').addEventListener('submit',e=>{e.preventDefault();const q=e.target.q.value.trim();if(q&&q.length<2)return toast('En az 2 karakter','err');run(q)});
+  $('#ures').addEventListener('click',async e=>{const b=e.target.closest('[data-more]');if(!b)return;const q=b.dataset.q;b.disabled=true;try{const more=await load(q,USERS.length);USERS=USERS.concat(more);renderUsers(USERS,q)}catch(err){fail(err)}});
+  run('');
 };
 let USERS=[];
-function renderUsers(L){USERS=L;
-  $('#ures').innerHTML=L.map(u=>`<div class="item-card"><div class="body"><div class="row" style="gap:8px"><b>${esc(u.nickname)}</b>${u.banned?'<span class="chip banned">Yasaklı</span>':''}${u.locationMismatch?'<span class="chip draft">Konum uyumsuz</span>':''}</div>
-  <div class="dim">${esc(u.uid||u.id)}</div>
-  <div class="row" style="gap:16px;margin-top:8px">${[['Ülke/Şehir',[u.country,u.city].filter(Boolean).join(' / ')||'–'],['Dil',u.lang],['Cinsiyet',u.gender],['Yaş grubu',u.ageGroup],['Seri','🔥 '+(u.streak||0)+' (en iyi '+(u.bestStreak||0)+')'],['Cevap',num(u.totalAnswers)],['Beğeni',num(u.totalLikesReceived)],['Kayıt',u.createdAt?fmtTime(u.createdAt):'–']].map(([k,v])=>`<div><div class="dim">${k}</div>${esc(v??'–')}</div>`).join('')}</div>
-  <div class="acts"><button class="btn sm ${u.banned?'ok':'danger'}" data-act="uban" data-id="${esc(u.uid||u.id)}">${u.banned?'Yasağı kaldır':'Yasakla'}</button></div></div></div>`).join('')||emptyState('Kullanıcı bulunamadı');
+function renderUsers(L,q=''){USERS=L;
+  const rows=L.map(u=>`<tr><td><b>${esc(u.nickname||'–')}</b>${u.banned?' <span class="chip banned">Yasaklı</span>':''}${u.locationMismatch?' <span class="chip draft">Konum uyumsuz</span>':''}<div class="dim">${esc(u.uid||u.id)}</div></td><td>${esc([u.country,u.city].filter(Boolean).join(' / ')||'–')}</td><td>${esc(u.lang||'–')}</td><td>🔥 ${num(u.streak)} <span class="dim">(${num(u.bestStreak)})</span></td><td>${num(u.totalAnswers)}</td><td>${num(u.totalLikesReceived)}</td><td>${u.createdAt?fmtTime(u.createdAt):'–'}</td><td><button class="btn sm ${u.banned?'ok':'danger'}" data-act="uban" data-id="${esc(u.uid||u.id)}">${u.banned?'Yasağı kaldır':'Yasakla'}</button></td></tr>`).join('');
+  $('#ures').innerHTML=L.length?`<div class="dim" style="margin-bottom:8px">${L.length} kullanıcı listelendi</div><div class="card tw"><table><thead><tr><th>Takma ad</th><th>Ülke/Şehir</th><th>Dil</th><th>Seri (en iyi)</th><th>Cevap</th><th>Beğeni</th><th>Kayıt</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${!q&&L.length%100===0?`<div style="margin-top:12px"><button class="btn" data-more="1" data-q="">Daha fazla yükle</button></div>`:''}`:emptyState('Kullanıcı bulunamadı');
 }
 
 /* ---------- Ayarlar ---------- */

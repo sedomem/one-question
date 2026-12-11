@@ -197,7 +197,8 @@ admin.get('/users', async (c) => {
   const q = (c.req.query('q') || '').trim();
   const fs = fsOf(c.env);
   let docs;
-  if (!q) docs = await fs.query({ collection: 'users', orderBy: [['createdAt', 'DESCENDING']], limit: 50 });
+  const offset = Math.max(0, Math.min(5000, parseInt(c.req.query('offset') || '0', 10) || 0));
+  if (!q) docs = await fs.query({ collection: 'users', orderBy: [['createdAt', 'DESCENDING']], limit: 100, offset });
   else {
     const lower = q.toLowerCase();
     const [byNick, byId] = await Promise.all([
@@ -283,6 +284,14 @@ admin.get('/metrics', async (c) => {
 });
 
 // ---------- notifications ----------
+admin.get('/push-stats', async (c) => {
+  const fs = fsOf(c.env);
+  const [days, tokens] = await Promise.all([
+    fs.query({ collection: 'pushStats', orderBy: [['day', 'DESCENDING']], limit: 14 }),
+    fs.queryAll<any>({ collection: 'pushTokens' }),
+  ]);
+  return c.json({ days: days.map((d) => ({ day: d.data.day, slot1: d.data.slot1 ?? 0, slot2: d.data.slot2 ?? 0 })), tokens: tokens.length });
+});
 admin.get('/notifications', async (c) => {
   const docs = await fsOf(c.env).query({ collection: 'notifications', orderBy: [['scheduledAt', 'DESCENDING']], limit: 100 });
   return c.json({ notifications: docs.map((d) => ({ id: d.id, ...d.data })) });

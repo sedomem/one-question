@@ -107,6 +107,17 @@ app.get('/v1/admob/ssv', async (c) => {
 // ---------------- authenticated ----------------
 const auth = new Hono<AppEnv>();
 auth.use('*', requireAuth);
+// Any authenticated call = the app was opened: stamp pushTokens.lastSeenAt (throttled per isolate) so reminders skip active users.
+const seen = new Map<string, number>();
+auth.use('*', async (c, next) => {
+  await next();
+  const uid = c.get('user')?.uid;
+  if (!uid || c.req.path.endsWith('/push/register') || (seen.get(uid) ?? 0) > Date.now() - 5 * 60_000) return;
+  seen.set(uid, Date.now());
+  if (seen.size > 5000) seen.clear();
+  const fs = fsOf(c.env);
+  c.executionCtx.waitUntil(fs.commit([fs.set(`pushTokens/${uid}`, { lastSeenAt: now() }, { precondition: { exists: true } })]).catch(() => {}));
+});
 /** Same BANNED check as POST /answers, for other social actions. */
 async function assertNotBanned(fs: ReturnType<typeof fsOf>, uid: string) {
   const u = await fs.get(`users/${uid}`);
@@ -418,7 +429,7 @@ auth.post('/push/register', async (c) => {
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { throw bad('INVALID_TZ'); }
   const notifHour = int(b.notifHour, 'notifHour', { optional: true, min: 0, max: 23 }) ?? 10;
   const fs = fsOf(c.env);
-  await fs.commit([fs.set(`pushTokens/${uid}`, { token, platform, lang, tz, notifHour, updatedAt: now() }, { merge: false })]);
+  await fs.commit([fs.set(`pushTokens/${uid}`, { token, platform, lang, tz, notifHour, updatedAt: now(), lastSeenAt: now() }, { merge: false })]);
   return c.json({ ok: true });
 });
 
