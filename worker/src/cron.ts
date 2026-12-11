@@ -127,12 +127,13 @@ export async function leaderboards(env: Env, at: Date) {
   const fs = fsOf(env);
   const today = dayId(at);
   const ok = (d: Doc<any>) => d.data.nickname && !d.data.banned;
-  const [byAnswers, byStreak, likedAll, likedToday, statsDocs] = await Promise.all([
+  const [byAnswers, byStreak, likedAll, likedToday, statsDocs, firstToday] = await Promise.all([
     fs.query<any>({ collection: 'users', orderBy: [['totalAnswers', 'DESCENDING']], limit: 40 }),
     fs.query<any>({ collection: 'users', orderBy: [['streak', 'DESCENDING']], limit: 100 }),
     fs.query<any>({ collection: 'answers', where: [['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
     fs.query<any>({ collection: 'answers', where: [['questionId', 'EQUAL', today], ['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
     fs.query<any>({ collection: 'stats', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `stats/${addDays(today, -29)}`]], orderBy: [['__name__', 'ASCENDING']] }),
+    fs.query<any>({ collection: 'answers', where: [['questionId', 'EQUAL', today], ['status', 'EQUAL', 'visible']], orderBy: [['createdAt', 'ASCENDING']], limit: 20 }).catch(() => []),
   ]);
   const topAnswerers = byAnswers.filter(ok).slice(0, 20).map((d) => ({ uid: d.id, nickname: d.data.nickname, country: d.data.country ?? null, count: d.data.totalAnswers ?? 0 }));
   const topStreaks = byStreak.filter(ok)
@@ -154,10 +155,12 @@ export async function leaderboards(env: Env, at: Date) {
         .sort((a, b) => b.count - a.count).slice(0, 20),
     };
   };
+  // daily board = today's earliest answerers (kept separate from the all-time answer-count board)
+  const todayAnswerers = firstToday.filter(ok).map((d, i) => ({ uid: d.data.uid, nickname: d.data.nickname, country: d.data.country ?? null, count: i + 1 }));
   const todayStats = statsDocs.filter((s) => s.id === today);
   await fs.commit([
     fs.set('leaderboards/current', { topAnswerers, topStreaks, topLiked: liked(likedAll), ...geo(statsDocs), updatedAt: now() }, { merge: false }),
-    fs.set('leaderboards/today', { questionId: today, topAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
+    fs.set('leaderboards/today', { questionId: today, topAnswerers: todayAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
   ]);
 }
 
