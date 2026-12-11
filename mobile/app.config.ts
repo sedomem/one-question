@@ -85,7 +85,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     privacyManifests: {
       NSPrivacyTracking: true,
-      NSPrivacyTrackingDomains: [],
+      NSPrivacyTrackingDomains: ['googleadservices.com', 'googlesyndication.com', 'doubleclick.net'],
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
