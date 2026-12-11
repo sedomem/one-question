@@ -2,12 +2,13 @@ import type { Env } from './env';
 import { fsOf, now } from './lib/domain';
 import { inc, type Doc, type Write } from './lib/firestore';
 import { sendPush, type PushMsg } from './lib/push';
-import { ApiError, addDays, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
+import { ApiError, addDays, chunk, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
 import { Ts } from './lib/fsvalue';
+import { daysAnswered, digestText, isDormant, isoWeekKey, isSunday, lastWeekDays, monthlyCounts, monthlyTop } from './lib/digest';
 
 export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
   const jobs: [string, () => Promise<unknown>][] = [];
-  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)]);
+  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)], ['weeklyDigest', () => weeklyDigest(env, at)]);
   else if (cron === '0 * * * *') jobs.push(['leaderboards', () => leaderboards(env, at)]);
   else if (cron === '5 0 * * *') jobs.push(['metrics', () => dailyMetrics(env, at)]);
   else console.warn('unknown cron', cron);
@@ -122,6 +123,54 @@ export async function dailyPush(env: Env, at: Date) {
   }
 }
 
+// ---------- weekly digest: Sunday 19:00 local ----------
+export async function weeklyDigest(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
+  const due = tokens.flatMap((t) => {
+    const { hour, minute } = localTime(t.data.tz, at);
+    if (hour !== 19 || minute >= 15 || !t.data.token) return [];
+    const day = localDate(t.data.tz, at);
+    const week = isoWeekKey(day);
+    return isSunday(day) && t.data.weeklySent !== week ? [{ t, day, week }] : [];
+  });
+  if (!due.length) return;
+  const today = dayId(at);
+  const msgs: PushMsg[] = [], marks: Write[] = [];
+  for (const batch of chunk(due, 100)) {
+    const paths = batch.flatMap((x) => [`users/${x.t.id}`, ...lastWeekDays(x.day).map((d) => `answers/${d}_${x.t.id}`)]);
+    const docs = await fs.getMany<any>(paths);
+    for (const { t, day, week } of batch) {
+      const u = docs.get(`users/${t.id}`)?.data;
+      if (u?.banned) continue;
+      const answered = daysAnswered(lastWeekDays(day).filter((d) => docs.has(`answers/${d}_${t.id}`)), day);
+      if (isDormant(answered, t.data.lastSeenAt, at)) continue;
+      const { title, body } = digestText(t.data.lang, answered, u ? liveStreak(u, today) : 0);
+      msgs.push({ uid: t.id, to: t.data.token, title, body, data: { type: 'weekly' } });
+      marks.push(fs.set(t.path, { weeklySent: week }, { precondition: { exists: true } }));
+    }
+  }
+  if (!msgs.length) return;
+  // mark first (docs were just read; precondition keeps tokens deleted meanwhile from being resurrected), then send: never double-sends
+  await fs.commitChunked(marks).catch((e) => console.error('weeklySent mark failed', (e as Error).message));
+  await sendPush(env, fs, msgs);
+}
+
+// ---------- monthly consistency board (called from leaderboards) ----------
+export async function monthlyBoard(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const month = dayId(at).slice(0, 7);
+  // answer ids are `${day}_${uid}`: a __name__ range needs no composite index (queryAll already orders by __name__)
+  const answers = await fs.queryAll<any>({
+    collection: 'answers', select: ['uid'],
+    where: [['__name__', 'GREATER_THAN_OR_EQUAL', `answers/${month}-01`], ['__name__', 'LESS_THAN', `answers/${month}-32`]],
+  });
+  const ranked = monthlyCounts(answers.map((a) => ({ id: a.id, uid: a.data.uid })));
+  const users = await fs.getMany<any>(ranked.slice(0, 60).map((r) => `users/${r.uid}`));
+  const byUid = new Map([...users].map(([p, d]) => [p.slice(6), d.data]));
+  await fs.commit([fs.set('leaderboards/monthly', { month, top: monthlyTop(ranked, byUid, 20), updatedAt: now() }, { merge: false })]);
+}
+
 // ---------- leaderboards (hourly) ----------
 export async function leaderboards(env: Env, at: Date) {
   const fs = fsOf(env);
@@ -162,6 +211,7 @@ export async function leaderboards(env: Env, at: Date) {
     fs.set('leaderboards/current', { topAnswerers, topStreaks, topLiked: liked(likedAll), ...geo(statsDocs), updatedAt: now() }, { merge: false }),
     fs.set('leaderboards/today', { questionId: today, topAnswerers: todayAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
   ]);
+  await monthlyBoard(env, at).catch((e) => console.error('monthlyBoard failed', (e as Error).message));
 }
 
 // ---------- daily metrics + AI summary (00:05 UTC) ----------

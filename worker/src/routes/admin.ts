@@ -6,6 +6,7 @@ import { adminAI, adminTranslate, translate, smartModel } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
 import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
+import { QUALITY_CRITERIA, qualityTotal, autoMetrics, type QualityScores } from '../lib/quality';
 
 const admin = new Hono<AppEnv>();
 admin.use('*', requireAuth);
@@ -55,7 +56,25 @@ admin.post('/questions/import', async (c) => {
 admin.get('/questions/:id', async (c) => {
   const d = await fsOf(c.env).get(`questions/${dayParam(c.req.param('id'))}`);
   if (!d) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
-  return c.json({ question: { id: d.id, ...d.data } });
+  let auto = null;
+  if (d.data.status === 'live' || d.data.status === 'archived') {
+    const st = await fsOf(c.env).get(`stats/${d.id}`);
+    auto = autoMetrics(st?.data, Array.isArray(d.data.options) ? d.data.options.length : 2);
+  }
+  return c.json({ question: { id: d.id, ...d.data }, auto });
+});
+admin.put('/questions/:id/quality', async (c) => {
+  const id = dayParam(c.req.param('id'));
+  const b = obj(await jsonBody(c));
+  const sc = obj(b.scores);
+  const scores = {} as QualityScores;
+  for (const k of QUALITY_CRITERIA) scores[k] = int(sc[k], k, { min: 1, max: 5 })!;
+  const note = str(b.note, 'note', { optional: true, max: 300 });
+  const fs = fsOf(c.env);
+  if (!(await fs.get(`questions/${id}`))) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
+  const quality = { scores, total: qualityTotal(scores), ...(note ? { note } : {}), updatedAt: now() };
+  await fs.commit([fs.set(`questions/${id}`, { quality })]);
+  return c.json({ quality: { ...quality, updatedAt: quality.updatedAt.iso } });
 });
 function questionFields(q: QuestionInput) {
   return {

@@ -4,6 +4,7 @@ import type { AppEnv, Env } from './env';
 import { ApiError } from './lib/util';
 import appRoutes from './routes/app';
 import adminRoutes from './routes/admin';
+import shareRoutes from './routes/share';
 import { scheduled } from './cron';
 import adminHtml from '../../admin/index.html';
 import privacyHtml from '../../store/legal/privacy.html';
@@ -24,6 +25,7 @@ app.get('/legal/delete-account', html(deleteHtml));
 app.get('/app-ads.txt', () => new Response(appAds, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }));
 app.get('/health', (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
+app.route('/', shareRoutes);
 app.route('/', appRoutes);
 app.route('/admin', adminRoutes);
 

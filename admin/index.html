@@ -274,7 +274,7 @@ views.calendar=async()=>{
   $('#view').innerHTML=head('Soru Takvimi',`<button class="btn" data-act="imp">⬆️ İçe aktar (JSON)</button><input type="file" id="impf" accept=".json,application/json" hidden><button class="btn" data-act="gen">✨ AI ile soru üret</button><button class="btn primary" data-act="newq">+ Yeni soru</button>`)+
   (empties.length?`<div class="banner" role="alert">⚠️ Önümüzdeki 14 günün <b>${empties.length}</b> gününde soru yok: ${empties.slice(0,5).map(d=>fmtDate(d,{day:'numeric',month:'short'})).join(', ')}${empties.length>5?'…':''}</div>`:`<div class="banner good">Önümüzdeki 14 gün dolu.</div>`)+
   `<div class="tabs"><button class="tab ${calTab==='next'?'on':''}" data-act="tab" data-v="next">Önümüzdeki 60 gün</button><button class="tab ${calTab==='past'?'on':''}" data-act="tab" data-v="past">Geçmiş 30 gün</button></div>
-  <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span class="chip ${s}">${lbl[s]||s}</span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span></button>`}).join('')}</div>`;
+  <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span>${q?.quality?.total?`<span class="chip" title="Kalite puanı">★ ${esc(q.quality.total)}</span> `:''}<span class="chip ${s}">${lbl[s]||s}</span></span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span></button>`}).join('')}</div>`;
   $('#impf').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importQuestions(f)});
   const dl=location.hash.split('/')[2]; if(dl&&/^\d{4}-\d\d-\d\d$/.test(dl)){ history.replaceState(null,'','#/calendar'); openEditor(dl); }
 };
@@ -301,6 +301,17 @@ function openEditor(id,preset){
   const ex=QS[id]; ED=ex?JSON.parse(JSON.stringify(ex)):blankQ(id); ED.isNew=!ex; if(preset) Object.assign(ED,preset,{id});
   ED.sponsor=ED.sponsor||{name:'',url:'',logoUrl:''};
   renderEditor();
+  if(ex) api('/admin/questions/'+id).then(r=>{if(ED&&ED.id===id&&EDS){collect();ED.auto=r.auto;ED.quality=r.question.quality||ED.quality;renderEditor()}}).catch(()=>{});
+}
+const QCRIT=[['universality','Evrensellik'],['option_balance','Seçenek dengesi'],['cross_cultural_difference','Kültürel fark'],['discussion_potential','Tartışma potansiyeli'],['shareability','Paylaşılabilirlik'],['repeat_risk','Tekrar riski (5 = yok)']];
+const pct=v=>v==null?'–':Math.round(v*100)+'%';
+function qualityHtml(q){
+  if(q.isNew)return '';const ql=q.quality||{},sc=ql.scores||{},a=q.auto;
+  return `<details ${ql.total?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Kalite puanı${ql.total?' · ★ '+esc(ql.total):''}</summary>
+  <div class="cols">${QCRIT.map(([k,l])=>`<label class="f"><span>${l}</span><select name="qs_${k}"><option value="">–</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${sc[k]===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
+  <label class="f"><span>Not (en çok 300 karakter)</span><textarea name="qnote" maxlength="300" rows="2">${esc(ql.note||'')}</textarea></label>
+  ${a&&a.total?`<p class="dim">Otomatik: denge ${pct(a.balance)} · kültürel fark ${pct(a.crossCultural)} · ${esc(a.total)} yanıt</p>`:''}
+  <div class="row" style="margin-bottom:10px"><button type="button" class="btn sm" data-act="qsave">Puanı kaydet</button>${ql.total?`<span class="dim">Toplam: ★ ${esc(ql.total)} / 5</span>`:''}</div></details>`;
 }
 function renderEditor(){
   const q=ED,past=!q.isNew&&q.status==='archived';
@@ -317,6 +328,7 @@ function renderEditor(){
   <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="allowComment" ${q.allowComment?'checked':''}> <span style="margin:0">Yorumlara izin ver</span></label>
   <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor</summary>
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
+  ${qualityHtml(q)}
   ${q.aiSummary?`<div class="card" style="margin:10px 0"><h3>AI özeti</h3><p class="muted">${esc(q.aiSummary.tr)}</p><p class="dim">${esc(q.aiSummary.en)}</p></div>`:''}
   ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button></div>`:''}
   <div class="foot">${q.isNew?'':'<button type="button" class="btn danger" data-act="delq" style="margin-right:auto">Sil</button>'}<button type="button" class="btn" data-act="closeed">Vazgeç</button><button class="btn primary">Kaydet</button></div></form>`;
@@ -461,6 +473,11 @@ const A={
     await busy(el,async()=>{const jobs=[q.text.tr?tr(q.text.tr).then(t=>q.text.en=t):0,...(q.type==='choice'?q.options.map(o=>o.tr?tr(o.tr).then(t=>o.en=t):0):[])];await Promise.all(jobs);renderEditor();toast('Çevrildi','ok')})},
   gen:()=>genModal(false),
   'gen-fill':()=>genModal(true),
+  qsave:el=>{const f=$('#qf',EDS),scores={};
+    for(const [k] of QCRIT){const v=f['qs_'+k].value;if(!v)return toast('Tüm kriterler için puan seç','err');scores[k]=Number(v)}
+    const note=f.qnote.value.trim();
+    return busy(el,async()=>{const r=await api('/admin/questions/'+ED.id+'/quality',{method:'PUT',body:{scores,...(note?{note}:{})}});
+      collect();ED.quality=r.quality;QS[ED.id]=Object.assign(QS[ED.id]||{},{quality:r.quality});renderEditor();toast('Kalite puanı kaydedildi','ok')})},
   summary:async el=>busy(el,async()=>{const r=await api('/admin/ai/summary/'+ED.id,{method:'POST'});ED.aiSummary=r.aiSummary||r.summary||r;QS[ED.id]=Object.assign(QS[ED.id]||{},{aiSummary:ED.aiSummary});collect();renderEditor();toast('AI özeti oluşturuldu','ok')}),
   delq:async()=>{if(!await confirmDlg('Bu soru kalıcı olarak silinecek.',{danger:true,ok:'Sil'}))return;await busy(null,async()=>{await api('/admin/questions/'+ED.id,{method:'DELETE'});toast('Silindi','ok');EDS?.close();route()})},
   selall:el=>{sel=el.checked?new Set([...MOD.answers,...MOD.reports].map(x=>x.answerId||x.id)):new Set();renderMod()},

@@ -7,6 +7,7 @@ import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
 import { revokeAppleToken } from '../lib/apple';
 import { verifySsv } from '../lib/ssv';
+import { compareStats, popularCountries, COMPARE_TYPES, OPTION_IDS } from '../lib/compare';
 import {
   ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
   checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup, obj,
@@ -309,6 +310,43 @@ auth.get('/answers', async (c) => {
     }))
     .filter((a) => !blocked.has((a as Record<string, any>).uid));
   return c.json({ answers, nextCursor: page.length === limit ? String(offset + limit) : null });
+});
+
+/** Same access rule as GET /answers: today requires own answer, future day 404. Returns stats doc data (or {}). */
+async function compareStatsDoc(c: any, qid: string): Promise<Record<string, any>> {
+  if (!isDayId(qid)) throw bad('INVALID_QUESTIONID');
+  const { uid } = c.get('user');
+  const today = todayId();
+  if (qid > today) throw new ApiError(404, 'NOT_FOUND', 'Question not available');
+  const fs = fsOf(c.env);
+  if (qid === today && !(await fs.get(`answers/${answerId(qid, uid)}`))) throw new ApiError(403, 'ANSWER_FIRST', 'Answer first to see others');
+  return (await fs.get(`stats/${qid}`))?.data ?? {};
+}
+
+const COMPARE_KEY_RE = /^[\p{L}\p{N} _'|+-]{1,100}$/u;
+
+auth.get('/compare/popular', async (c) => {
+  const qid = c.req.query('questionId') || '';
+  const option = oneOf(c.req.query('option'), OPTION_IDS, 'option')!;
+  const stats = await compareStatsDoc(c, qid);
+  return c.json({ questionId: qid, option, countries: popularCountries(stats, option) });
+});
+
+auth.get('/compare', async (c) => {
+  const qid = c.req.query('questionId') || '';
+  const type = oneOf(c.req.query('type'), COMPARE_TYPES, 'type')!;
+  const key = (v: string | undefined, name: string, optional = false) => {
+    if (v === undefined || v === '') { if (optional) return undefined; throw bad('INVALID_' + name.toUpperCase()); }
+    if (!COMPARE_KEY_RE.test(v) || (type === 'country' && !/^[A-Za-z]{2}$/.test(v)) || (type === 'city' && !/^[A-Za-z]{2}\|/.test(v)))
+      throw bad('INVALID_' + name.toUpperCase());
+    return type === 'country' ? v.toUpperCase() : v;
+  };
+  const a = key(c.req.query('a'), 'a')!;
+  const b = key(c.req.query('b'), 'b', true);
+  const stats = await compareStatsDoc(c, qid);
+  const res = compareStats(stats, qid, type, a, b);
+  if (!res) throw new ApiError(422, 'NOT_ENOUGH_DATA', 'Not enough data to compare');
+  return c.json(res);
 });
 
 auth.post('/likes', async (c) => {
