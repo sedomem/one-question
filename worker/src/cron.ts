@@ -4,6 +4,7 @@ import { inc, type Doc, type Write } from './lib/firestore';
 import { sendPush, type PushMsg } from './lib/push';
 import { ApiError, addDays, chunk, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
 import { Ts } from './lib/fsvalue';
+import { resultTeaser } from './lib/teaser';
 import { daysAnswered, digestText, isDormant, isoWeekKey, isSunday, lastWeekDays, monthlyCounts, monthlyTop } from './lib/digest';
 
 export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
@@ -102,6 +103,9 @@ export async function dailyPush(env: Env, at: Date) {
   if (!due.length) return;
   const answered = await fs.getMany(due.map((x) => `answers/${today}_${x.t.id}`));
   const sent = { 1: 0, 2: 0 };
+  // evening reminder hooks on yesterday's world result (curiosity), falling back to the question text
+  const yest = addDays(today, -1);
+  const [yq, ys] = due.some((x) => x.slot === 2) ? await Promise.all([fs.get(`questions/${yest}`), fs.get(`stats/${yest}`)]) : [null, null];
   for (const slot of [1, 2] as const) {
     const msgs: PushMsg[] = due
       .filter((x) => x.slot === slot && !answered.has(`answers/${today}_${x.t.id}`))
@@ -112,7 +116,7 @@ export async function dailyPush(env: Env, at: Date) {
         return {
           uid: t.id, to: t.data.token,
           title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : (en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍'),
-          body: (en ? q.data.text?.en : q.data.text?.tr) || '',
+          body: (slot === 2 && resultTeaser(yq?.data, ys?.data, en ? 'en' : 'tr')) || (en ? q.data.text?.en : q.data.text?.tr) || '',
           data: { type: 'daily', questionId: today, slot },
         };
       });

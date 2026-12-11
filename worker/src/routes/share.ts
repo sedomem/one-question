@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { isDayId } from '../lib/util';
 import { fsOf, pickLang } from '../lib/domain';
+import { OG_PNG_BASE64 } from '../lib/ogpng';
 import { isAndroidUA, renderShareHtml, renderShareSvg } from '../lib/share';
 
 const app = new Hono<AppEnv>();
@@ -19,6 +20,12 @@ async function loadQuestion(c: { env: AppEnv['Bindings']; req: { param(k: string
 }
 const notFound = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 const CACHE = 'public, max-age=300';
+
+let ogPng: Uint8Array | null = null;
+app.get('/s/og.png', () => {
+  ogPng ??= Uint8Array.from(atob(OG_PNG_BASE64), (ch) => ch.charCodeAt(0));
+  return new Response(ogPng, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
+});
 
 app.get('/s/:day', async (c) => {
   const q = await loadQuestion(c);

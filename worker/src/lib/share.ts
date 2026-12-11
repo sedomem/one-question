@@ -52,7 +52,7 @@ export function renderShareHtml(o: ShareOpts): string {
   const t = COPY[o.lang];
   const q = o.question.length > 300 ? o.question.slice(0, 299) + '…' : o.question;
   const pageUrl = `${o.origin}/s/${o.day}${o.lang === 'en' ? '?lang=en' : ''}`;
-  const img = `${o.origin}/s/${o.day}/og.svg${o.lang === 'en' ? '?lang=en' : ''}`;
+  const img = `${o.origin}/s/og.png`;
   const play = `${PLAY_URL}&referrer=${PLAY_REFERRER}`;
   const ios = safeHttps(o.appStoreUrl);
   const e = escapeHtml;
@@ -71,7 +71,7 @@ export function renderShareHtml(o: ShareOpts): string {
 <meta property="og:description" content="${e(q)}">
 <meta property="og:url" content="${e(pageUrl)}">
 <meta property="og:image" content="${e(img)}">
-<meta property="og:image:type" content="image/svg+xml">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

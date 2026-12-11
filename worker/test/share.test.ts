@@ -26,7 +26,7 @@ describe('share', () => {
     expect(h).toContain('&lt;b&gt;');
     expect(h).toContain('property="og:title" content="One Question – Günün Sorusu"');
     expect(h).toContain('name="twitter:card"');
-    expect(h).toContain('/s/2026-12-08/og.svg');
+    expect(h).toContain('/s/og.png');
     expect(h).toContain('referrer=utm_source%3Dshare');
     expect(h).not.toContain('apps.apple.com');
   });
