@@ -1,6 +1,14 @@
+import { discoverTr } from './ns-discover';
+import { sharingTr } from './ns-sharing';
+import { entryTr } from './ns-entry';
+import { reportTr } from './ns-report';
 import type { Dict } from './en';
 
 export const tr: Dict = {
+  discover: discoverTr,
+  sharing: sharingTr,
+  entry: entryTr,
+  report: reportTr,
   common: {
     ok: 'Tamam',
     cancel: 'Vazgeç',
