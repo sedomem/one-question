@@ -9,7 +9,7 @@ import { daysAnswered, digestText, isDormant, isoWeekKey, isSunday, lastWeekDays
 
 export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
   const jobs: [string, () => Promise<unknown>][] = [];
-  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)], ['weeklyDigest', () => weeklyDigest(env, at)]);
+  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)]);  // weekly digest disabled for now (owner decision); function kept for later
   else if (cron === '0 * * * *') jobs.push(['leaderboards', () => leaderboards(env, at)]);
   else if (cron === '5 0 * * *') jobs.push(['metrics', () => dailyMetrics(env, at)]);
   else console.warn('unknown cron', cron);
@@ -96,8 +96,7 @@ export async function dailyPush(env: Env, at: Date) {
     const first = t.data.notifHour ?? 10;
     if (hour === first) return 1;
     // reminder only if the user's local date is still this question's day
-    // no evening reminder on Sundays (the 19:00 weekly digest goes out instead)
-    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today && !isSunday(today)) return 2;
+    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today) return 2;
     return 0;
   };
   const due = tokens.map((t) => ({ t, slot: slotOf(t) })).filter((x) => x.slot);
@@ -149,7 +148,7 @@ export async function weeklyDigest(env: Env, at: Date) {
       const u = docs.get(`users/${t.id}`)?.data;
       if (u?.banned) continue;
       const answered = daysAnswered(lastWeekDays(day).filter((d) => docs.has(`answers/${d}_${t.id}`)), day);
-      if (isDormant(answered, t.data.lastSeenAt, at)) continue;
+      if (answered === 0 || isDormant(answered, t.data.lastSeenAt, at)) continue;
       const { title, body } = digestText(t.data.lang, answered, u ? liveStreak(u, today) : 0);
       msgs.push({ uid: t.id, to: t.data.token, title, body, data: { type: 'weekly' } });
       marks.push(fs.set(t.path, { weeklySent: week }, { precondition: { exists: true } }));
@@ -194,7 +193,7 @@ export async function leaderboards(env: Env, at: Date) {
     .map((d) => ({ uid: d.id, nickname: d.data.nickname, country: d.data.country ?? null, streak: liveStreak(d.data, today) }))
     .filter((x) => x.streak > 0).sort((a, b) => b.streak - a.streak).slice(0, 20);
   const liked = (l: Doc<any>[]) => l.filter((a) => (a.data.likes ?? 0) > 0).map((a) => ({
-    answerId: a.id, questionId: a.data.questionId, nickname: a.data.nickname, country: a.data.country, comment: a.data.comment ?? null, optionId: a.data.optionId ?? null, likes: a.data.likes ?? 0,
+    answerId: a.id, questionId: a.data.questionId, nickname: a.data.nickname, country: a.data.country, comment: a.data.questionId === today ? null : a.data.comment ?? null, optionId: a.data.questionId === today ? null : a.data.optionId ?? null, likes: a.data.likes ?? 0,
   }));
   const geo = (docs: Doc<any>[]) => {
     const countries = new Map<string, number>(), cities = new Map<string, number>();

@@ -1,12 +1,14 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../env';
-import { fsOf, requireAuth, now, todayId, answerId, statsWrite, publicUser, publicAnswer, pickLang, isAdmin, banKey } from '../lib/domain';
-import { inc, type Doc, type Write } from '../lib/firestore';
+import { fsOf, requireAuth, now, todayId, answerId, publicUser, publicAnswer, pickLang, isAdmin, banKey } from '../lib/domain';
+import { inc, type Doc, type Write, type Firestore } from '../lib/firestore';
 import { moderate, translate } from '../lib/ai';
 import { checkText } from '../lib/badwords';
 import { deleteAuthUser } from '../lib/google';
 import { revokeAppleToken } from '../lib/apple';
 import { verifySsv } from '../lib/ssv';
+import { buildDiscover } from '../lib/discover';
+import { normalizeCountry, answerStatPaths } from '../lib/geo';
 import { compareStats, popularCountries, COMPARE_TYPES, OPTION_IDS } from '../lib/compare';
 import {
   ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
@@ -14,6 +16,10 @@ import {
 } from '../lib/util';
 
 const app = new Hono<AppEnv>();
+
+/** Stats write for one answer; manual-country answers skip country/city buckets (see lib/geo.ts). */
+const answerStatsWrite = (fs: Firestore, qid: string, a: Parameters<typeof answerStatPaths>[0], sign: 1 | -1, countrySource?: unknown): Write =>
+  fs.set(`stats/${qid}`, { updatedAt: now() }, { transforms: answerStatPaths(a, countrySource).map((p) => inc(p, sign)) });
 
 // ---------------- public ----------------
 const todayCache = new Map<string, { exp: number; body: unknown }>();
@@ -191,6 +197,10 @@ auth.get('/me', async (c) => {
 auth.post('/location', async (c) => {
   const { uid } = c.get('user');
   const b = await jsonBody(c);
+  const rl = `loc:${uid}`;
+  const usedLoc = Number(await c.env.OQ_KV.get(rl)) || 0;
+  if (usedLoc >= 30) throw new ApiError(429, 'RATE_LIMITED', 'Too many location updates, try later');
+  await c.env.OQ_KV.put(rl, String(usedLoc + 1), { expirationTtl: 3600 });
   const lat = Math.round(num(b.lat, 'lat', -90, 90) * 100) / 100;
   const lon = Math.round(num(b.lon, 'lon', -180, 180) * 100) / 100;
   const cf = (c.req.raw as any).cf as { country?: string; city?: string } | undefined;
@@ -208,8 +218,24 @@ auth.post('/location', async (c) => {
   city = sanitizeKey(city, '').slice(0, 80);
   const mismatch = !!cf?.country && cf.country.toUpperCase() !== country;
   const fs = fsOf(c.env);
-  await fs.commit([fs.set(`users/${uid}`, { country, city: city || null, locationUpdatedAt: now(), locationMismatch: mismatch, updatedAt: now() })]);
+  await assertNotBanned(fs, uid);
+  await fs.commit([fs.set(`users/${uid}`, { country, city: city || null, countrySource: 'gps', locationUpdatedAt: now(), locationMismatch: mismatch, updatedAt: now() })]);
   return c.json({ country, city: city || null });
+});
+
+// Manual country for users who deny location. Not location-verified → excluded from country/city stats buckets.
+auth.post('/location/manual', async (c) => {
+  const { uid } = c.get('user');
+  const country = normalizeCountry((await jsonBody(c)).country);
+  if (!country) throw bad('INVALID_COUNTRY', 'country must be an ISO 3166-1 alpha-2 code');
+  const rlKey = `locman:${uid}`;
+  const used = Number(await c.env.OQ_KV.get(rlKey)) || 0;
+  if (used >= 10) throw new ApiError(429, 'RATE_LIMITED', 'Too many location changes, try later');
+  await c.env.OQ_KV.put(rlKey, String(used + 1), { expirationTtl: 3600 });
+  const fs = fsOf(c.env);
+  await assertNotBanned(fs, uid);
+  await fs.commit([fs.set(`users/${uid}`, { country, city: null, countrySource: 'manual', locationUpdatedAt: now(), updatedAt: now() })]);
+  return c.json({ country, city: null, source: 'manual' });
 });
 
 auth.post('/answers', async (c) => {
@@ -249,12 +275,13 @@ auth.post('/answers', async (c) => {
     const answer = {
       questionId: qid, uid, nickname: ud.nickname, country: ud.country, city: ud.city ?? null,
       gender: ud.gender ?? null, ageGroup: ag, optionId: optionId ?? null, comment: comment ?? null,
+      ...(ud.countrySource ? { countrySource: ud.countrySource } : {}),
       lang: ud.lang ?? 'tr', likes: 0, status, moderation: moderation ?? null, createdAt: now(),
     };
     const s = computeStreak({ streak: ud.streak ?? 0, bestStreak: ud.bestStreak ?? 0, lastAnswerDate: ud.lastAnswerDate, freezes: ud.freezes ?? 0 }, today);
     const writes: Write[] = [
       fs.create(`answers/${aid}`, answer),
-      statsWrite(fs, qid, { optionId, country: ud.country, city: ud.city, gender: ud.gender, ageGroup: ag }, 1),
+      answerStatsWrite(fs, qid, { optionId, country: ud.country, city: ud.city, gender: ud.gender, ageGroup: ag }, 1, ud.countrySource),
       fs.set(`users/${uid}`, { streak: s.streak, bestStreak: s.bestStreak, lastAnswerDate: s.lastAnswerDate, freezes: s.freezes, ageGroup: ag, updatedAt: now() },
         { precondition: { updateTime: u.updateTime! }, transforms: [inc('totalAnswers', 1)] }),
     ];
@@ -323,7 +350,16 @@ async function compareStatsDoc(c: any, qid: string): Promise<Record<string, any>
   return (await fs.get(`stats/${qid}`))?.data ?? {};
 }
 
-const COMPARE_KEY_RE = /^[\p{L}\p{N} _'|+-]{1,100}$/u;
+const COMPARE_KEY_RE = /^[\p{L}\p{M}\p{N} _'’|+.,()&-]{1,100}$/u;
+
+auth.get('/discover', async (c) => {
+  const qid = c.req.query('questionId') || '';
+  const { uid } = c.get('user');
+  const stats = await compareStatsDoc(c, qid);
+  const fs = fsOf(c.env);
+  const [a, u] = await Promise.all([fs.get(`answers/${answerId(qid, uid)}`), fs.get(`users/${uid}`)]);
+  return c.json(buildDiscover(stats, qid, a?.data.optionId ?? null, u?.data.country ?? null));
+});
 
 auth.get('/compare/popular', async (c) => {
   const qid = c.req.query('questionId') || '';
@@ -515,7 +551,7 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
   // own answers: decrement stats, delete likes on them, delete answer
   for (const a of answers as Doc[]) {
     const d = a.data;
-    writes.push(statsWrite(fs, d.questionId, { optionId: d.optionId, country: d.country, city: d.city, gender: d.gender, ageGroup: d.ageGroup }, -1));
+    writes.push(answerStatsWrite(fs, d.questionId, { optionId: d.optionId, country: d.country, city: d.city, gender: d.gender, ageGroup: d.ageGroup }, -1, d.countrySource));
     writes.push(fs.del(a.path));
     if ((d.likes ?? 0) > 0) {
       const likes = await fs.queryAll({ collection: 'likes', where: [['answerId', 'EQUAL', a.id]], select: [] });
