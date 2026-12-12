@@ -326,7 +326,8 @@ function renderEditor(){
   <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="trans">EN'e çevir</button><button type="button" class="btn sm" data-act="gen-fill">✨ AI ile soru üret</button></div>
   ${q.type==='choice'?`<div class="row" style="justify-content:space-between"><h3>Seçenekler (2–4)</h3><button type="button" class="btn sm" data-act="addopt" ${q.options.length>=4?'disabled':''}>+ Ekle</button></div><div id="opts" style="margin-top:8px">${optRows(q.options)}</div>`:''}
   <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="allowComment" ${q.allowComment?'checked':''}> <span style="margin:0">Yorumlara izin ver</span></label>
-  <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor</summary>
+  <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor (isteğe bağlı)</summary>
+  <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm" data-act="kortbul">Kortbul doldur</button><button type="button" class="btn sm" data-act="sclear">Temizle</button></div>
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
   ${qualityHtml(q)}
   ${q.aiSummary?`<div class="card" style="margin:10px 0"><h3>AI özeti</h3><p class="muted">${esc(q.aiSummary.tr)}</p><p class="dim">${esc(q.aiSummary.en)}</p></div>`:''}
@@ -457,6 +458,8 @@ views.settings=async()=>{
 
 /* ---------- Action delegation ---------- */
 const A={
+  kortbul:()=>{const f=$('#qf',EDS);if(!f)return;f.sname.value='Kortbul Raket Sporları';f.slogo.value=location.origin+'/assets/sponsor/kortbul.png'},
+  sclear:()=>{const f=$('#qf',EDS);if(!f)return;f.sname.value='';f.surl.value='';f.slogo.value=''},
   menu:()=>$('#side').classList.toggle('open'),
   logout:async(_,e)=>{e.preventDefault();await signOut(auth)},
   reload:()=>route(),

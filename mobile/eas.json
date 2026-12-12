@@ -51,8 +51,7 @@
   "submit": {
     "production": {
       "android": {
-        "serviceAccountKeyPath": "./secrets/play-service-account.json",
-        "track": "internal",
+        "track": "production",
         "releaseStatus": "draft"
       },
       "ios": {
