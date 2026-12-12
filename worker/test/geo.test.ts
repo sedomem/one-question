@@ -4,8 +4,9 @@ import { normalizeCountry, answerStatPaths, COUNTRY_CODES } from '../src/lib/geo
 describe('geo', () => {
   it('validates ISO codes', () => {
     expect(normalizeCountry('tr')).toBe('TR');
+    expect(normalizeCountry('xk')).toBe('XK');
     for (const bad of ['XX', 'ZZ', 'T1', 'TUR', '', 'T', 1, null, undefined]) expect(normalizeCountry(bad)).toBeNull();
-    expect(COUNTRY_CODES.size).toBe(249);
+    expect(COUNTRY_CODES.size).toBe(250);
   });
   const dims = { optionId: 'a', country: 'TR', city: 'Istanbul', gender: 'male', ageGroup: '18-24' };
   it('manual skips country/city buckets only', () => {
