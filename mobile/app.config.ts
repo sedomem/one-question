@@ -118,7 +118,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
       backgroundColor: '#0B1420',
     },
-    permissions: ['ACCESS_COARSE_LOCATION'],
+    permissions: ['ACCESS_COARSE_LOCATION', 'com.google.android.gms.permission.AD_ID'],
     blockedPermissions: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION'],
     predictiveBackGestureEnabled: false,
   },
