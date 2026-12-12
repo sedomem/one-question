@@ -1,3 +1,4 @@
+import { KORTBUL_LOGO_BASE64 } from './lib/sponsorlogo';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { AppEnv, Env } from './env';
@@ -23,6 +24,11 @@ app.get('/legal/privacy', html(privacyHtml));
 app.get('/legal/terms', html(termsHtml));
 app.get('/legal/delete-account', html(deleteHtml));
 app.get('/app-ads.txt', () => new Response(appAds, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }));
+let kortbulLogo: Uint8Array | null = null;
+app.get('/assets/sponsor/kortbul.png', () => {
+  kortbulLogo ??= Uint8Array.from(atob(KORTBUL_LOGO_BASE64), (ch) => ch.charCodeAt(0));
+  return new Response(kortbulLogo, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
+});
 app.get('/health', (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
 app.route('/', shareRoutes);
