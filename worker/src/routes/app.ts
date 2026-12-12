@@ -197,6 +197,10 @@ auth.get('/me', async (c) => {
 auth.post('/location', async (c) => {
   const { uid } = c.get('user');
   const b = await jsonBody(c);
+  const rl = `loc:${uid}`;
+  const usedLoc = Number(await c.env.OQ_KV.get(rl)) || 0;
+  if (usedLoc >= 30) throw new ApiError(429, 'RATE_LIMITED', 'Too many location updates, try later');
+  await c.env.OQ_KV.put(rl, String(usedLoc + 1), { expirationTtl: 3600 });
   const lat = Math.round(num(b.lat, 'lat', -90, 90) * 100) / 100;
   const lon = Math.round(num(b.lon, 'lon', -180, 180) * 100) / 100;
   const cf = (c.req.raw as any).cf as { country?: string; city?: string } | undefined;
@@ -214,6 +218,7 @@ auth.post('/location', async (c) => {
   city = sanitizeKey(city, '').slice(0, 80);
   const mismatch = !!cf?.country && cf.country.toUpperCase() !== country;
   const fs = fsOf(c.env);
+  await assertNotBanned(fs, uid);
   await fs.commit([fs.set(`users/${uid}`, { country, city: city || null, countrySource: 'gps', locationUpdatedAt: now(), locationMismatch: mismatch, updatedAt: now() })]);
   return c.json({ country, city: city || null });
 });
@@ -345,7 +350,7 @@ async function compareStatsDoc(c: any, qid: string): Promise<Record<string, any>
   return (await fs.get(`stats/${qid}`))?.data ?? {};
 }
 
-const COMPARE_KEY_RE = /^[\p{L}\p{N} _'|+-]{1,100}$/u;
+const COMPARE_KEY_RE = /^[\p{L}\p{M}\p{N} _'’|+.,()&-]{1,100}$/u;
 
 auth.get('/discover', async (c) => {
   const qid = c.req.query('questionId') || '';

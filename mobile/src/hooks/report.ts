@@ -7,7 +7,7 @@ import type { OptionId, Question } from '@/lib/types';
 
 /** Newest answers we look at for history / trend / categories. */
 export const HISTORY_SIZE = 30;
-const MAX_ANSWERS = 400;
+const MAX_ANSWERS = 60;
 
 export interface HistoryItem {
   day: string;
