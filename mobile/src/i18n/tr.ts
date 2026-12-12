@@ -189,7 +189,7 @@ export const tr: Dict = {
   settings: {
     title: 'Ayarlar',
     language: 'Dil',
-    notifications: 'Günlük hatırlatma',
+    notifications: 'Günün sorusu ve haftalık özet',
     notifHour: 'Hatırlatma saati',
     notifDenied: 'Bildirimler sistem ayarlarında kapalı.',
     notifChannel: 'Günün sorusu',

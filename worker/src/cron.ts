@@ -149,7 +149,7 @@ export async function weeklyDigest(env: Env, at: Date) {
       const u = docs.get(`users/${t.id}`)?.data;
       if (u?.banned) continue;
       const answered = daysAnswered(lastWeekDays(day).filter((d) => docs.has(`answers/${d}_${t.id}`)), day);
-      if (isDormant(answered, t.data.lastSeenAt, at)) continue;
+      if (answered === 0 || isDormant(answered, t.data.lastSeenAt, at)) continue;
       const { title, body } = digestText(t.data.lang, answered, u ? liveStreak(u, today) : 0);
       msgs.push({ uid: t.id, to: t.data.token, title, body, data: { type: 'weekly' } });
       marks.push(fs.set(t.path, { weeklySent: week }, { precondition: { exists: true } }));

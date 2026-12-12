@@ -37,7 +37,7 @@ One Question'da her gün bütün dünya aynı soruyu cevaplar. Önce sen cevabı
 • Yarının sorusunu sen öner; seçilirse bütün dünya senin sorunu cevaplar.
 
 🔒 GİZLİLİK ÖNCELİKLİ
-• Cevap vermek için konum izni gerekir, ama yalnızca ülke ve şehir bilgisi kaydedilir. Koordinatların asla saklanmaz.
+• Konum isteğe bağlı: yaklaşık konumunu paylaş ya da ülkeni kendin seç. Koordinatların asla saklanmaz.
 • Şehir, cinsiyet ve yaş sonuçları yalnızca bir grupta en az 5 kişi olduğunda gösterilir; böylece kimse tek başına ayırt edilemez.
 • Cinsiyet ve doğum yılı isteğe bağlıdır.
 • Cevabının yanında yalnızca takma adın, ülken ve şehrin görünür. Adın ve e-postan diğer kullanıcılara gösterilmez.

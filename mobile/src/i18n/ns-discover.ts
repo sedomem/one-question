@@ -35,19 +35,19 @@ export const discoverEn = {
 };
 
 export const discoverTr: typeof discoverEn = {
-  title: 'Discover the World',
+  title: 'Dünyayı keşfet',
   subtitle: 'Dünyanın farklı yerleri bugün nasıl cevap verdi, keşfet.',
   world: 'Dünya',
   votes: '{n} oy',
   sWorld: 'Dünyanın bugünkü cevapları',
   sMine: 'Dünya ortalaması ve benim cevabım',
-  sDiff: 'En farklı düşünen ülkeler',
+  sDiff: 'En farklı cevap veren ülkeler',
   sCountry: 'Ülke karşılaştırması',
   sCity: 'Şehir karşılaştırması',
   sAges: 'Yaş grupları',
   empty: 'Bunu güvenle göstermek için henüz yeterli cevap yok.',
   noData: 'Bu soru için henüz keşfedilecek bir şey yok.',
-  mineHint: 'Bu soru için cevabın görüntülenemiyor.',
+  mineHint: 'Bu soru için cevabın gösterilemiyor.',
   yourAnswer: 'Cevabın',
   worldShare: 'Dünya',
   countryShare: 'Ülken',

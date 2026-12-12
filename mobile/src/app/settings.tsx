@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import type { ComponentProps, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 
 import { appleDeletionCode, useAuth } from '@/auth/AuthProvider';
 import { Sheet, SheetItem } from '@/components/Sheet';
@@ -15,7 +15,8 @@ import { APP_VERSION, LEGAL } from '@/lib/config';
 import { LANGUAGES, type Lang } from '@/lib/types';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/services/ads';
 import { clearLocationCache } from '@/services/location';
-import { canOpenReviewPage, openReviewPage, requestNativeReview } from '@/services/storeReview';
+import { clearPendingAnswer } from '@/services/pendingAnswer';
+import { canOpenReviewPage, openReviewPage } from '@/services/storeReview';
 import { loadNotifPrefs, type NotifPrefs, registerPush, saveNotifPrefs } from '@/services/push';
 import { space, useTheme } from '@/theme';
 
@@ -81,7 +82,7 @@ export default function Settings() {
   const confirmSignOut = () =>
     Alert.alert(d.settings.signOut, d.settings.signOutConfirm, [
       { text: d.common.cancel, style: 'cancel' },
-      { text: d.settings.signOut, style: 'destructive', onPress: () => signOut() },
+      { text: d.settings.signOut, style: 'destructive', onPress: () => { clearPendingAnswer(); signOut(); } },
     ]);
 
   const deleteAccount = () =>
@@ -102,6 +103,7 @@ export default function Settings() {
                   if (appleAuthorizationCode === null) return; // Apple prompt cancelled → abort deletion
                   await api('/v1/account', { method: 'DELETE', body: appleAuthorizationCode ? { appleAuthorizationCode } : undefined });
                   await clearLocationCache();
+                  await clearPendingAnswer();
                   toast(d.settings.deleted);
                   await signOut();
                 } catch (e) {
@@ -168,14 +170,16 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <Row
-            icon="star-outline"
-            label={d.report.rateApp}
-            onPress={async () => {
-              if (!(await requestNativeReview())) toast(d.report.rateUnavailable);
-            }}
-          />
-          {canOpenReviewPage() ? (
+          {Platform.OS !== 'ios' ? (
+            <Row
+              icon="star-outline"
+              label={d.report.rateApp}
+              onPress={async () => {
+                if (!(await openReviewPage())) toast(d.report.reviewFailed);
+              }}
+            />
+          ) : null}
+          {Platform.OS === 'ios' && canOpenReviewPage() ? (
             <Row
               icon="create-outline"
               label={d.report.writeReview}

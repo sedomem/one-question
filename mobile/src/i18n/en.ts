@@ -187,7 +187,7 @@ export const en = {
   settings: {
     title: 'Settings',
     language: 'Language',
-    notifications: 'Daily reminder',
+    notifications: 'Daily question & weekly recap',
     notifHour: 'Reminder time',
     notifDenied: 'Notifications are disabled in system settings.',
     notifChannel: 'Daily question',
