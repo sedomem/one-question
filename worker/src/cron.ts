@@ -96,7 +96,8 @@ export async function dailyPush(env: Env, at: Date) {
     const first = t.data.notifHour ?? 10;
     if (hour === first) return 1;
     // reminder only if the user's local date is still this question's day
-    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today) return 2;
+    // no evening reminder on Sundays (the 19:00 weekly digest goes out instead)
+    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today && !isSunday(today)) return 2;
     return 0;
   };
   const due = tokens.map((t) => ({ t, slot: slotOf(t) })).filter((x) => x.slot);
