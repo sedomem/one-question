@@ -2,12 +2,12 @@
 
 **Summary:** One Question shows one question per day to users worldwide. Users answer first, then see how other countries, cities, genders and age groups answered.
 
-**Demo access (no account needed for first look):** Launch the app → Today screen shows today's question and a blurred top-3 teaser as a guest (no sign-in). Tapping any other tab or "Answer" shows a sign-in gate.
+**Demo access (no account needed for first look):** Launch the app → Today screen shows today's question and a blurred top-3 teaser as a guest (no sign-in). The guest can tap an answer option: the choice is stored only on the device (not sent anywhere) and the sign-in screen opens ("Sign in to save your answer"); after sign-in it is pre-selected and the user confirms. Guests can keep browsing the question without an account (5.1.1). Tapping any other tab shows a sign-in gate.
 **Demo account:** Sign in with Apple or Google works with any account. Reviewer test account (fill before submission): email `REVIEWER_EMAIL`, password `REVIEWER_PASSWORD` (Google test account). Nothing else is required; the profile setup asks nickname and the "I am 13 or older" checkbox.
 
 **Sign in with Apple (4.8):** Offered next to Google sign-in on the sign-in gate; only name/email requested; "Hide My Email" is supported.
 
-**Location (5.1.1, 2.5.x):** "While Using" permission only, requested when the user taps Answer. Purpose string (EN): "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." (TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.") Coordinates are rounded to 2 decimals, converted server-side to country and city, and discarded. If denied the user can browse but cannot answer. Location is not used in the background.
+**Location (5.1.1, 2.5.x):** "While Using" permission only, requested when the user taps Answer. Purpose string (EN): "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." (TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.") Coordinates are rounded to 2 decimals, converted server-side to country and city, and discarded. If denied or unavailable, the user can instead pick their country from a searchable list (no permission needed) and still answer; manually chosen countries are excluded from country charts only. Granting location later switches to GPS automatically. Location is not used in the background.
 
 **User-generated content (1.2):** Comments are optional. Safeguards: (1) AI-assisted pre-moderation of every comment (flagged comments are held), (2) in-app Report on every comment (spam/hate/sexual/harassment/other; 3 reports auto-hide pending review), (3) Block user (hides their content), (4) admin moderation panel with ban, (5) Terms prohibit objectionable content, (6) contact sedomem@gmail.com with 24h review target. Users are identified only by nickname + country/city.
 
@@ -22,3 +22,6 @@
 **Backend:** Cloudflare Worker + Firebase (Auth, Firestore EU). Anthropic API used for text moderation/translation. No purchases, no external payments.
 
 **Notes for review:** Question changes daily at 00:00 UTC. If today's question was already answered by the demo account, use "Archive" to view past questions. Privacy: https://still-dawn-6f56.sedomem.workers.dev/legal/privacy · Terms: .../legal/terms
+
+## v2.1 form changes
+- App Store Connect: **none** (no new data types). Optionally update the review notes with the text above (already in this file).

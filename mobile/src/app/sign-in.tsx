@@ -10,6 +10,7 @@ import { Logo } from '@/components/Logo';
 import { Button, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { GOOGLE_WEB_CLIENT_ID, LEGAL } from '@/lib/config';
+import { hasPendingAnswer } from '@/services/pendingAnswer';
 import { radius, space, useTheme } from '@/theme';
 
 export default function SignIn() {
@@ -19,6 +20,11 @@ export default function SignIn() {
   const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [appleOk, setAppleOk] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    hasPendingAnswer().then(setPending);
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => {});
@@ -46,6 +52,16 @@ export default function SignIn() {
         <Txt v="hero" style={{ textAlign: 'center', marginTop: space(6) }} accessibilityRole="header">
           {d.signIn.title}
         </Txt>
+        {pending ? (
+          <View accessible accessibilityLiveRegion="polite" style={{ marginTop: space(2) }}>
+            <Txt tone="primary" style={{ textAlign: 'center', fontWeight: '700' }}>
+              {d.entry.signInToSave}
+            </Txt>
+            <Txt v="small" tone="text2" style={{ textAlign: 'center', marginTop: space(1) }}>
+              {d.entry.signInToSaveBody}
+            </Txt>
+          </View>
+        ) : null}
         <Txt tone="text2" style={{ textAlign: 'center', marginTop: space(2) }}>
           {d.signIn.subtitle}
         </Txt>

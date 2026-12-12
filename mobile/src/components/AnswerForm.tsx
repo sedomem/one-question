@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
@@ -15,20 +15,31 @@ export function AnswerForm({
   submitting,
   error,
   onSubmit,
+  initialOptionId,
 }: {
   question: Question;
   submitting: boolean;
   error?: string | null;
   onSubmit: (v: { optionId?: OptionId; comment?: string }) => void;
+  /** Option remembered from guest mode: pre-selected, never auto-submitted. */
+  initialOptionId?: OptionId;
 }) {
   const { d, lang } = useI18n();
   const { colors } = useTheme();
   const [optionId, setOptionId] = useState<OptionId>();
   const [comment, setComment] = useState('');
+  const [restored, setRestored] = useState(false);
   const isChoice = question.type === 'choice' && !!question.options?.length;
   const showComment = !isChoice || question.allowComment;
   const trimmed = comment.trim();
   const valid = isChoice ? !!optionId : trimmed.length > 0;
+
+  useEffect(() => {
+    if (initialOptionId && question.type === 'choice' && question.options?.some((o) => o.id === initialOptionId)) {
+      setOptionId((cur) => cur ?? initialOptionId);
+      setRestored(true);
+    }
+  }, [initialOptionId, question]);
 
   return (
     <View style={{ gap: space(3) }}>
@@ -43,10 +54,18 @@ export function AnswerForm({
                 letter={o.id.toUpperCase()}
                 color={optionColors[o.id]}
                 selected={o.id === optionId}
-                onPress={() => setOptionId(o.id)}
+                onPress={() => {
+                  setOptionId(o.id);
+                  setRestored(false);
+                }}
               />
             );
           })}
+          {restored && optionId === initialOptionId ? (
+            <Txt v="small" tone="primary" accessibilityLiveRegion="polite">
+              {d.entry.restored}
+            </Txt>
+          ) : null}
         </View>
       ) : null}
 

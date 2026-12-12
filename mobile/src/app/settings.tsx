@@ -15,6 +15,7 @@ import { APP_VERSION, LEGAL } from '@/lib/config';
 import { LANGUAGES, type Lang } from '@/lib/types';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/services/ads';
 import { clearLocationCache } from '@/services/location';
+import { canOpenReviewPage, openReviewPage, requestNativeReview } from '@/services/storeReview';
 import { loadNotifPrefs, type NotifPrefs, registerPush, saveNotifPrefs } from '@/services/push';
 import { space, useTheme } from '@/theme';
 
@@ -164,6 +165,25 @@ export default function Settings() {
               await showPrivacyOptions().catch(() => {});
             }}
           />
+        </Card>
+
+        <Card>
+          <Row
+            icon="star-outline"
+            label={d.report.rateApp}
+            onPress={async () => {
+              if (!(await requestNativeReview())) toast(d.report.rateUnavailable);
+            }}
+          />
+          {canOpenReviewPage() ? (
+            <Row
+              icon="create-outline"
+              label={d.report.writeReview}
+              onPress={async () => {
+                if (!(await openReviewPage())) toast(d.report.reviewFailed);
+              }}
+            />
+          ) : null}
         </Card>
 
         <Card>

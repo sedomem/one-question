@@ -8,10 +8,12 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { BannerAdView } from '@/components/BannerAdView';
+import { ReportCards } from '@/components/report/ReportCards';
 import { SignInGate } from '@/components/SignInGate';
 import { useToast } from '@/components/Toast';
 import { Button, Card, SectionTitle, SkeletonCard, Txt } from '@/components/ui';
 import { useAppConfig } from '@/hooks/AppConfig';
+import { useReport } from '@/hooks/report';
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
 import { earnReward } from '@/services/rewards';
@@ -34,6 +36,7 @@ function Profile() {
   const [busy, setBusy] = useState<'suggest' | 'freeze' | null>(null);
   const config = useAppConfig();
   const adsOn = config.data?.adsEnabled !== false;
+  const report = useReport(me?.uid, `${me?.totalAnswers ?? 0}|${me?.lastAnswerDate ?? ''}`);
 
   if (!me) return <SkeletonCard lines={4} />;
 
@@ -81,7 +84,7 @@ function Profile() {
             tintColor={colors.primary}
             onRefresh={async () => {
               setRefreshing(true);
-              await refreshMe();
+              await Promise.all([refreshMe(), report.reload()]);
               setRefreshing(false);
             }}
           />
@@ -144,6 +147,14 @@ function Profile() {
           <Stat label={d.profile.likes} value={me.totalLikesReceived ?? 0} icon="heart" />
           <Stat label={d.profile.freezes} value={freezes} icon="snow" />
         </View>
+
+        <ReportCards
+          report={report.data}
+          loading={report.loading}
+          failed={!!report.error}
+          streak={me.streak ?? 0}
+          bestStreak={me.bestStreak ?? 0}
+        />
 
         <Card>
           <SectionTitle>{d.profile.badges}</SectionTitle>

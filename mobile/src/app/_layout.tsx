@@ -66,6 +66,7 @@ function RootNavigator() {
         <Stack.Protected guard={hasProfile}>
           <Stack.Screen name="question/[id]" options={headerOpts(colors)} />
           <Stack.Screen name="settings" options={headerOpts(colors)} />
+          <Stack.Screen name="discover" options={headerOpts(colors)} />
           <Stack.Screen name="edit-profile" options={headerOpts(colors)} />
           <Stack.Screen name="suggest" options={{ ...headerOpts(colors), presentation: 'modal' }} />
         </Stack.Protected>

@@ -13,14 +13,14 @@ import { LocationGate } from '@/components/LocationGate';
 import { Logo } from '@/components/Logo';
 import { Countdown, QuestionCard } from '@/components/QuestionCard';
 import { Results } from '@/components/Results';
-import { ShareCard, type ShareCardHandle } from '@/components/ShareCard';
 import { Button, Card, SkeletonCard, StateView, Txt } from '@/components/ui';
 import { fetchStats, fetchToday } from '@/hooks/data';
 import { useAsync } from '@/hooks/useAsync';
 import { useI18n } from '@/i18n';
 import { api, isApiError } from '@/lib/api';
 import { utcDate } from '@/lib/date';
-import type { Answer, MeResponse, Stats } from '@/lib/types';
+import type { Answer, MeResponse, OptionId, Stats } from '@/lib/types';
+import { clearPendingAnswer, getPendingAnswer } from '@/services/pendingAnswer';
 import { space, useTheme } from '@/theme';
 
 interface AnswerResponse {
@@ -42,11 +42,21 @@ export default function TodayScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [sharing, setSharing] = useState(false);
-  const shareRef = useRef<ShareCardHandle>(null);
   const day = useRef(utcDate());
   const [awaitingNew, setAwaitingNew] = useState(false);
   const focused = useIsFocused();
+  const [pendingOption, setPendingOption] = useState<OptionId>();
+
+  // Option tapped while browsing as a guest → pre-select it for the signed-in user (they still confirm).
+  useEffect(() => {
+    if (!user || !question?.id) return;
+    if (answered) {
+      setPendingOption(undefined);
+      clearPendingAnswer();
+      return;
+    }
+    getPendingAnswer(question.id).then(setPendingOption);
+  }, [user, question?.id, answered]);
 
   const loadStats = useCallback(async () => {
     if (question?.id && answered) setStats(await fetchStats(question.id).catch(() => null));
@@ -103,6 +113,7 @@ export default function TodayScreen() {
       const r = await api<AnswerResponse>('/v1/answers', { method: 'POST', body: { questionId: question.id, ...v } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       if (r.stats) setStats({ ...(r.stats as Stats) });
+      clearPendingAnswer();
       setMe((m) => (m ? { ...m, ...(r.user ?? {}), answeredToday: true, todayAnswer: r.answer } : m));
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
@@ -110,17 +121,6 @@ export default function TodayScreen() {
       setSubmitError(errorText(e));
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const share = async () => {
-    setSharing(true);
-    try {
-      await shareRef.current?.share();
-    } catch {
-      /* user dismissed */
-    } finally {
-      setSharing(false);
     }
   };
 
@@ -173,7 +173,7 @@ export default function TodayScreen() {
         ) : null}
 
         {!user ? (
-          <GuestTeaser teaser={today.data?.teaser ?? []} />
+          <GuestTeaser teaser={today.data?.teaser ?? []} question={question} />
         ) : answered ? (
           <>
             {myAnswer?.status === 'pending' ? (
@@ -195,25 +195,11 @@ export default function TodayScreen() {
             ) : (
               <SkeletonCard lines={3} />
             )}
-            <Button
-              kind="secondary"
-              title={d.reveal.share}
-              loading={sharing}
-              icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
-              onPress={share}
-            />
             <AnswersSection questionId={question.id} options={question.options} reloadKey={reloadKey} />
-            <ShareCard
-              ref={shareRef}
-              question={question}
-              bucket={me?.country && stats?.byCountry?.[me.country]?.total ? stats.byCountry[me.country] : stats ? { total: stats.total, ...stats.byOption } : undefined}
-              country={me?.country && stats?.byCountry?.[me.country]?.total ? me.country : undefined}
-              myOption={myAnswer?.optionId}
-            />
           </>
         ) : (
           <LocationGate>
-            <AnswerForm question={question} submitting={submitting} error={submitError} onSubmit={submit} />
+            <AnswerForm question={question} submitting={submitting} error={submitError} onSubmit={submit} initialOptionId={pendingOption} />
           </LocationGate>
         )}
       </>

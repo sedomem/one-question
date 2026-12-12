@@ -26,6 +26,9 @@ export const AD_UNITS = {
   banner: pick(extra.admob?.banner),
 };
 
+/** App Store numeric id (env IOS_APP_STORE_ID at build time). Empty until the iOS app is live: the iOS review row stays hidden. */
+export const APP_STORE_ID = extra.iosAppStoreId ?? '';
+
 export const STORE_URL =
   Platform.OS === 'ios'
     ? extra.iosAppStoreId

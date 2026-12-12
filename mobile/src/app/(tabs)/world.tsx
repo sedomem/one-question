@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Breakdown } from '@/components/Breakdown';
+import { DiscoverButton } from '@/components/DiscoverButton';
 import { ResultBars } from '@/components/ResultBars';
 import { Sheet } from '@/components/Sheet';
 import { SignInGate } from '@/components/SignInGate';
@@ -92,6 +93,7 @@ function World() {
             <Txt tone="text2" numberOfLines={3}>
               {loc(q.text)}
             </Txt>
+            <DiscoverButton questionId={q.id} />
             {options.length ? (
               <Segmented
                 value={mode}
