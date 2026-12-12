@@ -74,7 +74,7 @@ export const tr: Dict = {
   today: {
     label: 'Günün sorusu',
     nextIn: 'Yeni soruya',
-    sponsoredBy: 'Sunan',
+    sponsoredBy: 'Soru Sponsoru',
     chooseOption: 'Cevabını seç',
     commentPlaceholder: 'Cevabını yaz…',
     commentOptional: 'Yorum ekle (isteğe bağlı)…',

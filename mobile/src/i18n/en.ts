@@ -72,7 +72,7 @@ export const en = {
   today: {
     label: "Today's question",
     nextIn: 'Next question in',
-    sponsoredBy: 'Presented by',
+    sponsoredBy: 'Question sponsor',
     chooseOption: 'Choose your answer',
     commentPlaceholder: 'Write your answer…',
     commentOptional: 'Add a comment (optional)…',

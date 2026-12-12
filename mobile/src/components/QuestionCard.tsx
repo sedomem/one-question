@@ -66,7 +66,7 @@ export function QuestionCard({ question, label, showCountdown = true }: { questi
             borderRadius: radius.pill,
             backgroundColor: colors.surface2,
           }}>
-          {sp.logoUrl ? <Image source={{ uri: sp.logoUrl }} style={{ width: 18, height: 18, borderRadius: 4 }} contentFit="contain" /> : null}
+          {sp.logoUrl ? <Image source={{ uri: sp.logoUrl }} style={{ width: 20, height: 20, borderRadius: 5 }} contentFit="contain" /> : null}
           <Txt v="small" tone="text2">
             {d.today.sponsoredBy} <Txt v="small">{sp.name}</Txt>
           </Txt>
