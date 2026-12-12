@@ -9,6 +9,7 @@ import { Podium } from '@/components/Podium';
 import { SignInGate } from '@/components/SignInGate';
 import { Chip, Segmented, SkeletonCard, StateView, Txt } from '@/components/ui';
 import { fetchLeaderboard } from '@/hooks/data';
+import { fetchMonthly, type MonthlyBoard } from '@/hooks/report';
 import { useAsync } from '@/hooks/useAsync';
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
@@ -40,6 +41,7 @@ function Board() {
   const [kind, setKind] = useState<Kind>('streak');
   const [period, setPeriod] = useState<'today' | 'current'>('current');
   const lb = useAsync(() => fetchLeaderboard(period), [period]);
+  const monthly = useAsync(() => fetchMonthly().catch(() => null), []);
 
   const all = toRows(lb.data ?? null, kind, user?.uid, lang, d, f, me?.answeredToday ? null : utcDate());
   const usePodium = kind !== 'liked';
@@ -48,7 +50,7 @@ function Board() {
   const offset = usePodium ? 3 : 0;
   const kinds: { value: Kind; label: string }[] = [
     { value: 'streak', label: d.leaderboard.streak },
-    { value: 'answers', label: d.leaderboard.answers },
+    { value: 'answers', label: period === 'today' ? d.report.lbEarliest : d.report.lbMostAnswers },
     { value: 'liked', label: d.leaderboard.liked },
     { value: 'countries', label: d.leaderboard.countries },
     { value: 'cities', label: d.leaderboard.cities },
@@ -64,8 +66,8 @@ function Board() {
           value={period}
           onChange={setPeriod}
           options={[
-            { value: 'current', label: d.leaderboard.allTime },
-            { value: 'today', label: d.leaderboard.today },
+            { value: 'current', label: d.report.lbAll },
+            { value: 'today', label: d.report.lbDaily },
           ]}
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
@@ -86,7 +88,15 @@ function Board() {
           keyExtractor={(r) => r.key}
           contentContainerStyle={{ paddingHorizontal: space(4), paddingBottom: space(6), gap: space(2) }}
           refreshControl={<RefreshControl refreshing={lb.refreshing} onRefresh={lb.refresh} tintColor={colors.primary} />}
-          ListHeaderComponent={podium.length ? <Podium items={podium} /> : undefined}
+          ListHeaderComponent={
+            <View style={{ gap: space(3) }}>
+              <Txt v="small" tone="text2">
+                {period === 'today' ? d.report.lbDailyHint : d.report.lbAllHint}
+              </Txt>
+              {podium.length ? <Podium items={podium} /> : null}
+            </View>
+          }
+          ListFooterComponent={period === 'current' && monthly.data ? <MonthlySection board={monthly.data} uid={user?.uid} /> : undefined}
           ListEmptyComponent={podium.length ? undefined : <StateView title={d.leaderboard.empty} />}
           renderItem={({ item, index: i }) => {
             const index = i + offset;
@@ -138,6 +148,56 @@ function Board() {
       )}
       <BannerAdView />
     </SafeAreaView>
+  );
+}
+
+function MonthlySection({ board, uid }: { board: MonthlyBoard; uid?: string }) {
+  const { d, f, lang } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <View style={{ marginTop: space(4), gap: space(2) }}>
+      <Txt v="h3" accessibilityRole="header">
+        {d.report.lbMonthly}
+        {board.month ? ` · ${board.month}` : ''}
+      </Txt>
+      {board.top.slice(0, 10).map((r, i) => {
+        const value = f(d.report.lbMonthlyDays, { n: r.days });
+        const mine = r.uid === uid;
+        return (
+          <View
+            key={r.uid}
+            accessible
+            accessibilityLabel={`${i + 1}. ${r.nickname}, ${value}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space(3),
+              padding: space(3),
+              borderRadius: radius.card,
+              backgroundColor: mine ? colors.primary + '1F' : colors.surface,
+              borderWidth: 1,
+              borderColor: mine ? colors.primary + '66' : colors.border,
+            }}>
+            <Txt v="h3" tone="text3" style={{ width: 28, textAlign: 'center' }}>
+              {i + 1}
+            </Txt>
+            <View style={{ flex: 1 }}>
+              <Txt v="h3" numberOfLines={1}>
+                {r.nickname}
+              </Txt>
+              {r.country ? (
+                <Txt v="small" tone="text3" numberOfLines={1}>
+                  {flag(r.country)} {countryName(r.country, lang)}
+                </Txt>
+              ) : null}
+            </View>
+            <Txt v="h3" tone="primary">
+              {value}
+            </Txt>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

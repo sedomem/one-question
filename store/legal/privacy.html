@@ -29,17 +29,17 @@ html[lang=tr] span[data-l=tr],html[lang=en] span[data-l=en]{display:inline}
 <tr><td>Hesap bilgisi</td><td>Google veya Apple ile girişte sağlayıcıdan gelen e-posta, ad ve benzersiz hesap kimliği (Firebase Authentication). Apple "e-postamı gizle" seçeneğini kullanabilirsin.</td><td>Evet (cevaplamak ve profil için)</td></tr>
 <tr><td>Takma ad</td><td>3-20 karakter; cevabınla birlikte herkese açık gösterilir.</td><td>Evet</td></tr>
 <tr><td>Cinsiyet, doğum yılı</td><td>İsteğe bağlı; yaş grubu hesaplanır. Doğum yılı verirsen 13 yaşından küçük olamazsın.</td><td>Hayır</td></tr>
-<tr><td>Yaklaşık konum</td><td>Cevap vermek için cihazın yaklaşık konumu (2 ondalığa yuvarlanmış koordinat) günde bir kez gönderilir; sunucu bunu <b>ülke ve şehre</b> çevirir. <b>Koordinatlar saklanmaz.</b> Ülke ve şehir saklanır ve cevabınla birlikte herkese açık gösterilir.</td><td>Cevaplamak için evet</td></tr>
+<tr><td>Yaklaşık konum</td><td>Konum izni verirsen cihazın yaklaşık konumu (2 ondalığa yuvarlanmış koordinat) günde bir kez gönderilir; sunucu bunu <b>ülke ve şehre</b> çevirir. <b>Koordinatlar saklanmaz.</b> Konum izni vermek zorunda değilsin: bunun yerine listeden ülkeni kendin seçebilirsin. Kendi seçtiğin ülke saklanır, şehir saklanmaz; ülke grafiklerine dahil edilmez, dünya, cinsiyet ve yaş sonuçlarında sayılır. Ülke (ve konumdan geliyorsa şehir) cevabınla birlikte herkese açık gösterilir.</td><td>Hayır (konum veya elle ülke seçimi, ikisinden biri gerekir)</td></tr>
 <tr><td>İçerik ve etkileşimler</td><td>Cevapların, yorumların, beğenilerin, soru önerilerin, raporların, engellemelerin; seri, toplam cevap ve beğeni sayıları.</td><td>Özelliğe göre</td></tr>
-<tr><td>Bildirim verisi</td><td>Expo push belirteci, platform, dil, saat dilimi ve bildirim saati.</td><td>Hayır (bildirim izni verirsen)</td></tr>
+<tr><td>Bildirim verisi</td><td>Expo push belirteci, platform, dil, saat dilimi, bildirim saati ve uygulamayı son açma zamanı. Bildirimler: günün sorusu hatırlatması (en çok günde iki kez). Ayarlar'dan veya cihaz ayarlarından kapatılabilir.</td><td>Hayır (bildirim izni verirsen)</td></tr>
 <tr><td>Reklam verisi</td><td>Cihaz reklam kimliği (Android AAID / iOS IDFA, izin verirsen), IP adresi, cihaz ve uygulama bilgisi ve reklam etkileşimleri; Google AdMob tarafından işlenir.</td><td>Hayır (izin tercihine bağlı)</td></tr>
 <tr><td>Teknik kayıtlar</td><td>IP adresi, istek zamanı ve hata kayıtları (güvenlik ve kötüye kullanım önleme için, Cloudflare ve Firebase altyapısında kısa süreli).</td><td>Evet</td></tr></table></div>
 <p>Hassas nitelikte veri (sağlık, din vb.) istemiyoruz. Cinsiyet isteğe bağlıdır ve "belirtmek istemiyorum" seçilebilir. Serbest metin yorumlarına özel nitelikli veri yazmamanı rica ederiz.</p>
 <h2>3. Amaçlar ve hukuki sebepler</h2>
 <ul><li><b>Hizmetin sunulması</b> (hesap, cevap, istatistik, seri, liderlik tabloları): sözleşmenin ifası (KVKK m.5/2-c; GDPR m.6/1-b).</li>
-<li><b>Konum ile ülke/şehir istatistikleri</b>: açık rıza (cihaz konum izni; KVKK m.5/1; GDPR m.6/1-a). İzni istediğin zaman cihaz ayarlarından geri alabilirsin; bu durumda cevap veremezsin.</li>
+<li><b>Konum ile ülke/şehir istatistikleri</b>: açık rıza (cihaz konum izni; KVKK m.5/1; GDPR m.6/1-a). İzni istediğin zaman cihaz ayarlarından geri alabilirsin; bu durumda ülkeni elle seçerek cevaplamaya devam edebilirsin (hizmetin ifası; KVKK m.5/2-c; GDPR m.6/1-b).</li>
 <li><b>Güvenlik, moderasyon, kötüye kullanımın önlenmesi, hukuki yükümlülükler</b>: meşru menfaat ve hukuki yükümlülük (KVKK m.5/2-ç, f; GDPR m.6/1-c, f).</li>
-<li><b>Bildirimler</b>: açık rıza (bildirim izni).</li>
+<li><b>Bildirimler</b> (günlük hatırlatma): açık rıza (bildirim izni).</li>
 <li><b>Reklamlar</b>: kişiselleştirilmiş reklam için açık rıza (Google UMP / iOS ATT); kişiselleştirilmemiş reklam için meşru menfaat. Rıza vermezsen yalnızca kişiselleştirilmemiş reklam gösterilir.</li>
 <li><b>Yaş sınırı</b>: 13 yaş altı çocuklardan bilerek veri toplamıyoruz.</li></ul>
 <h2>4. Herkese açık bilgiler</h2><p>Cevabını ve yorumunu cevapladıktan sonra, diğer kullanıcılar <b>takma adın, ülken ve şehrinle</b> birlikte görebilir. Gerçek adın ve e-postan diğer kullanıcılara gösterilmez. Şehir ve cinsiyet/yaş istatistikleri yalnızca ilgili grupta en az 5 kişi varsa gösterilir.</p>
@@ -48,7 +48,7 @@ html[lang=tr] span[data-l=tr],html[lang=en] span[data-l=en]{display:inline}
 <tr><td>Google Firebase (Authentication, Firestore; bölge europe-west3, Frankfurt)</td><td>Kimlik doğrulama ve veritabanı; tüm hesap ve içerik verileri</td></tr>
 <tr><td>Cloudflare (Workers, KV)</td><td>API sunucusu; istekler, IP adresi, kimlik doğrulama belirteci, önbellek</td></tr>
 <tr><td>Anthropic</td><td>Yorum ve takma ad metninin moderasyonu ve çevirisi (yalnızca metin gönderilir; hesap kimliği gönderilmez)</td></tr>
-<tr><td>Expo (push servisi)</td><td>Bildirim gönderimi; push belirteci ve bildirim metni</td></tr>
+<tr><td>Expo (push servisi)</td><td>Günlük hatırlatma gönderimi; push belirteci ve bildirim metni</td></tr>
 <tr><td>BigDataCloud</td><td>Yuvarlanmış koordinatların ülke/şehre çevrilmesi (ters coğrafi kodlama); yalnızca yuvarlanmış koordinat</td></tr>
 <tr><td>Google AdMob / Google UMP; Apple (ATT, Sign in with Apple)</td><td>Reklam gösterimi ve ölçümü, izin yönetimi, kimlik doğrulama</td></tr></table></div>
 <p>Bu sağlayıcıların bir kısmı Türkiye ve Avrupa Ekonomik Alanı dışında (özellikle ABD'de) veri işleyebilir. Yurt dışına aktarımlar KVKK m.9 ve GDPR Bölüm V kapsamında açık rızana, standart sözleşme maddelerine veya yeterlilik kararlarına dayanır. Verilerini satmayız.</p>
@@ -67,17 +67,17 @@ html[lang=tr] span[data-l=tr],html[lang=en] span[data-l=en]{display:inline}
 <tr><td>Account info</td><td>When you sign in with Google or Apple: email, name and a unique account ID from the provider (Firebase Authentication). With Apple you may use "Hide My Email".</td><td>Yes (to answer and have a profile)</td></tr>
 <tr><td>Nickname</td><td>3-20 characters; shown publicly next to your answer.</td><td>Yes</td></tr>
 <tr><td>Gender, birth year</td><td>Optional; an age group is derived. If you give a birth year you must be at least 13.</td><td>No</td></tr>
-<tr><td>Approximate location</td><td>To answer, your device sends approximate coordinates (rounded to 2 decimals) once a day; our server converts them to <b>country and city</b>. <b>Coordinates are not stored.</b> Country and city are stored and shown publicly with your answer.</td><td>Yes, to answer</td></tr>
+<tr><td>Approximate location</td><td>If you allow location, your device sends approximate coordinates (rounded to 2 decimals) once a day; our server converts them to <b>country and city</b>. <b>Coordinates are not stored.</b> Location permission is optional: you can instead pick your country from a list. A country you choose yourself is stored (no city); it is excluded from country charts but still counts in world, gender and age results. Country (and city, if derived from location) is shown publicly with your answer.</td><td>No (location or a manually chosen country, one of the two, is needed to answer)</td></tr>
 <tr><td>Content and activity</td><td>Your answers, comments, likes, question suggestions, reports and blocks; streak, answer and like counts.</td><td>Depends on feature</td></tr>
-<tr><td>Notification data</td><td>Expo push token, platform, language, time zone and notification hour.</td><td>No (if you allow notifications)</td></tr>
+<tr><td>Notification data</td><td>Expo push token, platform, language, time zone, notification hour and last app-open time. Notifications: daily question reminder (at most twice a day). Can be turned off in Settings or device settings.</td><td>No (if you allow notifications)</td></tr>
 <tr><td>Advertising data</td><td>Device advertising ID (Android AAID / iOS IDFA if you allow), IP address, device and app info and ad interactions, processed by Google AdMob.</td><td>No (depends on your consent choice)</td></tr>
 <tr><td>Technical logs</td><td>IP address, request time and error logs (short-term, for security and abuse prevention, in Cloudflare and Firebase infrastructure).</td><td>Yes</td></tr></table></div>
 <p>We do not ask for sensitive data (health, religion, etc.). Gender is optional and you can choose "prefer not to say". Please do not write special-category data in free-text comments.</p>
 <h2>3. Purposes and legal bases</h2>
 <ul><li><b>Providing the service</b> (account, answers, statistics, streaks, leaderboards): performance of a contract (GDPR Art. 6(1)(b); KVKK Art. 5/2-c).</li>
-<li><b>Location for country/city statistics</b>: consent (device location permission; GDPR Art. 6(1)(a); KVKK Art. 5/1). You can withdraw it in device settings; you then cannot answer.</li>
+<li><b>Location for country/city statistics</b>: consent (device location permission; GDPR Art. 6(1)(a); KVKK Art. 5/1). You can withdraw it in device settings; you can then keep answering by choosing your country manually (performance of a contract; GDPR Art. 6(1)(b); KVKK Art. 5/2-c).</li>
 <li><b>Security, moderation, abuse prevention, legal obligations</b>: legitimate interests and legal obligation (GDPR Art. 6(1)(c),(f); KVKK Art. 5/2-ç, f).</li>
-<li><b>Notifications</b>: consent (notification permission).</li>
+<li><b>Notifications</b> (daily reminder): consent (notification permission).</li>
 <li><b>Ads</b>: consent for personalized ads (Google UMP / iOS ATT); legitimate interests for non-personalized ads. Without consent you only see non-personalized ads.</li>
 <li><b>Age limit</b>: we do not knowingly collect data from children under 13.</li></ul>
 <h2>4. What is public</h2><p>After you answer, other users can see your answer and comment together with your <b>nickname, country and city</b>. Your real name and email are never shown to other users. City and gender/age statistics are shown only when the group has at least 5 people.</p>
@@ -86,7 +86,7 @@ html[lang=tr] span[data-l=tr],html[lang=en] span[data-l=en]{display:inline}
 <tr><td>Google Firebase (Authentication, Firestore; region europe-west3, Frankfurt)</td><td>Authentication and database; all account and content data</td></tr>
 <tr><td>Cloudflare (Workers, KV)</td><td>API server; requests, IP address, auth token, cache</td></tr>
 <tr><td>Anthropic</td><td>Moderation and translation of comment and nickname text (text only; no account ID is sent)</td></tr>
-<tr><td>Expo (push service)</td><td>Delivering notifications; push token and notification text</td></tr>
+<tr><td>Expo (push service)</td><td>Delivering daily reminders; push token and notification text</td></tr>
 <tr><td>BigDataCloud</td><td>Reverse geocoding of rounded coordinates to country/city; only rounded coordinates</td></tr>
 <tr><td>Google AdMob / Google UMP; Apple (ATT, Sign in with Apple)</td><td>Ad serving and measurement, consent management, sign-in</td></tr></table></div>
 <p>Some of these providers may process data outside Turkey and the EEA (notably in the USA). International transfers rely on your explicit consent, standard contractual clauses or adequacy decisions (KVKK Art. 9; GDPR Chapter V). We do not sell your data.</p>

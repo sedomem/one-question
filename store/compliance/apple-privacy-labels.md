@@ -27,3 +27,6 @@ Notes:
 - Location purpose string — EN: "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." / TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz."
 - PrivacyInfo.xcprivacy (`ios.privacyManifests` in app.config.ts) declares the same data types, linked/tracking flags and purposes as the table above.
 - Sign in with Apple is offered alongside Google (guideline 4.8). Account deletion in-app (5.1.1(v)).
+
+## v2.1 form changes
+App Store Connect → App Privacy: **no change required.** Coarse Location (linked, App Functionality, Analytics) already covers both GPS-derived and user-selected country. The guest's pending answer choice stays on the device only (not collected). Location permission remains While Using; the purpose string is unchanged. Update the privacy policy text so location is described as optional (manual country alternative).

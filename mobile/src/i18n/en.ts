@@ -1,4 +1,12 @@
+import { discoverEn } from './ns-discover';
+import { sharingEn } from './ns-sharing';
+import { entryEn } from './ns-entry';
+import { reportEn } from './ns-report';
 export const en = {
+  discover: discoverEn,
+  sharing: sharingEn,
+  entry: entryEn,
+  report: reportEn,
   common: {
     ok: 'OK',
     cancel: 'Cancel',
@@ -64,7 +72,7 @@ export const en = {
   today: {
     label: "Today's question",
     nextIn: 'Next question in',
-    sponsoredBy: 'Presented by',
+    sponsoredBy: 'Question sponsor',
     chooseOption: 'Choose your answer',
     commentPlaceholder: 'Write your answer…',
     commentOptional: 'Add a comment (optional)…',
@@ -179,7 +187,7 @@ export const en = {
   settings: {
     title: 'Settings',
     language: 'Language',
-    notifications: 'Daily reminder',
+    notifications: 'Daily question reminder',
     notifHour: 'Reminder time',
     notifDenied: 'Notifications are disabled in system settings.',
     notifChannel: 'Daily question',

@@ -19,7 +19,7 @@
 | Personal info – User IDs (nickname, account ID) | Yes | No | Required | App functionality, Account management | No |
 | Personal info – Gender (under "Other info"/"Personal info – Gender identity" if offered) | Yes | No | Optional | Analytics (aggregate statistics), App functionality | No |
 | Personal info – Birth year (under "Other info"; derived age group) | Yes | No | Optional | App functionality (aggregate stats) | No |
-| Location – Approximate location (country/city; coords processed transiently, not stored) | Yes | **Yes** (rounded coordinates sent to BigDataCloud for reverse geocoding) | Required to answer | App functionality, Analytics | No |
+| Location – Approximate location (country/city; coords processed transiently, not stored; or country chosen by the user) | Yes | **Yes** (rounded coordinates sent to BigDataCloud for reverse geocoding; not sent when the user picks a country manually) | Optional (GPS or manual country; one is needed to answer) | App functionality, Analytics | No |
 | Location – Precise location | **No** | No | – | – | – |
 | Messages / App activity – Other user-generated content (answers, comments, suggestions) | Yes | **Yes** (comment text to Anthropic for moderation/translation; shown to other users) | Optional (comment), Required (answer) | App functionality, Fraud prevention/security | No |
 | App activity – App interactions (likes, reports, blocks, streaks; ad interactions via AdMob SDK) | Yes | **Yes** (Google AdMob) | Optional | App functionality, Fraud prevention/security, Advertising or marketing, Analytics | No |
@@ -35,3 +35,9 @@ Notes for the form:
 - Mark "Data is processed ephemerally" only for coordinates (not a separate type; mention in policy).
 - Data collected by the AdMob SDK follows Google's disclosures: Advertising ID, App interactions, Crash logs and Diagnostics are declared above as collected + shared for Advertising/Analytics (matches Apple labels: Product Interaction, Crash Data, Performance Data).
 - Families policy: **not** a Families app; target audience 13+ (declare 13-15, 16-17, 18+; not under 13).
+
+## v2.1 form changes
+Play Console → App content → Data safety:
+1. **Location → Approximate location:** change "Required or optional" from *Required* to **Optional** (users can choose a country manually instead of granting location). Collected: Yes; Shared: unchanged. Purposes unchanged (App functionality, Analytics).
+2. No new data types: the user-selected country is stored as the same country field; the guest's pending answer choice is kept only in on-device storage and is not transmitted until the signed-in user submits (not "collected").
+3. Re-check the privacy policy wording: location is optional; a manually chosen country is excluded from country charts only.

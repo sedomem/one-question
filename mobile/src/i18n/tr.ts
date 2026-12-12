@@ -1,6 +1,14 @@
+import { discoverTr } from './ns-discover';
+import { sharingTr } from './ns-sharing';
+import { entryTr } from './ns-entry';
+import { reportTr } from './ns-report';
 import type { Dict } from './en';
 
 export const tr: Dict = {
+  discover: discoverTr,
+  sharing: sharingTr,
+  entry: entryTr,
+  report: reportTr,
   common: {
     ok: 'Tamam',
     cancel: 'Vazgeç',
@@ -66,7 +74,7 @@ export const tr: Dict = {
   today: {
     label: 'Günün sorusu',
     nextIn: 'Yeni soruya',
-    sponsoredBy: 'Sunan',
+    sponsoredBy: 'Soru Sponsoru',
     chooseOption: 'Cevabını seç',
     commentPlaceholder: 'Cevabını yaz…',
     commentOptional: 'Yorum ekle (isteğe bağlı)…',
@@ -181,7 +189,7 @@ export const tr: Dict = {
   settings: {
     title: 'Ayarlar',
     language: 'Dil',
-    notifications: 'Günlük hatırlatma',
+    notifications: 'Günün sorusu hatırlatması',
     notifHour: 'Hatırlatma saati',
     notifDenied: 'Bildirimler sistem ayarlarında kapalı.',
     notifChannel: 'Günün sorusu',

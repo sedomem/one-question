@@ -10,15 +10,32 @@ import { Txt } from './ui';
 const APressable = Animated.createAnimatedComponent(Pressable);
 
 /** Large tappable answer card with color accent and spring press feedback. */
-function OptionCardBase({ label, color, selected, letter, onPress }: { label: string; color: string; selected: boolean; letter: string; onPress: () => void }) {
+function OptionCardBase({
+  label,
+  color,
+  selected,
+  letter,
+  onPress,
+  role = 'radio',
+  hint,
+}: {
+  label: string;
+  color: string;
+  selected: boolean;
+  letter: string;
+  onPress: () => void;
+  role?: 'radio' | 'button';
+  hint?: string;
+}) {
   const { colors } = useTheme();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <APressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
       accessibilityLabel={label}
+      accessibilityHint={hint}
       onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
       onPressOut={() => (scale.value = withSpring(1, { damping: 14, stiffness: 300 }))}
       onPress={() => {

@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
@@ -6,8 +8,11 @@ import { countryName, flag } from '@/lib/countries';
 import type { OptionId, Question, Stats } from '@/lib/types';
 import { space, useTheme } from '@/theme';
 
+import { DiscoverButton } from '@/components/DiscoverButton';
+
 import { ResultBars } from './ResultBars';
-import { Card, Txt } from './ui';
+import { ShareSheet } from './ShareSheet';
+import { Button, Card, Txt } from './ui';
 
 /** Mirrors worker util.sanitizeKey/cityKey: stats.byCity keys are `${CC}|${city}` with . / ` \ and control chars stripped. */
 const sanitizeKey = (raw: string) => {
@@ -69,6 +74,8 @@ export function Results({
   myOption?: OptionId;
 }) {
   const { d, f, lang, loc } = useI18n();
+  const { colors } = useTheme();
+  const [shareOpen, setShareOpen] = useState(false);
   const opts = question.options ?? [];
   const votes = (n: number) => f(d.reveal.votes, { n: n.toLocaleString() });
   const cBucket = country ? stats.byCountry?.[country] : undefined;
@@ -104,6 +111,21 @@ export function Results({
           )}
         </Block>
       ) : null}
+      <Button
+        kind="secondary"
+        title={d.reveal.share}
+        icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
+        onPress={() => setShareOpen(true)}
+      />
+      <DiscoverButton questionId={question.id} />
+      <ShareSheet
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        question={question}
+        stats={stats}
+        country={country}
+        myOption={myOption}
+      />
     </View>
   );
 }

@@ -37,7 +37,7 @@ On One Question, everyone on the planet answers the same question each day. You 
 • Suggest tomorrow's question; if it is picked, the whole world answers it.
 
 🔒 PRIVACY FIRST
-• Answering needs location permission, but only your country and city are saved. Your coordinates are never stored.
+• Location is optional: share your approximate location or simply choose your country. Coordinates are never stored.
 • City, gender and age results appear only when at least 5 people are in a group, so nobody can be singled out.
 • Gender and birth year are optional.
 • Only your nickname, country and city appear next to your answer. Your name and email are never shown to other users.
