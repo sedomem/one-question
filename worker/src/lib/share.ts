@@ -1,7 +1,24 @@
 // Pure render helpers for the public share landing page (/s/:day). No I/O, no user data.
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.sedomem.onequestion';
-export const PLAY_REFERRER = 'utm_source%3Dshare';
+
+export interface Utm { source?: string; medium?: string; campaign?: string; content?: string }
+
+/** UTM values come from a public URL: keep only [a-z0-9_-], max 40 chars, so the referrer string cannot be abused. */
+export const cleanUtm = (v: string | undefined | null): string | undefined => {
+  const s = (v ?? '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+  return s || undefined;
+};
+
+/** Play Store URL with an install-referrer payload (read by Google Ads / Play for attribution). Source defaults to "share". */
+export function buildPlayUrl(u: Utm = {}): string {
+  const parts: [string, string | undefined][] = [
+    ['utm_source', cleanUtm(u.source) ?? 'share'], ['utm_medium', cleanUtm(u.medium)],
+    ['utm_campaign', cleanUtm(u.campaign)], ['utm_content', cleanUtm(u.content)],
+  ];
+  const ref = parts.filter(([, v]) => v).map(([k, v]) => `${k}%3D${v}`).join('%26');
+  return `${PLAY_URL}&referrer=${ref}`;
+}
 
 export const escapeHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -41,7 +58,7 @@ const COPY = {
   en: { title: 'One Question – Question of the Day', cta: 'What do you think? Answer today\'s question and see the world\'s answer.', play: 'Get it on Google Play', ios: 'Download on the App Store', label: 'Question of the Day' },
 } as const;
 
-export interface ShareOpts { day: string; question: string; lang: 'tr' | 'en'; origin: string; android: boolean; appStoreUrl?: string }
+export interface ShareOpts { day: string; question: string; lang: 'tr' | 'en'; origin: string; android: boolean; appStoreUrl?: string; utm?: Utm }
 
 const safeHttps = (u: string | undefined): string | null => {
   if (!u) return null;
@@ -53,7 +70,7 @@ export function renderShareHtml(o: ShareOpts): string {
   const q = o.question.length > 300 ? o.question.slice(0, 299) + '…' : o.question;
   const pageUrl = `${o.origin}/s/${o.day}${o.lang === 'en' ? '?lang=en' : ''}`;
   const img = `${o.origin}/s/og.png`;
-  const play = `${PLAY_URL}&referrer=${PLAY_REFERRER}`;
+  const play = buildPlayUrl(o.utm);
   const ios = safeHttps(o.appStoreUrl);
   const e = escapeHtml;
   const playBtn = `<a class="btn ${o.android || !ios ? 'primary' : ''}" href="${e(play)}" rel="noopener">${e(t.play)}</a>`;

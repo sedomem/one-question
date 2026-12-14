@@ -33,6 +33,7 @@ app.get('/s/:day', async (c) => {
   const body = renderShareHtml({
     day: q.day, question: q.text, lang: q.lang, origin: new URL(c.req.url).origin,
     android: isAndroidUA(c.req.header('user-agent')), appStoreUrl: (c.env as { APP_STORE_URL?: string }).APP_STORE_URL,
+    utm: { source: c.req.query('utm_source'), medium: c.req.query('utm_medium'), campaign: c.req.query('utm_campaign'), content: c.req.query('utm_content') },
   });
   return new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': CACHE, vary: 'User-Agent', 'x-content-type-options': 'nosniff' } });
 });

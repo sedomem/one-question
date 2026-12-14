@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, escapeXml, wrapText, isAndroidUA, renderShareHtml, renderShareSvg } from '../src/lib/share';
+import { buildPlayUrl, cleanUtm, escapeHtml, escapeXml, wrapText, isAndroidUA, renderShareHtml, renderShareSvg } from '../src/lib/share';
 
 const base = { day: '2026-12-08', question: 'Hayat <b>"kısa"</b> & tatlı mı?', lang: 'tr' as const, origin: 'https://x.dev', android: false };
 describe('share', () => {
@@ -29,6 +29,15 @@ describe('share', () => {
     expect(h).toContain('/s/og.png');
     expect(h).toContain('referrer=utm_source%3Dshare');
     expect(h).not.toContain('apps.apple.com');
+  });
+  it('play url carries sanitized utm referrer', () => {
+    expect(buildPlayUrl()).toContain('&referrer=utm_source%3Dshare');
+    expect(buildPlayUrl({ source: 'google', medium: 'cpc', campaign: 'launch_tr' })).toContain('referrer=utm_source%3Dgoogle%26utm_medium%3Dcpc%26utm_campaign%3Dlaunch_tr');
+    expect(cleanUtm('A&b=c<x>')).toBe('abcx');
+    expect(cleanUtm('x'.repeat(99))!.length).toBe(40);
+    expect(buildPlayUrl({ source: '&evil=1' })).not.toContain('&evil');
+    const h = renderShareHtml({ ...base, utm: { source: 'ig', medium: 'reels' } });
+    expect(h).toContain('referrer=utm_source%3Dig%26utm_medium%3Dreels');
   });
   it('app store button only with https url; en lang', () => {
     expect(renderShareHtml({ ...base, appStoreUrl: 'https://apps.apple.com/app/id1' })).toContain('apps.apple.com');
