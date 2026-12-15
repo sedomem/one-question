@@ -1,4 +1,4 @@
-# App Review Notes (Apple) – One Question v2.0.0
+# App Review Notes (Apple) – One Question v2.1.0
 
 **Summary:** One Question shows one question per day to users worldwide. Users answer first, then see how other countries, cities, genders and age groups answered.
 
@@ -15,7 +15,11 @@
 
 **Ads (5.1.2):** Google AdMob. Google UMP consent form at first launch, then ATT prompt (iOS 14.5+). ATT purpose string (EN): "Allow One Question to use your data to show you more relevant ads that keep the app free. You can change this in Settings." (TR: "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin.") Banners appear only on Archive (including a past question's results), Leaderboard and Profile; optional rewarded ads give a question-suggestion credit or streak freeze. No ads on Today's question, answer or results screens; no interstitials. Max ad content rating: T (teen). App works if ATT is denied (non-personalized ads).
 
-**Notifications:** Optional daily reminder (permission requested after first answer).
+**Notifications:** Optional daily reminders at 10:00 and, only if the user has not opened the app that day, at 20:00 (local time); both are covered by the single notification switch in Settings. The permission is requested once, right after first sign-in (the sign-in gate appears when a guest first taps an answer). Order of system prompts on first sign-in: notifications, then Google UMP consent, then the iOS ATT prompt.
+
+**Question sponsor label (v2.1):** Some questions show an editorial, clearly labeled "Question sponsor" badge (logo + external link; sponsor is the developer's own brand, Kortbul Raket Sporları). It is not an AdMob ad and does not collect or track anything. There are still no AdMob ads on the Today question.
+
+**Rate the app (v2.1):** Settings → "Rate the app" opens the App Store write-review page on user tap only (no automatic review prompts).
 
 **Age:** 13+; age confirmation checkbox at profile setup, optional birth year rejected if under 13.
 

@@ -15,7 +15,7 @@ Tracking domains: let Xcode privacy report decide (AdMob SDK manifest includes i
 | User Content – Other User Content (answers, comments, suggestions) | Yes | Yes | No | App Functionality |
 | Sensitive Info | No (gender is optional – if Apple's form lists "Gender" select it under Other Data → no; see note) | – | – | – |
 | Other Data – optional gender, birth year, push token, likes/reports/blocks | Yes | Yes | No | App Functionality, Analytics (aggregate) |
-| Usage Data – Product Interaction (AdMob) | Yes | No/Yes (per SDK) | Yes if ATT allowed | Third-Party Advertising, Analytics |
+| Usage Data – Product Interaction (AdMob) | Yes | No (not linked) | Yes if ATT allowed | Third-Party Advertising, Analytics |
 | Usage Data – Advertising Data (AdMob) | Yes | Yes | Yes if ATT allowed | Third-Party Advertising |
 | Diagnostics – Crash/Performance (AdMob SDK) | Yes | No | No | App Functionality, Analytics |
 | Purchases, Financial, Health, Contacts, Photos, Audio, Browsing/Search history | No | – | – | – |
