@@ -1,5 +1,10 @@
 name: Submit iOS 2.1.0 (5) to App Store Connect
 
+on:
+  push:
+    branches: ['main']
+    paths: ['mobile/.eas/workflows/submit-ios-build.yml']
+
 jobs:
   submit:
     type: submit
