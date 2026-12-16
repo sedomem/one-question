@@ -7,6 +7,7 @@ import { Ts } from '../lib/fsvalue';
 import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 import { QUALITY_CRITERIA, qualityTotal, autoMetrics, type QualityScores } from '../lib/quality';
+import { adminAnswerRow, ADMIN_ANSWER_STATUSES, ADMIN_ANSWER_OPTIONS, ADMIN_ANSWER_PAGE } from '../lib/answers';
 
 const admin = new Hono<AppEnv>();
 admin.use('*', requireAuth);
@@ -209,6 +210,33 @@ admin.post('/moderation/:answerId', async (c) => {
   if (action === 'ban') writes.push(fs.set(`users/${a.data.uid}`, { banned: true, updatedAt: now() }));
   await fs.commit(writes);
   return c.json({ ok: true });
+});
+
+// ---------- answers (read-only list per question) ----------
+// Equality filters + __name__ ordering, so no composite index is needed; ordered by document id, cursor pagination via `after`.
+admin.get('/answers', async (c) => {
+  const qid = dayParam(c.req.query('questionId'), 'questionId');
+  const status = c.req.query('status');
+  const optionId = c.req.query('optionId');
+  const country = (c.req.query('country') || '').trim().toUpperCase();
+  const where: [string, 'EQUAL' | 'GREATER_THAN', unknown][] = [['questionId', 'EQUAL', qid]];
+  if (status) where.push(['status', 'EQUAL', oneOf(status, ADMIN_ANSWER_STATUSES, 'status', true)]);
+  if (optionId) where.push(['optionId', 'EQUAL', oneOf(optionId, ADMIN_ANSWER_OPTIONS, 'optionId', true)]);
+  if (country) {
+    if (!/^[A-Z]{2}$/.test(country)) throw bad('INVALID_COUNTRY', 'country must be a 2-letter code');
+    where.push(['country', 'EQUAL', country]);
+  }
+  const after = c.req.query('after');
+  if (after) {
+    checkId(after, ANSWER_ID_RE, 'after');
+    if (!after.startsWith(qid + '_')) throw bad('INVALID_AFTER', 'after must belong to questionId');
+    where.push(['__name__', 'GREATER_THAN', `answers/${after}`]);
+  }
+  // Cursor pagination (billing covers only returned docs); fetch one extra doc to know whether more exist.
+  const docs = await fsOf(c.env).query({ collection: 'answers', where, orderBy: [['__name__', 'ASCENDING']], limit: ADMIN_ANSWER_PAGE + 1 });
+  const page = docs.slice(0, ADMIN_ANSWER_PAGE);
+  const hasMore = docs.length > ADMIN_ANSWER_PAGE;
+  return c.json({ answers: page.map(adminAnswerRow), pageSize: ADMIN_ANSWER_PAGE, hasMore, next: hasMore ? page[page.length - 1].id : null });
 });
 
 // ---------- users ----------

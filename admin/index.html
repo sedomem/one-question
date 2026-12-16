@@ -66,7 +66,7 @@ textarea{min-height:76px;resize:vertical}
 .chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--text2)}
 .chip.live{background:rgba(47,210,122,.16);color:var(--success)}
 .chip.scheduled{background:rgba(60,175,246,.16);color:var(--primary)}
-.chip.draft{background:rgba(255,181,71,.16);color:var(--accent)}
+.chip.draft,.chip.pending{background:rgba(255,181,71,.16);color:var(--accent)}
 .chip.empty,.chip.rejected,.chip.hidden,.chip.banned{background:rgba(255,90,95,.14);color:var(--danger)}
 .chip.approved,.chip.visible,.chip.sent{background:rgba(47,210,122,.16);color:var(--success)}
 .banner{border-radius:14px;padding:12px 16px;margin-bottom:16px;border:1px solid rgba(255,181,71,.4);background:rgba(255,181,71,.1);color:var(--accent)}
@@ -207,7 +207,7 @@ async function enter(){
 onAuthStateChanged(auth,u=>{ if(!u) showLogin(); else enter(); });
 
 /* ---------- Nav & router ---------- */
-const ROUTES=[['dashboard','📊','Dashboard'],['calendar','🗓️','Soru Takvimi'],['moderation','🛡️','Moderasyon'],['suggestions','💡','Öneriler'],['notifications','🔔','Bildirimler'],['users','👥','Kullanıcılar'],['settings','⚙️','Ayarlar']];
+const ROUTES=[['dashboard','📊','Dashboard'],['calendar','🗓️','Soru Takvimi'],['answers','💬','Cevaplar'],['moderation','🛡️','Moderasyon'],['suggestions','💡','Öneriler'],['notifications','🔔','Bildirimler'],['users','👥','Kullanıcılar'],['settings','⚙️','Ayarlar']];
 const badges={};
 function renderNav(){
   const cur=(location.hash.replace('#/','')||'dashboard').split('/')[0];
@@ -331,7 +331,7 @@ function renderEditor(){
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
   ${qualityHtml(q)}
   ${q.aiSummary?`<div class="card" style="margin:10px 0"><h3>AI özeti</h3><p class="muted">${esc(q.aiSummary.tr)}</p><p class="dim">${esc(q.aiSummary.en)}</p></div>`:''}
-  ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button></div>`:''}
+  ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><a class="btn sm" href="#/answers/${esc(q.id)}" data-act="closeed">💬 Cevaplar</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button></div>`:''}
   <div class="foot">${q.isNew?'':'<button type="button" class="btn danger" data-act="delq" style="margin-right:auto">Sil</button>'}<button type="button" class="btn" data-act="closeed">Vazgeç</button><button class="btn primary">Kaydet</button></div></form>`;
   if(EDS){const sc=$('.drawer',EDS).scrollTop;$('.drawer',EDS).innerHTML=html;$('.drawer',EDS).scrollTop=sc}
   else{EDS=overlay(html,{center:false,onClose:()=>{EDS=null}});}
@@ -398,6 +398,44 @@ async function modAct(id,action){
   MOD.answers=MOD.answers.filter(x=>(x.answerId||x.id)!==id);MOD.reports=MOD.reports.filter(x=>(x.answerId||x.id)!==id);sel.delete(id);
 }
 
+/* ---------- Cevaplar (soru bazlı, salt okunur liste + moderasyon eylemleri) ---------- */
+let ANS={day:'',q:null,rows:[],hasMore:false,after:'',tok:0,f:{status:'',opt:'',country:'',comment:false}};
+const ansStatus={visible:'Görünür',pending:'Beklemede',hidden:'Gizli'};
+views.answers=async()=>{
+  const d=(location.hash.split('/')[2]||'').trim();
+  ANS.day=/^\d{4}-\d{2}-\d{2}$/.test(d)?d:todayId();
+  ANS.q=null;try{ANS.q=(await api('/admin/questions/'+ANS.day)).question}catch(e){if(e.status!==404)throw e}
+  await ansLoad(true);
+};
+async function ansLoad(reset){
+  if(reset){ANS.rows=[];ANS.after=''}
+  const t=++ANS.tok,f=ANS.f,qs=new URLSearchParams({questionId:ANS.day});
+  if(ANS.after)qs.set('after',ANS.after);
+  if(f.status)qs.set('status',f.status);if(f.opt)qs.set('optionId',f.opt);if(f.country)qs.set('country',f.country);
+  const r=await api('/admin/answers?'+qs);
+  if(t!==ANS.tok||!$('#view'))return; // stale response (filter/route changed meanwhile)
+  ANS.rows=ANS.rows.concat(arr(r,'answers'));ANS.after=r.next||'';ANS.hasMore=!!r.hasMore;renderAns();
+}
+function ansOptLabel(id){const o=(ANS.q?.options||[]).find(x=>x.id===id);return o?(o.tr||o.en||id):(id||'–')}
+function renderAns(){
+  const f=ANS.f,q=ANS.q,rows=ANS.rows.filter(r=>!f.comment||r.comment);
+  const opts=(q?.options||[]);
+  $('#view').innerHTML=head('Cevaplar')+
+  `<div class="card" style="margin-bottom:12px"><div class="muted">${q?`<b>${esc(q.text?.tr||q.text?.en||'')}</b>`:'Bu tarihte soru bulunamadı'}</div>
+  <form id="af" class="row" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap">
+   <label class="f" style="margin:0"><span>Tarih (UTC)</span><input type="date" name="d" value="${esc(ANS.day)}" required></label>
+   <label class="f" style="margin:0"><span>Durum</span><select name="s"><option value="">Tümü</option>${Object.entries(ansStatus).map(([k,v])=>`<option value="${k}" ${f.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
+   ${opts.length?`<label class="f" style="margin:0"><span>Seçenek</span><select name="o"><option value="">Tümü</option>${opts.map(o=>`<option value="${esc(o.id)}" ${f.opt===o.id?'selected':''}>${esc(o.id.toUpperCase())} · ${esc(o.tr||o.en||'')}</option>`).join('')}</select></label>`:''}
+   <label class="f" style="margin:0;max-width:110px"><span>Ülke (TR, DE…)</span><input type="text" name="c" maxlength="2" value="${esc(f.country)}" placeholder="Tümü"></label>
+   <label class="row dim" style="margin:0 0 8px"><input type="checkbox" name="m" ${f.comment?'checked':''}> Yalnızca yorumlu</label>
+   <button class="btn primary">Listele</button></form></div>`+
+  (rows.length?`<div class="dim" style="margin-bottom:8px">${num(ANS.rows.length)} cevap yüklendi${f.comment?` · ${num(rows.length)} yorumlu gösteriliyor`:''}</div><div class="card tw"><table><thead><tr><th>Takma ad</th><th>Ülke / Şehir</th><th>Cevap</th><th>Yorum</th><th>Beğeni</th><th>Durum</th><th>Zaman</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.nickname||'?')}</b></td><td>${esc([r.country,r.city].filter(Boolean).join(' / ')||'–')}</td><td>${r.optionId?`<span class="chip">${esc(r.optionId.toUpperCase())}</span> ${esc(ansOptLabel(r.optionId))}`:'–'}</td><td style="max-width:360px;white-space:pre-wrap;word-break:break-word">${esc(r.comment||'')}${r.flagged?' <span class="chip draft">AI işaretli</span>':''}</td><td>${num(r.likes)}</td><td><span class="chip ${esc(r.status)}">${esc(ansStatus[r.status]||r.status)}</span></td><td>${fmtTime(r.createdAt)}</td><td><div class="acts">${r.status!=='visible'?`<button class="btn sm ok" data-act="ansmod" data-a="approve" data-id="${esc(r.id)}">Onayla</button>`:''}${r.status!=='hidden'?`<button class="btn sm" data-act="ansmod" data-a="hide" data-id="${esc(r.id)}">Gizle</button>`:''}<button class="btn sm danger" data-act="ansmod" data-a="ban" data-id="${esc(r.id)}">Yasakla</button></div></td></tr>`).join('')}</tbody></table></div>`
+   :emptyState(ANS.hasMore?'Bu sayfada gösterilecek cevap yok':'Cevap bulunamadı',ANS.hasMore?'Filtreye uyan cevaplar sonraki sayfalarda olabilir.':'Seçili tarih ve filtrelerle eşleşen cevap yok.'))+(ANS.hasMore?`<div style="margin-top:12px"><button class="btn" data-act="ansmore">Daha fazla yükle</button></div>`:'');
+  $('#af').addEventListener('submit',e=>{e.preventDefault();const x=e.target,c=x.c.value.trim().toUpperCase();
+    if(c&&!/^[A-Z]{2}$/.test(c))return toast('Ülke 2 harfli kod olmalı (ör. TR)','err');
+    ANS.f={status:x.s.value,opt:x.o?x.o.value:'',country:c,comment:x.m.checked};
+    const d=x.d.value;if(d&&d!==ANS.day){location.hash='#/answers/'+d}else busy(null,()=>ansLoad(true))});
+}
 /* ---------- Öneriler ---------- */
 let SUG=[],sugF='pending';
 views.suggestions=async()=>{const r=await api('/admin/suggestions');SUG=arr(r,'suggestions','items');renderSug()};
@@ -488,6 +526,10 @@ const A={
     await busy(el,async()=>{await modAct(id,a);toast('Uygulandı','ok');renderMod()})},
   bulk:async el=>{const a=el.dataset.a,ids=[...sel];if(!await confirmDlg(`${ids.length} kayıt için "${a==='hide'?'Gizle':'Onayla'}" uygulanacak.`,{ok:'Uygula',danger:a==='hide'}))return;
     await busy(el,async()=>{let ok=0;for(const id of ids){try{await modAct(id,a);ok++}catch(e){toast(id+': '+e.message,'err')}}toast(ok+' kayıt işlendi','ok');renderMod()})},
+  ansmore:el=>busy(el,()=>ansLoad(false)),
+  ansmod:async el=>{const {a,id}=el.dataset;if(a==='ban'&&!await confirmDlg('Kullanıcı yasaklanacak ve cevabı gizlenecek.',{danger:true,ok:'Yasakla'}))return;
+    await busy(el,async()=>{await api('/admin/moderation/'+encodeURIComponent(id),{method:'POST',body:{action:a}});
+      const ns=a==='approve'?'visible':'hidden';const r=ANS.rows.find(x=>x.id===id);if(r)r.status=ns;if(ANS.f.status&&ANS.f.status!==ns)ANS.rows=ANS.rows.filter(x=>x.id!==id);toast('Uygulandı','ok');renderAns()})},
   sugf:el=>{sugF=el.value;renderSug()},
   sugok:async el=>{const s=SUG.find(x=>x.id===el.dataset.id);const free=[...Array(60).keys()].map(i=>addDays(todayId(),i)).find(d=>!QS[d])||addDays(todayId(),1);
     if(!Object.keys(QS).length)try{arr(await api('/admin/questions'),'questions','items').forEach(q=>QS[q.id]=q)}catch{}
