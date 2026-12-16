@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>One Question Yönetim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0B1420;--surface:#132233;--surface2:#1B2E44;--border:rgba(255,255,255,.08);--text:#F2F6FA;--text2:#A9B8C8;--text3:#6E8094;--primary:#3CAFF6;--primaryDeep:#1478D4;--accent:#FFB547;--success:#2FD27A;--danger:#FF5A5F;--shadow:0 12px 40px rgba(0,0,0,.45);color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#F5F8FB;--surface:#fff;--surface2:#EDF2F7;--border:rgba(11,20,32,.1);--text:#0B1420;--text2:#4A5B6E;--text3:#7C8DA0;--shadow:0 12px 40px rgba(11,20,32,.18);color-scheme:light}}
@@ -331,7 +331,7 @@ function renderEditor(){
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
   ${qualityHtml(q)}
   ${q.aiSummary?`<div class="card" style="margin:10px 0"><h3>AI özeti</h3><p class="muted">${esc(q.aiSummary.tr)}</p><p class="dim">${esc(q.aiSummary.en)}</p></div>`:''}
-  ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><a class="btn sm" href="#/answers/${esc(q.id)}" data-act="closeed">💬 Cevaplar</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button></div>`:''}
+  ${past||q.status==='archived'||q.status==='live'?`<div class="row" style="margin:10px 0"><a class="btn sm" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/one-question-8e3bc/firestore/databases/-default-/data/~2Fstats~2F${esc(q.id)}">📈 Sonuçlar / istatistik</a><a class="btn sm" href="#/answers/${esc(q.id)}" data-act="closeed">💬 Cevaplar</a><button type="button" class="btn sm" data-act="summary">AI özeti oluştur</button>${q.status==='live'||q.status==='archived'?'<button type="button" class="btn sm" data-act="card">🖼️ Paylaşım kartı</button>':''}</div>`:''}
   <div class="foot">${q.isNew?'':'<button type="button" class="btn danger" data-act="delq" style="margin-right:auto">Sil</button>'}<button type="button" class="btn" data-act="closeed">Vazgeç</button><button class="btn primary">Kaydet</button></div></form>`;
   if(EDS){const sc=$('.drawer',EDS).scrollTop;$('.drawer',EDS).innerHTML=html;$('.drawer',EDS).scrollTop=sc}
   else{EDS=overlay(html,{center:false,onClose:()=>{EDS=null}});}
@@ -436,6 +436,128 @@ function renderAns(){
     ANS.f={status:x.s.value,opt:x.o?x.o.value:'',country:c,comment:x.m.checked};
     const d=x.d.value;if(d&&d!==ANS.day){location.hash='#/answers/'+d}else busy(null,()=>ansLoad(true))});
 }
+/* ---------- Paylaşım kartları (tarayıcıda canvas ile PNG üretir; yalnızca toplu istatistik) ---------- */
+let CD=null,CS={type:'A',fmt:'916',opt:''};
+const CARD_FONT_SAMPLE='ÇĞİÖŞÜçğıöşü0123456789%+−·ABCD DÜNYA CEVAPLADI ÜLKE FARKI GÜNÜN SORUSU ONE QUESTION';
+async function cardFonts(extra=''){
+  const s=CARD_FONT_SAMPLE+extra;
+  try{await Promise.all([document.fonts.load('700 48px "Space Grotesk"',s),document.fonts.load('500 30px Inter',s),document.fonts.load('400 30px Inter',s),document.fonts.load('600 30px Inter',s)])}catch{}
+}
+const cardCountry=c=>{try{return new Intl.DisplayNames(['tr'],{type:'region'}).of(c)||c}catch{return c}};
+function drawCard(cv,d,s){
+  const W=1080,tall=s.fmt==='916',H=tall?1920:1440,pt=tall?250:72,pb=tall?340:72,px=72,cw=W-2*px;
+  cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const SG='"Space Grotesk",system-ui,sans-serif',IN='Inter,system-ui,sans-serif';
+  const AMB='#FFD27A',BLU='#2F7CF6',T1='#D3DEF5',T2='#9FB3DB';
+  const font=(w,sz,fam,ls=0)=>{x.font=`${w} ${sz}px ${fam}`;x.letterSpacing=ls+'px'};
+  const wid=t=>x.measureText(t).width;
+  const wrap=(t,maxW)=>{const out=[];let line='';const parts=[];for(const w0 of String(t).split(/\s+/).filter(Boolean)){let w=w0;while(wid(w)>maxW&&w.length>1){let k=w.length-1;while(k>1&&wid(w.slice(0,k))>maxW)k--;parts.push(w.slice(0,k));w=w.slice(k)}parts.push(w)}for(const w of parts){const tr=line?line+' '+w:w;if(line&&wid(tr)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out};
+  // text with CSS-like line box: top of the line box, line height lh
+  const base=(top,lh)=>{const m=x.measureText('Hg');const a=m.fontBoundingBoxAscent??m.actualBoundingBoxAscent,b=m.fontBoundingBoxDescent??m.actualBoundingBoxDescent;return top+(lh-(a+b))/2+a};
+  const txt=(t,X,top,lh,col,al='left')=>{x.textAlign=al;x.fillStyle=col;x.textBaseline='alphabetic';const y=base(top,lh);x.fillText(t,X,y);return y};
+  const rr=(X,Y,w,h,r)=>{r=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  const fmt=n=>Number(n||0).toLocaleString('tr-TR');
+  const lower=t=>String(t||'').toLocaleLowerCase('tr');
+  const logo=(X,Y,sz)=>{const k=sz/100;x.fillStyle=BLU;rr(X,Y,sz,sz,24*k);x.fill();x.strokeStyle='#fff';x.lineWidth=10*k;x.lineCap='round';x.beginPath();x.moveTo(X+35*k,Y+38*k);x.bezierCurveTo(X+35*k,Y+22*k,X+65*k,Y+22*k,X+65*k,Y+38*k);x.bezierCurveTo(X+65*k,Y+51*k,X+50*k,Y+52*k,X+50*k,Y+64*k);x.stroke();x.fillStyle=AMB;x.beginPath();x.arc(X+50*k,Y+80*k,6.5*k,0,7);x.fill()};
+  // background + rings
+  x.fillStyle='#070B1A';x.fillRect(0,0,W,H);
+  const rings=s.type==='A'?{cx:980,cy:330,d:[520,374.4,239.2]}:s.type==='B'?{cx:120,cy:tall?1000:800,d:[640,460.8,294.4]}:tall?{cx:540,cy:1010,d:[820,590.4,377.2]}:{cx:540,cy:790,d:[700,504,322]};
+  rings.d.forEach((dd,i)=>{x.strokeStyle=`rgba(47,124,246,${[.30,.23,.16][i]})`;x.lineWidth=3;x.beginPath();x.arc(rings.cx,rings.cy,dd/2-1.5,0,7);x.stroke()});
+  const blocks=[];
+  // header
+  blocks.push({h:60,draw:y=>{logo(px,y,60);font(500,30,IN,5.4);txt('ONE QUESTION',px+80,y+12,36,T1);font(400,30,IN);txt(fmtDate(d.id,{day:'numeric',month:'long',year:'numeric'}),W-px,y+12,36,T2,'right')}});
+  // title block
+  const label={A:'DÜNYA CEVAPLADI',B:'ÜLKE FARKI',C:'GÜNÜN SORUSU'}[s.type];
+  const tcfg={A:[tall?68:60,1.08,-0.015,18],B:[tall?60:54,1.1,-0.015,18],C:[tall?84:72,1.06,-0.02,20]}[s.type];
+  const [tsz,tlh,tls,tg]=tcfg;
+  font(700,tsz,SG,tls*tsz);const tl=wrap(d.text.tr||d.text.en,cw);
+  font(400,28,IN);const el=d.text.en&&d.text.tr?wrap(d.text.en,cw):[];
+  blocks.push({h:36+tg+tl.length*tsz*tlh+(el.length?tg+el.length*36.4:0),draw:y=>{
+    font(600,30,IN,4.8);txt(label,px,y,36,AMB);let yy=y+36+tg;
+    font(700,tsz,SG,tls*tsz);tl.forEach((l,i)=>txt(l,px,yy+i*tsz*tlh,tsz*tlh,'#fff'));yy+=tl.length*tsz*tlh;
+    if(el.length){font(400,28,IN);yy+=tg;el.forEach((l,i)=>txt(l,px,yy+i*36.4,36.4,T2))}}});
+  // body
+  if(s.type==='A'){
+    const g=tall?30:26,opts=d.options,win=opts.reduce((b,o,i)=>o.pct>opts[b].pct?i:b,0);
+    const rows=opts.map((o,i)=>({o,w:i===win,ns:i===win?96:64}));
+    const rh=r=>Math.max(56,r.ns)+12+22;
+    blocks.push({h:rows.reduce((a,r)=>a+rh(r),0)+g*(rows.length-1),draw:y=>{let yy=y;rows.forEach(r=>{
+      const top=Math.max(56,r.ns),cy=yy+top/2,o=r.o;
+      if(r.w){x.fillStyle=AMB;x.beginPath();x.arc(px+28,cy,28,0,7);x.fill();font(700,32,SG);x.textAlign='center';txt(o.id.toUpperCase(),px+28,cy-28,56,'#070B1A','center')}
+      else{x.strokeStyle='#7FA9F0';x.lineWidth=3;x.beginPath();x.arc(px+28,cy,26.5,0,7);x.stroke();font(700,30,SG);txt(o.id.toUpperCase(),px+28,cy-28,56,T1,'center')}
+      font(700,r.ns,SG);const nt='%'+o.pct,nw=wid(nt);txt(nt,W-px,yy+(top-r.ns)/2,r.ns,r.w?AMB:T1,'right');
+      let nsz=r.w?46:40;const nm=o.tr||o.en||o.id,maxw=cw-78-nw-24;const nf=sz=>font(r.w?700:500,sz,r.w?SG:IN);nf(nsz);while(wid(nm)>maxw&&nsz>28){nsz-=2;nf(nsz)}
+      let nm2=nm;while(wid(nm2)>maxw&&nm2.length>1)nm2=nm2.slice(0,-1);if(nm2!==nm)nm2=nm2.trimEnd()+'…';
+      txt(nm2,px+78,yy,top,r.w?'#fff':T1);
+      const by=yy+top+12;x.fillStyle='rgba(159,179,219,0.16)';rr(px,by,cw,22,11);x.fill();
+      if(o.pct>0){x.save();if(r.w){x.shadowColor='rgba(255,210,122,.55)';x.shadowBlur=26}x.fillStyle=r.w?AMB:BLU;rr(px,by,Math.max(cw*o.pct/100,22),22,11);x.fill();x.restore()}
+      yy+=rh(r)+g})}});
+    const ns=tall?88:76;
+    blocks.push({h:ns+4+36,draw:y=>{let X=px;[[d.total,'cevap',' · answers'],[d.countryCount,'ülke',' · countries']].forEach(([n,a,b])=>{if(!n)return;
+      font(700,ns,SG);const nt=fmt(n);txt(nt,X,y,ns,'#fff');const w1=wid(nt);font(500,30,IN);const wa=wid(a);txt(a,X,y+ns+4,36,T1);font(400,30,IN);txt(b,X+wa,y+ns+4,36,T2);const w2=wa+wid(b);X+=Math.max(w1,w2)+72})}});
+  }else if(s.type==='B'){
+    const oi=d.options.findIndex(o=>o.id===s.opt),o=d.options[oi]||d.options[0],world=o.pct,lab=lower(o.tr||o.en);
+    const rowsC=d.countries.map(c=>({c,diff:c.pct[o.id]-world})).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,3);
+    const g=tall?44:34,ns=tall?104:92,top=Math.max(98.8,ns),eh=top+14+22;
+    blocks.push({h:36+g+rowsC.length*eh+g*(rowsC.length-1)*0+(rowsC.length?(rowsC.length-1)*g:0),draw:y=>{
+      x.fillStyle='#fff';x.fillRect(px,y,4,36);font(400,30,IN);txt(`Dünya ortalaması: ${lab} %${world}`,px+20,y,36,T1);let yy=y+36+g;
+      rowsC.forEach(({c,diff})=>{const pos=diff>=0,col=pos?AMB:'#8DB8FF';
+        font(700,56,SG);txt(cardCountry(c.code),px,yy+top-98.8,58.8,'#fff');font(400,30,IN);txt(`%${c.pct[o.id]} ${lab} dedi`,px,yy+top-98.8+58.8+4,36,T1);
+        font(400,30,IN);const pw=wid('puan');font(700,ns,SG);const dt=(diff>0?'+':diff<0?'−':'')+Math.abs(diff);
+        const by=txt(dt,W-px-pw-10,yy+top-ns,ns,col,'right');font(400,30,IN);x.textAlign='right';x.fillStyle=T2;x.fillText('puan',W-px,by);
+        const bar=yy+top+14;x.fillStyle='rgba(159,179,219,0.16)';rr(px,bar,cw,22,11);x.fill();x.fillStyle=pos?AMB:BLU;rr(px,bar,Math.max(cw*c.pct[o.id]/100,22),22,11);x.fill();
+        x.fillStyle='#fff';x.fillRect(px+cw*world/100-2,bar-9,4,40);yy+=eh+g})}});
+  }else{
+    const ns=tall?190:160,cc=d.countryCount>0;
+    blocks.push({h:ns+10+48.4+(cc?16+48.4:0),draw:y=>{const cx=W/2;font(700,ns,SG);txt(fmt(d.total),cx,y,ns,'#fff','center');
+      const two=(yy,parts)=>{let tw=0;parts.forEach(p=>{font(p[1],p[2],p[3]);p.w=wid(p[0]);tw+=p.w});let X=cx-tw/2;parts.forEach(p=>{font(p[1],p[2],p[3]);txt(p[0],X,yy,48.4,p[4],'left');X+=p.w})};
+      two(y+ns+10,[['cevap',500,40,IN,T1],[' · answers',400,40,IN,T2]]);
+      if(cc)two(y+ns+10+48.4+16,[[String(d.countryCount),700,40,SG,AMB],[' ülkeden',500,40,IN,T1],[' · countries',400,40,IN,T2]])}});
+    const ks=tall?76:68;
+    blocks.push({h:ks*1.05+6+33.9,draw:y=>{font(700,ks,SG);txt('Sen ne dersin?',px,y,ks*1.05,AMB);font(400,28,IN);txt('What do you say?',px,y+ks*1.05+6,33.9,T2)}});
+  }
+  // footer
+  blocks.push({h:24+22+34+22+140.8,draw:y=>{
+    x.save();x.strokeStyle='rgba(77,163,255,0.65)';x.lineWidth=3;x.lineCap='round';x.setLineDash([0.01,6]);x.beginPath();x.moveTo(px,y+12);x.lineTo(W-px,y+12);x.stroke();x.restore();
+    x.save();x.shadowColor='rgba(255,210,122,.85)';x.shadowBlur=28;x.fillStyle=AMB;x.beginPath();x.arc(W/2,y+12,12,0,7);x.fill();x.restore();
+    if(d.sponsor){font(400,28,IN,0.56);txt('Sponsor · '+d.sponsor,px,y+46,34,T2)}
+    const by=y+24+22+34+22;logo(px,by+(140.8-104)/2,104);const tx=px+104+28;
+    font(700,56,SG);txt('Sen de cevapla',tx,by,58.8,'#fff');font(500,30,IN);txt('App Store · Google Play',tx,by+58.8+6,36,T1);font(400,28,IN);txt("Answer today's question",tx,by+58.8+6+36+6,34,T2)}});
+  const sum=blocks.reduce((a,b)=>a+b.h,0),free=H-pt-pb-sum,gap=free/(blocks.length-1);
+  let y=pt;blocks.forEach(b=>{b.draw(y);y+=b.h+gap});
+  return free>=0; // false = content taller than the safe area
+}
+function cardTypes(){return CD.type==='text'?[['C','Metin sorusu']]:[['A','Dünya cevapladı'],['B','Ülke farkı']]}
+function cardOk(){return CD.total>0&&(CD.type==='text'||CD.options.length>=2)&&(CS.type!=='B'||CD.countries.length>0)}
+async function cardPaint(){
+  const cv=$('#cardcv'),msg=$('#cardmsg');if(!cv)return;
+  if(!cardOk()){cv.style.display='none';msg.textContent=CD.total<=0?'Bu soruya henüz cevap yok.':'Ülke farkı kartı için en az 5 cevaplı bir ülke gerekli.';$('#cardimg').disabled=true;$('#cardboth').disabled=true;return}
+  cv.style.display='';$('#cardimg').disabled=false;$('#cardboth').disabled=false;
+  await cardFonts(CD.text.tr+CD.text.en+CD.options.map(o=>o.tr+o.en).join(''));
+  const fit=drawCard(cv,CD,CS);msg.textContent=fit?'':'Uyarı: metin güvenli alana sığmıyor; soruyu kısalt.';
+}
+function cardDownload(fmt){
+  return new Promise(res=>{const cv=document.createElement('canvas');const fit=drawCard(cv,CD,{...CS,fmt});if(!fit)toast('Metin güvenli alana sığmıyor ('+(fmt==='916'?'9:16':'3:4')+'); soruyu kısalt.','err');
+    cv.toBlob(b=>{if(!b){toast('PNG üretilemedi','err');return res()}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`one-question-${CD.id}-${CS.type}-${fmt==='916'?'9x16':'3x4'}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);res()},'image/png')})
+}
+function cardModal(){
+  const types=cardTypes();if(!types.some(t=>t[0]===CS.type))CS.type=types[0][0];
+  if(CD.type==='choice'&&!CD.options.some(o=>o.id===CS.opt))CS.opt=CD.options.reduce((b,o)=>o.pct>b.pct?o:b,CD.options[0]).id;
+  const s=overlay(`<h2>Paylaşım kartı · ${esc(fmtDate(CD.id))}</h2><p class="muted">Instagram, Facebook ve WhatsApp için PNG. Yalnızca toplu istatistik içerir; ülkeler en az 5 cevapla görünür.</p>
+  <div class="row" style="flex-wrap:wrap;margin:10px 0"><label class="f" style="margin:0"><span>Kart</span><select id="cardtype">${types.map(([k,n])=>`<option value="${k}" ${CS.type===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="f" style="margin:0"><span>Boyut</span><select id="cardfmt"><option value="916" ${CS.fmt==='916'?'selected':''}>9:16 (Hikâye · 1080×1920)</option><option value="34" ${CS.fmt==='34'?'selected':''}>3:4 (Gönderi · 1080×1440)</option></select></label>
+  ${CD.type==='choice'?`<label class="f" style="margin:0" id="cardoptw"><span>Karşılaştırılan seçenek (Ülke farkı)</span><select id="cardopt">${CD.options.map(o=>`<option value="${esc(o.id)}" ${CS.opt===o.id?'selected':''}>${esc(o.id.toUpperCase())} · ${esc(o.tr||o.en)}</option>`).join('')}</select></label>`:''}</div>
+  <div id="cardmsg" class="dim" role="status"></div>
+  <div style="text-align:center;margin:10px 0"><canvas id="cardcv" style="max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35)"></canvas></div>
+  <div class="foot"><button class="btn" data-act="cardclose">Kapat</button><button class="btn" id="cardboth">İki boyutu indir</button><button class="btn primary" id="cardimg">PNG indir</button></div>`,{wide:true});
+  const sync=()=>{CS.type=$('#cardtype',s).value;CS.fmt=$('#cardfmt',s).value;CS.opt=$('#cardopt',s)?.value||CS.opt;const w=$('#cardoptw',s);if(w)w.style.display=CS.type==='B'?'':'none';cardPaint()};
+  s.addEventListener('change',e=>{if(e.target.matches('select'))sync()});
+  s.addEventListener('click',async e=>{
+    if(e.target.closest('[data-act="cardclose"]'))return s.close();
+    if(e.target.closest('#cardimg'))await busy(e.target.closest('#cardimg'),async()=>{await cardFonts(CD.text.tr+CD.text.en);await cardDownload(CS.fmt)});
+    if(e.target.closest('#cardboth'))await busy(e.target.closest('#cardboth'),async()=>{await cardFonts(CD.text.tr+CD.text.en);await cardDownload('916');await cardDownload('34')})});
+  sync();
+}
 /* ---------- Öneriler ---------- */
 let SUG=[],sugF='pending';
 views.suggestions=async()=>{const r=await api('/admin/suggestions');SUG=arr(r,'suggestions','items');renderSug()};
@@ -526,6 +648,7 @@ const A={
     await busy(el,async()=>{await modAct(id,a);toast('Uygulandı','ok');renderMod()})},
   bulk:async el=>{const a=el.dataset.a,ids=[...sel];if(!await confirmDlg(`${ids.length} kayıt için "${a==='hide'?'Gizle':'Onayla'}" uygulanacak.`,{ok:'Uygula',danger:a==='hide'}))return;
     await busy(el,async()=>{let ok=0;for(const id of ids){try{await modAct(id,a);ok++}catch(e){toast(id+': '+e.message,'err')}}toast(ok+' kayıt işlendi','ok');renderMod()})},
+  card:el=>busy(el,async()=>{const r=await api('/admin/questions/'+ED.id+'/card-data');CD=r.card;cardModal()}),
   ansmore:el=>busy(el,()=>ansLoad(false)),
   ansmod:async el=>{const {a,id}=el.dataset;if(a==='ban'&&!await confirmDlg('Kullanıcı yasaklanacak ve cevabı gizlenecek.',{danger:true,ok:'Yasakla'}))return;
     await busy(el,async()=>{await api('/admin/moderation/'+encodeURIComponent(id),{method:'POST',body:{action:a}});

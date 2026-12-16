@@ -7,6 +7,7 @@ import { Ts } from '../lib/fsvalue';
 import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 import { QUALITY_CRITERIA, qualityTotal, autoMetrics, type QualityScores } from '../lib/quality';
+import { buildCardData } from '../lib/cards';
 import { adminAnswerRow, ADMIN_ANSWER_STATUSES, ADMIN_ANSWER_OPTIONS, ADMIN_ANSWER_PAGE } from '../lib/answers';
 
 const admin = new Hono<AppEnv>();
@@ -64,6 +65,15 @@ admin.get('/questions/:id', async (c) => {
   }
   return c.json({ question: { id: d.id, ...d.data }, auto });
 });
+admin.get('/questions/:id/card-data', async (c) => {
+  const fs = fsOf(c.env);
+  const id = dayParam(c.req.param('id'));
+  const [q, st] = await Promise.all([fs.get(`questions/${id}`), fs.get(`stats/${id}`)]);
+  if (!q) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
+  if (q.data.status !== 'live' && q.data.status !== 'archived') throw new ApiError(422, 'NOT_PUBLISHED', 'Cards need a live or archived question');
+  return c.json({ card: buildCardData(id, q.data, st?.data) });
+});
+
 admin.put('/questions/:id/quality', async (c) => {
   const id = dayParam(c.req.param('id'));
   const b = obj(await jsonBody(c));
