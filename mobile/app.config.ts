@@ -68,7 +68,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'one-question',
   owner: 'sedome',
   scheme: 'onequestion',
-  version: '2.1.0',
+  version: '2.1.1',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: brand('icon.png', './assets/images/icon.png'),
