@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F9FF">
+<meta name="robots" content="noindex">
+<title>One Question – Bir soru. Dünyanın cevabı.</title>
+<meta name="description" content="Her gün aynı soruyu dünyaya soruyoruz. Sen ne düşünüyorsun?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<noscript><p class="nojs">Bu deneyim için JavaScript gerekir. One Question'ı doğrudan <a href="https://play.google.com/store/apps/details?id=com.sedomem.onequestion">Google Play'den</a> indirebilirsin.</p></noscript>
+<div id="app" class="app" hidden>
+  <header class="top">
+    <div class="brand"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#2F7CF6"/><path d="M35 38 C35 22 65 22 65 38 C65 51 50 52 50 64" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="80" r="6.5" fill="#FFD27A"/></svg><span>ONE QUESTION</span></div>
+    <ol class="steps" aria-label="Adımlar"><li></li><li></li><li></li><li></li></ol>
+  </header>
+
+  <main>
+    <section class="screen" data-screen="1" aria-labelledby="h1">
+      <h1 id="h1" tabindex="-1">BİR SORU.<br><em>DÜNYANIN CEVABI.</em></h1>
+      <p class="lead">Her gün aynı soruyu dünyanın farklı yerlerinde yaşayan insanlara soruyoruz.</p>
+      <div class="mapcard" id="map1" role="img" aria-label="Dünya haritasında Türkiye, Almanya, Japonya ve Brezilya birbirine bağlanıyor"></div>
+      <button class="btn primary" data-go="2" type="button">DENEYİMİ KEŞFET <span aria-hidden="true">→</span></button>
+    </section>
+
+    <section class="screen" data-screen="2" aria-labelledby="h2" hidden>
+      <h2 id="h2" tabindex="-1">PEKİ SEN NE<br>DÜŞÜNÜYORSUN?</h2>
+      <div class="qcard"><span class="tag">GÜNÜN SORUSU · ÖRNEK</span><p class="q" id="qtext"></p></div>
+      <div class="opts" id="opts" role="group" aria-label="Cevap seçenekleri"></div>
+      <p class="hint">Bir cevaba dokun, dünya ne demiş gör.</p>
+    </section>
+
+    <section class="screen" data-screen="3" aria-labelledby="h3" hidden>
+      <h2 id="h3" tabindex="-1">BAKALIM DÜNYA<br>NE DİYOR?</h2>
+      <p class="lead" id="youpick" aria-live="polite"></p>
+      <div class="mapcard" id="map3" role="img" aria-label="Seçtiğin cevabın örnek ülke oranları haritası"></div>
+      <ul class="rows" id="rows"></ul>
+      <p class="demo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v4M8 4.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="disc"></span></p>
+      <button class="link" data-go="2" type="button">← Başka bir cevap dene</button>
+    </section>
+
+    <section class="screen" data-screen="4" aria-labelledby="h4" hidden>
+      <h2 id="h4" tabindex="-1">ŞİMDİ SIRA<br><em>SENDE!</em></h2>
+      <p class="lead">Her gün yeni bir soru. Dünyanın farklı cevapları. Sen de bu keşfe katıl.</p>
+      <ul class="feat">
+        <li><b>Günün sorusu</b><span>Her gün tek bir soru.</span></li>
+        <li><b>Dünya haritası</b><span>Ülke ve şehirlere göre sonuçlar.</span></li>
+        <li><b>Her gün gel</b><span>Cevap geçmişin ve serin seninle.</span></li>
+      </ul>
+      <p class="fallback" id="fallback" hidden>Mağaza açılmadıysa: Play Store'da <b>One Question</b> ara ya da <button class="link inline" id="copy" type="button">bağlantıyı kopyala</button>.</p>
+      <p class="other"><a id="otherStore" href="#" rel="noopener"></a></p>
+    </section>
+  </main>
+
+  <div class="dock" id="dock" hidden>
+    <a class="btn primary store" id="storeBtn" href="#" target="_blank" rel="noopener"></a>
+  </div>
+</div>
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+<script src="assets/config.js"></script>
+<script src="data/demo-data.js"></script>
+<script src="assets/map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
