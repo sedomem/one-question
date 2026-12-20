@@ -31,7 +31,8 @@ users/{uid}/blocks/{otherUid}   createdAt
 admins/{uid}           email, createdAt                          (admin role; set manually or by Worker bootstrap)
 questions/{YYYY-MM-DD} text{tr,en}, type 'choice'|'text', options[{id:'a'|'b'|'c'|'d', tr, en}] (choice only, 2-4),
                        allowComment bool, category, status 'draft'|'scheduled'|'live'|'archived',
-                       sponsor?{name, url, logoUrl}, suggestionId?, createdAt, updatedAt, aiSummary?{tr,en}
+                       sponsor?{name, url, logoUrl}, suggestionId?, createdAt, updatedAt, aiSummary?{tr,en},
+                       quote?{tr, en (≤160), approved bool, type 'original'}  (Günün Sözü; public only when approved)
 stats/{YYYY-MM-DD}     total, byOption{a:n..}, byCountry{TR:{total, a:n..}}, byCity{"TR|Ankara":{total, a:n..}},
                        byGender{female:{total,a..}}, byAge{"18-24":{total,a..}}, updatedAt
                        (dynamic map keys incremented with Firestore fieldTransforms increment; city key = `${CC}|${city}` with '.' and '/' stripped)
@@ -75,7 +76,8 @@ Admin (ID token + `admins/{uid}` exists):
 - `POST /admin/bootstrap` (auth only; first admin, email must equal `ADMIN_EMAIL`)
 - `GET/POST/PUT/DELETE /admin/questions[/:id]` (list next 60 days + past 30)
 - `POST /admin/questions/import` {questions:[{date|id, text, type, options?, allowComment?, category?, status?(default draft), sponsor?}], overwrite?:false} → {created[], updated[], skipped[]}. Max 400. All-or-nothing validation: any invalid item → 400 `INVALID_IMPORT` with `error.details[{index,id?,code,message}]`, nothing written. Existing dates skipped unless overwrite:true.
-- `POST /admin/ai/generate` {category?, count} → draft questions TR+EN with options (Claude Sonnet)
+- `POST /admin/ai/generate` {category?, count} → draft questions TR+EN with options and a matching quote{tr,en, approved:false} (same AI call)
+- `POST /admin/ai/quote` {text{tr,en?}, previous?} → {quote{tr,en,approved:false}} — regenerate only the quote (on demand)
 - `POST /admin/ai/translate` {text, from, to}
 - `POST /admin/ai/summary/:questionId` → writes `aiSummary` per country-free overview
 - `GET /admin/moderation` (pending answers + open reports) ; `POST /admin/moderation/:answerId` {action:'approve'|'hide'|'ban'}

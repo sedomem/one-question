@@ -28,6 +28,8 @@ export interface Question {
   status: 'draft' | 'scheduled' | 'live' | 'archived';
   sponsor?: { name: string; url?: string; logoUrl?: string };
   aiSummary?: Localized;
+  /** Günün Sözü. Server shows it only when approved; old questions have none. Read via `quoteOf`. */
+  quote?: Partial<Localized> & { approved?: boolean };
 }
 
 export type Bucket = { total: number } & Partial<Record<OptionId, number>>;

@@ -12,6 +12,7 @@ import { GuestTeaser } from '@/components/GuestTeaser';
 import { LocationGate } from '@/components/LocationGate';
 import { Logo } from '@/components/Logo';
 import { Countdown, QuestionCard } from '@/components/QuestionCard';
+import { QuoteCard } from '@/components/QuoteCard';
 import { Results } from '@/components/Results';
 import { Button, Card, SkeletonCard, StateView, Txt } from '@/components/ui';
 import { fetchStats, fetchToday } from '@/hooks/data';
@@ -195,6 +196,7 @@ export default function TodayScreen() {
             ) : (
               <SkeletonCard lines={3} />
             )}
+            <QuoteCard question={question} />
             <AnswersSection questionId={question.id} options={question.options} reloadKey={reloadKey} />
           </>
         ) : (

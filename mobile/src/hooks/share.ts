@@ -85,8 +85,8 @@ export function useShareContent(i: ShareInput, format: ShareFormat, gap?: GapDat
 }
 
 /** Capture the card and open the system share sheet (image path); text-only fallback when sharing is unavailable. */
-export async function shareCaptured(view: RefObject<any>, message: string) {
-  const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
+export async function shareCaptured(view: RefObject<any>, message: string, size?: { width: number; height: number }) {
+  const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile', ...size });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: message, UTI: 'public.png' });
   } else {

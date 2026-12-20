@@ -262,7 +262,7 @@ views.dashboard=async()=>{
 
 /* ---------- Soru Takvimi ---------- */
 let QS={};let calTab='next';
-const blankQ=id=>({id,type:'choice',text:{tr:'',en:''},options:[{id:'a',tr:'',en:''},{id:'b',tr:'',en:''}],allowComment:true,category:'',status:'draft'});
+const blankQ=id=>({id,type:'choice',text:{tr:'',en:''},options:[{id:'a',tr:'',en:''},{id:'b',tr:'',en:''}],allowComment:true,category:'',status:'draft',quote:{tr:'',en:'',approved:false}});
 views.calendar=async()=>{
   const r=await api('/admin/questions'); QS={};arr(r,'questions','items').forEach(q=>{QS[q.id]=q});
   const td=todayId();
@@ -300,6 +300,7 @@ let ED=null,EDS=null;
 function openEditor(id,preset){
   const ex=QS[id]; ED=ex?JSON.parse(JSON.stringify(ex)):blankQ(id); ED.isNew=!ex; if(preset) Object.assign(ED,preset,{id});
   ED.sponsor=ED.sponsor||{name:'',url:'',logoUrl:''};
+  ED.quote=ED.quote||{tr:'',en:'',approved:false};
   renderEditor();
   if(ex) api('/admin/questions/'+id).then(r=>{if(ED&&ED.id===id&&EDS){collect();ED.auto=r.auto;ED.quality=r.question.quality||ED.quality;renderEditor()}}).catch(()=>{});
 }
@@ -326,6 +327,12 @@ function renderEditor(){
   <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="trans">EN'e çevir</button><button type="button" class="btn sm" data-act="gen-fill">✨ AI ile soru üret</button></div>
   ${q.type==='choice'?`<div class="row" style="justify-content:space-between"><h3>Seçenekler (2–4)</h3><button type="button" class="btn sm" data-act="addopt" ${q.options.length>=4?'disabled':''}>+ Ekle</button></div><div id="opts" style="margin-top:8px">${optRows(q.options)}</div>`:''}
   <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="allowComment" ${q.allowComment?'checked':''}> <span style="margin:0">Yorumlara izin ver</span></label>
+  <details ${q.quote.tr||q.quote.en?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Günün Sözü (isteğe bağlı)${q.quote.tr?(q.quote.approved?' · <span class="chip live">Onaylı</span>':' · <span class="chip draft">Onay bekliyor</span>'):''}</summary>
+  <label class="f"><span>Söz (TR, en çok 160)</span><textarea name="qtr" maxlength="160" rows="2">${esc(q.quote.tr)}</textarea></label>
+  <label class="f"><span>Quote (EN, max 160)</span><textarea name="qen" maxlength="160" rows="2">${esc(q.quote.en)}</textarea></label>
+  <div class="row" style="margin-bottom:10px"><button type="button" class="btn sm" data-act="qgen">✨ Sözü yeniden üret</button><button type="button" class="btn sm" data-act="qclear">Temizle</button>
+  <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="qok" ${q.quote.approved?'checked':''}> <span>Yayınlanmasını onayla</span></label></div>
+  <p class="dim" style="margin-bottom:10px">Özgün içerik, imza: One Question. Onaylanmayan söz uygulamada gösterilmez; soru söz olmadan da yayınlanabilir.</p></details>
   <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor (isteğe bağlı)</summary>
   <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm" data-act="kortbul">Kortbul doldur</button><button type="button" class="btn sm" data-act="sclear">Temizle</button></div>
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
@@ -341,6 +348,7 @@ function collect(){
   const f=$('#qf',EDS);if(!f)return ED;const q=ED;
   q.status=f.status.value;q.type=f.type.value;q.category=f.category.value.trim();q.text={tr:f.ttr.value.trim(),en:f.ten.value.trim()};q.allowComment=f.allowComment.checked;
   q.sponsor={name:f.sname.value.trim(),url:f.surl.value.trim(),logoUrl:f.slogo.value.trim()};
+  q.quote={tr:f.qtr.value.trim(),en:f.qen.value.trim(),approved:f.qok.checked};
   if(q.type==='choice'){const rows=$$('.optrow',f);q.options=rows.map((r,i)=>({id:'abcd'[i],tr:$('.o-tr',r).value.trim(),en:$('.o-en',r).value.trim()}))}
   if(q.isNew)q.id=f.date.value;return q;
 }
@@ -351,6 +359,8 @@ async function saveQ(btn){
   if(q.isNew&&QS[q.id]&&!await confirmDlg('Bu tarihte zaten bir soru var. Üzerine yazılsın mı?',{danger:true,ok:'Üzerine yaz'}))return;
   const body={text:q.text,type:q.type,allowComment:q.allowComment,category:q.category,status:q.status};
   if(q.type==='choice')body.options=q.options; if(q.sponsor.name)body.sponsor=q.sponsor;
+  if(!!q.quote.tr!==!!q.quote.en) return toast('Günün Sözü için TR ve EN birlikte gerekli (ya da ikisini de boş bırak)','err');
+  if(q.quote.tr)body.quote=q.quote;
   await busy(btn,async()=>{
     if(q.isNew&&!QS[q.id])await api('/admin/questions',{method:'POST',body:{id:q.id,...body}});else await api('/admin/questions/'+q.id,{method:'PUT',body});
     toast('Kaydedildi','ok');EDS?.close();route();
@@ -365,9 +375,9 @@ async function genModal(target){
       const drafts=arr(r,'questions','drafts','items');
       if(!drafts.length){box.innerHTML=emptyState('Taslak üretilemedi');return}
       let free=Array.from({length:60},(_,i)=>addDays(todayId(),i)).filter(d=>!QS[d]);
-      box.innerHTML=drafts.map((d,i)=>`<div class="item-card"><div class="body"><b>${esc(d.text?.tr)}</b><div class="dim">${esc(d.text?.en)}</div><div class="dim">${(d.options||[]).map(o=>esc(o.tr)).join(' · ')}</div></div>${target?`<button class="btn sm primary" data-use="${i}">Forma uygula</button>`:`<div><input type="date" aria-label="Tarih" value="${free[i]||''}" min="${todayId()}" style="width:150px;margin-bottom:6px"><button class="btn sm primary" data-use="${i}">Bu tarihe ekle</button></div>`}</div>`).join('');
+      box.innerHTML=drafts.map((d,i)=>`<div class="item-card"><div class="body"><b>${esc(d.text?.tr)}</b><div class="dim">${esc(d.text?.en)}</div><div class="dim">${(d.options||[]).map(o=>esc(o.tr)).join(' · ')}</div>${d.quote?.tr?`<div class="dim" style="margin-top:6px">💬 <i>${esc(d.quote.tr)}</i> · <span class="muted">${esc(d.quote.en)}</span></div>`:''}</div>${target?`<button class="btn sm primary" data-use="${i}">Forma uygula</button>`:`<div><input type="date" aria-label="Tarih" value="${free[i]||''}" min="${todayId()}" style="width:150px;margin-bottom:6px"><button class="btn sm primary" data-use="${i}">Bu tarihe ekle</button></div>`}</div>`).join('');
       box.onclick=async ev=>{const bt=ev.target.closest('[data-use]');if(!bt)return;const d=drafts[+bt.dataset.use];
-        const norm={text:d.text,type:d.type||'choice',options:d.options,allowComment:d.allowComment!==false,category:d.category||f.cat.value.trim()};
+        const norm={text:d.text,type:d.type||'choice',options:d.options,allowComment:d.allowComment!==false,category:d.category||f.cat.value.trim(),...(d.quote?.tr&&d.quote?.en?{quote:{tr:d.quote.tr,en:d.quote.en,approved:false}}:{})};
         if(target){Object.assign(ED,collect(),norm);s.close();renderEditor();return}
         const date=$('input',bt.parentNode).value;if(!date)return toast('Tarih seç','err');
         if(QS[date]&&!await confirmDlg('Bu tarihte zaten soru var. Üzerine yazılsın mı?',{danger:true}))return;
@@ -620,6 +630,10 @@ views.settings=async()=>{
 const A={
   kortbul:()=>{const f=$('#qf',EDS);if(!f)return;f.sname.value='Kortbul Raket Sporları';f.slogo.value=location.origin+'/assets/sponsor/kortbul.png'},
   sclear:()=>{const f=$('#qf',EDS);if(!f)return;f.sname.value='';f.surl.value='';f.slogo.value=''},
+  qclear:()=>{const f=$('#qf',EDS);if(!f)return;f.qtr.value='';f.qen.value='';f.qok.checked=false},
+  qgen:async el=>{const q=collect();if(!q.text.tr)return toast('Önce soru metnini yaz','err');
+    await busy(el,async()=>{const r=await api('/admin/ai/quote',{method:'POST',body:{text:q.text,previous:q.quote.tr||undefined}});
+      ED.quote={tr:r.quote.tr,en:r.quote.en,approved:false};renderEditor();toast('Yeni söz üretildi — onaylamayı unutma','ok')})},
   menu:()=>$('#side').classList.toggle('open'),
   logout:async(_,e)=>{e.preventDefault();await signOut(auth)},
   reload:()=>route(),
