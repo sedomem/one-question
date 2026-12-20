@@ -143,7 +143,8 @@ Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "cho
   const drafts: (QuestionInput & { status: 'draft' })[] = [];
   for (const d of arr as unknown[]) {
     // A bad quote never drops the question: it is just left out (admin can regenerate it).
-    let quote; try { const pq = parseQuote((d as any)?.quote); quote = pq && { ...pq, approved: false }; } catch { quote = undefined; }
+    // AI quotes are approved by default (owner decision 2026-12-21); the admin can untick approval in the editor.
+    let quote; try { const pq = parseQuote((d as any)?.quote); quote = pq && { ...pq, approved: true }; } catch { quote = undefined; }
     try { drafts.push({ ...validateQuestion({ ...(d as object), quote: undefined, status: 'draft', category: (d as any)?.category ?? category ?? '' }), quote, status: 'draft' }); } catch {}
   }
   return drafts;
@@ -181,7 +182,7 @@ admin.post('/ai/quote', async (c) => {
   const prompt = `Question (tr): ${JSON.stringify(text.tr)}${text.en ? `\nQuestion (en): ${JSON.stringify(text.en)}` : ''}${avoid.length ? `\nDo not repeat or closely paraphrase: ${JSON.stringify(avoid.slice(0, 20))}` : ''}`;
   const out = await adminAI(c.env, { system: QUOTE_SYSTEM, prompt, maxTokens: 200, json: true });
   let quote;
-  try { const pq = parseQuote(extractJson(out)); quote = pq && { ...pq, approved: false }; } catch { quote = undefined; }
+  try { const pq = parseQuote(extractJson(out)); quote = pq && { ...pq, approved: true }; } catch { quote = undefined; }
   if (!quote) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid quote');
   return c.json({ quote });
 });

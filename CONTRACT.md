@@ -76,8 +76,8 @@ Admin (ID token + `admins/{uid}` exists):
 - `POST /admin/bootstrap` (auth only; first admin, email must equal `ADMIN_EMAIL`)
 - `GET/POST/PUT/DELETE /admin/questions[/:id]` (list next 60 days + past 30)
 - `POST /admin/questions/import` {questions:[{date|id, text, type, options?, allowComment?, category?, status?(default draft), sponsor?}], overwrite?:false} → {created[], updated[], skipped[]}. Max 400. All-or-nothing validation: any invalid item → 400 `INVALID_IMPORT` with `error.details[{index,id?,code,message}]`, nothing written. Existing dates skipped unless overwrite:true.
-- `POST /admin/ai/generate` {category?, count} → draft questions TR+EN with options and a matching quote{tr,en, approved:false} (same AI call)
-- `POST /admin/ai/quote` {text{tr,en?}, previous?} → {quote{tr,en,approved:false}} — regenerate only the quote (on demand)
+- `POST /admin/ai/generate` {category?, count} → draft questions TR+EN with options and a matching quote{tr,en, approved:true} (same AI call; admin can untick)
+- `POST /admin/ai/quote` {text{tr,en?}, previous?} → {quote{tr,en,approved:true}} — regenerate only the quote (on demand)
 - `POST /admin/ai/translate` {text, from, to}
 - `POST /admin/ai/summary/:questionId` → writes `aiSummary` per country-free overview
 - `GET /admin/moderation` (pending answers + open reports) ; `POST /admin/moderation/:answerId` {action:'approve'|'hide'|'ban'}

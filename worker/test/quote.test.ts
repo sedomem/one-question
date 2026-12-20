@@ -36,7 +36,7 @@ describe('Günün Sözü: publicQuote', () => {
 
 describe('Günün Sözü: generateDrafts (same AI call)', () => {
   beforeEach(() => { ai.out = ''; });
-  it('each draft gets its own matching quote, as unapproved draft', async () => {
+  it('each draft gets its own matching quote, approved by default', async () => {
     ai.out = JSON.stringify([
       { ...base, quote: { tr: 'Mutluluk fark edebildiklerimizde saklıdır.', en: 'Happiness lies in what we notice.' } },
       { ...base, text: { tr: 'Soru 2?', en: 'Q2?' }, quote: { tr: 'Söz 2', en: 'Quote 2' } },
@@ -45,7 +45,7 @@ describe('Günün Sözü: generateDrafts (same AI call)', () => {
     const d = await generateDrafts(env, 3);
     expect(d).toHaveLength(3);
     expect(d.map((x) => [x.text.tr, x.quote?.tr])).toEqual([['Sence insanı en çok ne mutlu eder?', 'Mutluluk fark edebildiklerimizde saklıdır.'], ['Soru 2?', 'Söz 2'], ['Soru 3?', 'Söz 3']]);
-    expect(d.every((x) => x.quote?.approved === false && x.status === 'draft')).toBe(true);
+    expect(d.every((x) => x.quote?.approved === true && x.status === 'draft')).toBe(true);
   });
   it('bad or missing quote never drops the question', async () => {
     ai.out = JSON.stringify([{ ...base, quote: { tr: 'x'.repeat(500), en: 'y' } }, { ...base }, { ...base, quote: { tr: 'yalnız TR' } }]);
@@ -53,8 +53,8 @@ describe('Günün Sözü: generateDrafts (same AI call)', () => {
     expect(d).toHaveLength(3);
     expect(d.every((x) => x.quote === undefined)).toBe(true);
   });
-  it('a model cannot pre-approve its own quote', async () => {
-    ai.out = JSON.stringify([{ ...base, quote: { tr: 'a', en: 'b', approved: true } }]);
-    expect((await generateDrafts(env, 1))[0].quote?.approved).toBe(false);
+  it('approval is set by the server, not by the model output', async () => {
+    ai.out = JSON.stringify([{ ...base, quote: { tr: 'a', en: 'b', approved: false } }]);
+    expect((await generateDrafts(env, 1))[0].quote?.approved).toBe(true);
   });
 });

@@ -262,7 +262,7 @@ views.dashboard=async()=>{
 
 /* ---------- Soru Takvimi ---------- */
 let QS={};let calTab='next';
-const blankQ=id=>({id,type:'choice',text:{tr:'',en:''},options:[{id:'a',tr:'',en:''},{id:'b',tr:'',en:''}],allowComment:true,category:'',status:'draft',quote:{tr:'',en:'',approved:false}});
+const blankQ=id=>({id,type:'choice',text:{tr:'',en:''},options:[{id:'a',tr:'',en:''},{id:'b',tr:'',en:''}],allowComment:true,category:'',status:'draft',quote:{tr:'',en:'',approved:true}});
 views.calendar=async()=>{
   const r=await api('/admin/questions'); QS={};arr(r,'questions','items').forEach(q=>{QS[q.id]=q});
   const td=todayId();
@@ -300,7 +300,7 @@ let ED=null,EDS=null;
 function openEditor(id,preset){
   const ex=QS[id]; ED=ex?JSON.parse(JSON.stringify(ex)):blankQ(id); ED.isNew=!ex; if(preset) Object.assign(ED,preset,{id});
   ED.sponsor=ED.sponsor||{name:'',url:'',logoUrl:''};
-  ED.quote=ED.quote||{tr:'',en:'',approved:false};
+  ED.quote=ED.quote||{tr:'',en:'',approved:true};
   renderEditor();
   if(ex) api('/admin/questions/'+id).then(r=>{if(ED&&ED.id===id&&EDS){collect();ED.auto=r.auto;ED.quality=r.question.quality||ED.quality;renderEditor()}}).catch(()=>{});
 }
@@ -332,7 +332,7 @@ function renderEditor(){
   <label class="f"><span>Quote (EN, max 160)</span><textarea name="qen" maxlength="160" rows="2">${esc(q.quote.en)}</textarea></label>
   <div class="row" style="margin-bottom:10px"><button type="button" class="btn sm" data-act="qgen">✨ Sözü yeniden üret</button><button type="button" class="btn sm" data-act="qclear">Temizle</button>
   <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="qok" ${q.quote.approved?'checked':''}> <span>Yayınlanmasını onayla</span></label></div>
-  <p class="dim" style="margin-bottom:10px">Özgün içerik, imza: One Question. Onaylanmayan söz uygulamada gösterilmez; soru söz olmadan da yayınlanabilir.</p></details>
+  <p class="dim" style="margin-bottom:10px">Özgün içerik, imza: One Question. Söz varsayılan olarak onaylıdır; kutuyu kaldırırsan uygulamada gösterilmez. Soru söz olmadan da yayınlanabilir.</p></details>
   <details ${q.sponsor.name?'open':''}><summary class="muted" style="cursor:pointer;margin-bottom:10px">Sponsor (isteğe bağlı)</summary>
   <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm" data-act="kortbul">Kortbul doldur</button><button type="button" class="btn sm" data-act="sclear">Temizle</button></div>
   <label class="f"><span>Ad</span><input type="text" name="sname" value="${esc(q.sponsor.name)}"></label><label class="f"><span>URL</span><input type="url" name="surl" value="${esc(q.sponsor.url)}"></label><label class="f"><span>Logo URL</span><input type="url" name="slogo" value="${esc(q.sponsor.logoUrl)}"></label></details>
@@ -377,7 +377,7 @@ async function genModal(target){
       let free=Array.from({length:60},(_,i)=>addDays(todayId(),i)).filter(d=>!QS[d]);
       box.innerHTML=drafts.map((d,i)=>`<div class="item-card"><div class="body"><b>${esc(d.text?.tr)}</b><div class="dim">${esc(d.text?.en)}</div><div class="dim">${(d.options||[]).map(o=>esc(o.tr)).join(' · ')}</div>${d.quote?.tr?`<div class="dim" style="margin-top:6px">💬 <i>${esc(d.quote.tr)}</i> · <span class="muted">${esc(d.quote.en)}</span></div>`:''}</div>${target?`<button class="btn sm primary" data-use="${i}">Forma uygula</button>`:`<div><input type="date" aria-label="Tarih" value="${free[i]||''}" min="${todayId()}" style="width:150px;margin-bottom:6px"><button class="btn sm primary" data-use="${i}">Bu tarihe ekle</button></div>`}</div>`).join('');
       box.onclick=async ev=>{const bt=ev.target.closest('[data-use]');if(!bt)return;const d=drafts[+bt.dataset.use];
-        const norm={text:d.text,type:d.type||'choice',options:d.options,allowComment:d.allowComment!==false,category:d.category||f.cat.value.trim(),...(d.quote?.tr&&d.quote?.en?{quote:{tr:d.quote.tr,en:d.quote.en,approved:false}}:{})};
+        const norm={text:d.text,type:d.type||'choice',options:d.options,allowComment:d.allowComment!==false,category:d.category||f.cat.value.trim(),...(d.quote?.tr&&d.quote?.en?{quote:{tr:d.quote.tr,en:d.quote.en,approved:true}}:{})};
         if(target){Object.assign(ED,collect(),norm);s.close();renderEditor();return}
         const date=$('input',bt.parentNode).value;if(!date)return toast('Tarih seç','err');
         if(QS[date]&&!await confirmDlg('Bu tarihte zaten soru var. Üzerine yazılsın mı?',{danger:true}))return;
@@ -633,7 +633,7 @@ const A={
   qclear:()=>{const f=$('#qf',EDS);if(!f)return;f.qtr.value='';f.qen.value='';f.qok.checked=false},
   qgen:async el=>{const q=collect();if(!q.text.tr)return toast('Önce soru metnini yaz','err');
     await busy(el,async()=>{const r=await api('/admin/ai/quote',{method:'POST',body:{text:q.text,previous:q.quote.tr||undefined}});
-      ED.quote={tr:r.quote.tr,en:r.quote.en,approved:false};renderEditor();toast('Yeni söz üretildi — onaylamayı unutma','ok')})},
+      ED.quote={tr:r.quote.tr,en:r.quote.en,approved:true};renderEditor();toast('Yeni söz üretildi','ok')})},
   menu:()=>$('#side').classList.toggle('open'),
   logout:async(_,e)=>{e.preventDefault();await signOut(auth)},
   reload:()=>route(),
