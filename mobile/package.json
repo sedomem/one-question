@@ -60,7 +60,9 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "release-check": "node scripts/release-check.mjs",
+    "eas-build-post-install": "node scripts/release-check.mjs --eas"
   },
   "private": true
 }
