@@ -1,0 +1,32 @@
+name: Release 2.2.0 (Android + iOS build and store submit)
+
+on:
+  push:
+    branches: ['main']
+    paths: ['mobile/.eas/workflows/release-2-2-0.yml']
+
+jobs:
+  build_android:
+    type: build
+    params:
+      platform: android
+      profile: production
+  build_ios:
+    type: build
+    params:
+      platform: ios
+      profile: production
+  submit_android:
+    needs: [build_android]
+    type: submit
+    params:
+      platform: android
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: production
+  submit_ios:
+    needs: [build_ios]
+    type: submit
+    params:
+      platform: ios
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production
