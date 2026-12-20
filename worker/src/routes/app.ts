@@ -12,7 +12,7 @@ import { normalizeCountry, answerStatPaths } from '../lib/geo';
 import { compareStats, popularCountries, COMPARE_TYPES, OPTION_IDS } from '../lib/compare';
 import {
   ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey, privacyStats,
-  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup, obj,
+  checkId, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, REPORT_REASONS, jsonBody, chunk, WRITE_BATCH, type AgeGroup, obj, publicQuote,
 } from '../lib/util';
 
 const app = new Hono<AppEnv>();
@@ -40,7 +40,7 @@ app.get('/v1/today', async (c) => {
   const question = live
     ? {
         id: q.id, ...stripQuestion(q.data),
-        display: { text: pickLang(q.data.text, lang), options: (q.data.options ?? []).map((o: any) => ({ id: o.id, text: pickLang(o, lang) })) },
+        display: { text: pickLang(q.data.text, lang), quote: pickQuote(q.data.quote, lang), options: (q.data.options ?? []).map((o: any) => ({ id: o.id, text: pickLang(o, lang) })) },
       }
     : null;
   const out = {
@@ -55,9 +55,12 @@ async function sha256Hex(s: string) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+const pickQuote = (v: unknown, lang: string) => { const pq = publicQuote(v); return pq ? pickLang(pq, lang) : null; };
 function stripQuestion(q: Record<string, any>) {
-  const { suggestionId, ...rest } = q;
-  return rest;
+  const { suggestionId, quote, ...rest } = q;
+  // Günün Sözü: only approved quotes are public; missing on old questions → field omitted.
+  const pq = publicQuote(quote);
+  return pq ? { ...rest, quote: pq } : rest;
 }
 
 app.get('/v1/config', async (c) => {

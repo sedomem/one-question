@@ -177,6 +177,25 @@ export interface QuestionInput {
   text: { tr: string; en: string }; type: 'choice' | 'text'; options?: { id: string; tr: string; en: string }[];
   allowComment: boolean; category: string; status: 'draft' | 'scheduled' | 'live' | 'archived';
   sponsor?: { name: string; url: string; logoUrl: string };
+  /** Günün Sözü: optional, bilingual, original (no author attribution). Shown in the app only when approved. */
+  quote?: DailyQuote;
+}
+export interface DailyQuote { tr: string; en: string; approved: boolean; type: 'original' }
+export const QUOTE_MAX = 160;
+/** Parses an optional `quote` field. Empty/partial → undefined (question still valid without a quote). */
+export function parseQuote(v: unknown, approvedDefault = false): DailyQuote | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const q = v as Record<string, unknown>;
+  const tr = str(q.tr, 'quote_tr', { optional: true, max: QUOTE_MAX });
+  const en = str(q.en, 'quote_en', { optional: true, max: QUOTE_MAX });
+  if (!tr || !en) return undefined;
+  return { tr, en, approved: q.approved === undefined ? approvedDefault : q.approved === true, type: 'original' };
+}
+/** Public view of a stored quote: only approved, complete quotes leave the server. Old docs without `quote` → null. */
+export function publicQuote(v: unknown): { tr: string; en: string } | null {
+  if (!v || typeof v !== 'object') return null;
+  const q = v as Record<string, unknown>;
+  return q.approved === true && typeof q.tr === 'string' && q.tr && typeof q.en === 'string' && q.en ? { tr: q.tr, en: q.en } : null;
 }
 export function validateQuestion(body: unknown, statusDefault: QuestionInput['status'] = 'draft'): QuestionInput {
   const b = obj(body);
@@ -199,7 +218,7 @@ export function validateQuestion(body: unknown, statusDefault: QuestionInput['st
     if (name) sponsor = { name, url: str(s.url, 'sponsor_url', { optional: true, max: 500 }) ?? '', logoUrl: str(s.logoUrl, 'sponsor_logo', { optional: true, max: 500 }) ?? '' };
   }
   return {
-    text, type, options, status, sponsor,
+    text, type, options, status, sponsor, quote: parseQuote(b.quote),
     allowComment: b.allowComment === undefined ? true : !!b.allowComment,
     category: str(b.category, 'category', { optional: true, max: 60 }) ?? '',
   };

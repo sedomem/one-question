@@ -4,7 +4,7 @@ import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer
 import type { Write } from '../lib/firestore';
 import { adminAI, adminTranslate, translate, smartModel } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
-import { ApiError, bad, obj, str, oneOf, int, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
+import { ApiError, bad, obj, str, oneOf, int, parseQuote, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 import { QUALITY_CRITERIA, qualityTotal, autoMetrics, type QualityScores } from '../lib/quality';
 import { buildCardData } from '../lib/cards';
@@ -90,7 +90,7 @@ admin.put('/questions/:id/quality', async (c) => {
 function questionFields(q: QuestionInput) {
   return {
     text: q.text, type: q.type, options: q.type === 'choice' ? q.options : null,
-    allowComment: q.allowComment, category: q.category, status: q.status, sponsor: q.sponsor ?? null, updatedAt: now(),
+    allowComment: q.allowComment, category: q.category, status: q.status, sponsor: q.sponsor ?? null, quote: q.quote ?? null, updatedAt: now(),
   };
 }
 admin.post('/questions', async (c) => {
@@ -128,17 +128,23 @@ admin.delete('/questions/:id', async (c) => {
 const GEN_SYSTEM = `You write daily questions for "One Question", an app where the whole world answers one question per day and compares answers by country, city, gender and age.
 Good questions are short (max 120 chars), universal, non-political, non-religious, safe for ages 13+, fun or thought-provoking, and produce interesting differences between countries.
 Each question has 2-4 short answer options (max 40 chars each). Provide natural Turkish (tr) and English (en) for everything.
+Each question also gets a "quote" (Günün Sözü): ONE original, short (max 110 chars), thought-provoking sentence tied directly to that question's theme.
+Quote rules: write it yourself — never attribute it to or imitate a real author or famous person, no names, no quotation marks; avoid motivational clichés; vary style and structure between questions;
+natural Turkish (tr) with an English (en) that keeps the same meaning (not word-for-word).
 Reply ONLY with a JSON array, no prose.`;
-export async function generateDrafts(env: Env, count: number, category?: string, seed?: string) {
+export async function generateDrafts(env: Env, count: number, category?: string, seed?: string, avoidQuotes: string[] = []) {
+  const avoid = avoidQuotes.length ? `\nDo not repeat or closely paraphrase these recent quotes: ${JSON.stringify(avoidQuotes.slice(0, 20))}` : '';
   const prompt = `${seed ? `Turn this user suggestion into a polished question: "${seed}"\n` : ''}Generate ${count} question(s)${category ? ` in category "${category}"` : ''}.
-Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "choice", "options": [{"id": "a", "tr": string, "en": string}, ...], "allowComment": true}]`;
-  const out = await adminAI(env, { system: GEN_SYSTEM, prompt, maxTokens: 400 + count * 350, json: true });
+Schema: [{"category": string, "text": {"tr": string, "en": string}, "type": "choice", "options": [{"id": "a", "tr": string, "en": string}, ...], "allowComment": true, "quote": {"tr": string, "en": string}}]${avoid}`;
+  const out = await adminAI(env, { system: GEN_SYSTEM, prompt, maxTokens: 400 + count * 420, json: true });
   let arr: unknown;
   try { arr = extractJson(out); } catch { throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned invalid JSON'); }
   if (!Array.isArray(arr)) arr = [arr];
   const drafts: (QuestionInput & { status: 'draft' })[] = [];
   for (const d of arr as unknown[]) {
-    try { drafts.push({ ...validateQuestion({ ...(d as object), status: 'draft', category: (d as any)?.category ?? category ?? '' }), status: 'draft' }); } catch {}
+    // A bad quote never drops the question: it is just left out (admin can regenerate it).
+    let quote; try { const pq = parseQuote((d as any)?.quote); quote = pq && { ...pq, approved: false }; } catch { quote = undefined; }
+    try { drafts.push({ ...validateQuestion({ ...(d as object), quote: undefined, status: 'draft', category: (d as any)?.category ?? category ?? '' }), quote, status: 'draft' }); } catch {}
   }
   return drafts;
 }
@@ -146,9 +152,38 @@ admin.post('/ai/generate', async (c) => {
   const b = await jsonBody(c);
   const count = int(b.count, 'count', { optional: true, min: 1, max: 10 }) ?? 5;
   const category = str(b.category, 'category', { optional: true, max: 60 });
-  const drafts = await generateDrafts(c.env, count, category);
+  const drafts = await generateDrafts(c.env, count, category, undefined, await recentQuotes(c.env));
   if (!drafts.length) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid drafts');
   return c.json({ drafts });
+});
+/** Turkish texts of quotes stored in the last 30 / next 30 days, so the AI can avoid repeats. Best effort. */
+async function recentQuotes(env: Env): Promise<string[]> {
+  const t = todayId();
+  try {
+    const docs = await fsOf(env).query({
+      collection: 'questions', select: ['quote'],
+      where: [['__name__', 'GREATER_THAN_OR_EQUAL', `questions/${addDays(t, -30)}`], ['__name__', 'LESS_THAN_OR_EQUAL', `questions/${addDays(t, 30)}`]],
+    });
+    return docs.map((d) => (d.data as any).quote?.tr).filter((x): x is string => typeof x === 'string' && !!x).slice(-20);
+  } catch { return []; }
+}
+const QUOTE_SYSTEM = `You write "Günün Sözü" (quote of the day) for "One Question", an app where the world answers one question per day.
+Write ONE original, short (max 110 chars), thought-provoking sentence tied directly to the given question's theme.
+Never attribute it to or imitate a real author or famous person, no names, no quotation marks; avoid motivational clichés.
+Natural Turkish (tr) and an English (en) with the same meaning. Reply ONLY with JSON: {"tr": string, "en": string}.`;
+// Regenerate only the quote for one question (on demand from the editor; the normal flow gets quotes from /ai/generate).
+admin.post('/ai/quote', async (c) => {
+  const b = obj(await jsonBody(c));
+  const t = obj(b.text);
+  const text = { tr: str(t.tr, 'text_tr', { max: 300 })!, en: str(t.en, 'text_en', { optional: true, max: 300 }) ?? '' };
+  const previous = str(b.previous, 'previous', { optional: true, max: 300 });
+  const avoid = [...(previous ? [previous] : []), ...(await recentQuotes(c.env))];
+  const prompt = `Question (tr): ${JSON.stringify(text.tr)}${text.en ? `\nQuestion (en): ${JSON.stringify(text.en)}` : ''}${avoid.length ? `\nDo not repeat or closely paraphrase: ${JSON.stringify(avoid.slice(0, 20))}` : ''}`;
+  const out = await adminAI(c.env, { system: QUOTE_SYSTEM, prompt, maxTokens: 200, json: true });
+  let quote;
+  try { const pq = parseQuote(extractJson(out)); quote = pq && { ...pq, approved: false }; } catch { quote = undefined; }
+  if (!quote) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid quote');
+  return c.json({ quote });
 });
 admin.post('/ai/translate', async (c) => {
   const b = await jsonBody(c);

@@ -18,6 +18,11 @@ export const sharingEn = {
   gapNotEnough: 'Not enough answers yet to compare your country with the world.',
   gapNoCountry: 'Your country is needed for this format.',
   gapError: 'Could not load the comparison. Check your connection.',
+  quoteLabel: 'Quote of the day',
+  quoteSign: 'One Question',
+  quoteShare: 'Share the quote of the day',
+  quoteShareTitle: 'Share the quote',
+  quoteMessage: '"{quote}" — One Question',
 };
 export const sharingTr = {
   title: 'Paylaş',
@@ -39,4 +44,9 @@ export const sharingTr = {
   gapNotEnough: 'Ülkeni dünyayla karşılaştırmak için henüz yeterli cevap yok.',
   gapNoCountry: 'Bu biçim için ülke bilgin gerekli.',
   gapError: 'Karşılaştırma yüklenemedi. Bağlantını kontrol et.',
+  quoteLabel: 'Günün Sözü',
+  quoteSign: 'One Question',
+  quoteShare: 'Günün sözünü paylaş',
+  quoteShareTitle: 'Sözü paylaş',
+  quoteMessage: '"{quote}" — One Question',
 };
