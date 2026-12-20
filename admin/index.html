@@ -77,6 +77,8 @@ textarea{min-height:76px;resize:vertical}
 .day.empty{border-style:dashed;background:transparent}
 .day .d{font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .day .t{color:var(--text2);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.day .qt{color:var(--text3);font-size:12px;font-style:italic;border-top:1px solid var(--border);padding-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.day .qt.off{opacity:.55;text-decoration:line-through}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
 .tab{padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text2)}
 .tab.on{background:rgba(60,175,246,.14);color:var(--primary);border-color:transparent}
@@ -274,7 +276,7 @@ views.calendar=async()=>{
   $('#view').innerHTML=head('Soru Takvimi',`<button class="btn" data-act="imp">⬆️ İçe aktar (JSON)</button><input type="file" id="impf" accept=".json,application/json" hidden><button class="btn" data-act="gen">✨ AI ile soru üret</button><button class="btn primary" data-act="newq">+ Yeni soru</button>`)+
   (empties.length?`<div class="banner" role="alert">⚠️ Önümüzdeki 14 günün <b>${empties.length}</b> gününde soru yok: ${empties.slice(0,5).map(d=>fmtDate(d,{day:'numeric',month:'short'})).join(', ')}${empties.length>5?'…':''}</div>`:`<div class="banner good">Önümüzdeki 14 gün dolu.</div>`)+
   `<div class="tabs"><button class="tab ${calTab==='next'?'on':''}" data-act="tab" data-v="next">Önümüzdeki 60 gün</button><button class="tab ${calTab==='past'?'on':''}" data-act="tab" data-v="past">Geçmiş 30 gün</button></div>
-  <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span>${q?.quality?.total?`<span class="chip" title="Kalite puanı">★ ${esc(q.quality.total)}</span> `:''}<span class="chip ${s}">${lbl[s]||s}</span></span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span></button>`}).join('')}</div>`;
+  <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span>${q?.quality?.total?`<span class="chip" title="Kalite puanı">★ ${esc(q.quality.total)}</span> `:''}<span class="chip ${s}">${lbl[s]||s}</span></span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span>${q?.quote?.tr?`<span class="qt ${q.quote.approved===false?'off':''}" title="${q.quote.approved===false?'Günün Sözü (onaysız, uygulamada görünmez)':'Günün Sözü'}">💬 ${esc(q.quote.tr)}</span>`:''}</button>`}).join('')}</div>`;
   $('#impf').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importQuestions(f)});
   const dl=location.hash.split('/')[2]; if(dl&&/^\d{4}-\d\d-\d\d$/.test(dl)){ history.replaceState(null,'','#/calendar'); openEditor(dl); }
 };
