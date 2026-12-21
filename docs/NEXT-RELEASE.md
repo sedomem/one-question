@@ -16,6 +16,8 @@ Bir sonraki mağaza sürümünde yapılacak ve birlikte gönderilecek işler. He
   - Uygulama içi ekran kaydından App Preview videosu.
   - İsteğe bağlı header görseli.
   - Anahtar kelime verisi için Apple Search Ads Basic denemesi.
+- [ ] **AB/İngiltere/İsviçre rıza mesajı (AdMob CMP):** Uygulamada Google UMP SDK zaten var (`mobile/src/services/ads.ts`, `AdsConsent.gatherConsent`).
+  Eksik olan, AdMob → Gizlilik ve mesajlaşma bölümünde GDPR (AB tüzükleri) mesajının oluşturulup yayınlanması. Bu bir AdMob ayarı; kod değişikliği gerekmeyebilir. Önce doğrulanmalı. Mesaj yayınlanınca test cihazında AEA konumuyla rıza formu kontrol edilmeli.
 - [ ] **Aynı günün istatistikleri herkese açık okunabiliyor:** 2.1'den 2.2'ye ertelenmişti ve hâlâ açık.
 
 ## Yayın öncesi
