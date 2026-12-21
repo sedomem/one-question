@@ -55,8 +55,8 @@ export function QuoteCard({ question }: { question: Question }) {
 
 const SIDE = CARD_WIDTH; // 360 dp → captured at 1080×1080 px
 
-/** Square (1:1) branded card, always dark brand styling. Ref = the capturable View. */
-const QuoteShareCardView = forwardRef<any, { text: string; link: string }>(function QuoteShareCardView({ text, link }, ref) {
+/** Square (1:1) branded card, always dark brand styling. No URL on the image (owner request); the link travels in the share text. */
+const QuoteShareCardView = forwardRef<any, { text: string }>(function QuoteShareCardView({ text }, ref) {
   const { d, upper } = useI18n();
   return (
     <View ref={ref} collapsable={false} style={styles.square}>
@@ -77,9 +77,6 @@ const QuoteShareCardView = forwardRef<any, { text: string; link: string }>(funct
           — {d.sharing.quoteSign}
         </Txt>
       </View>
-      <Txt v="tiny" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: dark.primary }}>
-        {link}
-      </Txt>
     </View>
   );
 });
@@ -112,7 +109,7 @@ function QuoteShareSheet({ visible, onClose, questionId, text }: { visible: bool
         accessibilityLabel={`${d.sharing.previewLabel}: ${message}`}
         style={{ width: SIDE * scale, height: SIDE * scale, alignSelf: 'center', overflow: 'hidden', borderRadius: 24 * scale }}>
         <View style={{ width: SIDE, height: SIDE, transform: [{ translateX: -(SIDE * (1 - scale)) / 2 }, { translateY: -(SIDE * (1 - scale)) / 2 }, { scale }] }}>
-          <QuoteShareCardView ref={view} text={text} link={link} />
+          <QuoteShareCardView ref={view} text={text} />
         </View>
       </View>
       <View style={{ gap: space(2), marginTop: space(4) }}>
