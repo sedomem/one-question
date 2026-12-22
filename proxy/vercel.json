@@ -1,5 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/(.*)", "destination": "https://still-dawn-6f56.sedomem.workers.dev/$1" }
-  ]
-}

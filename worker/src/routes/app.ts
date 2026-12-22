@@ -206,10 +206,7 @@ auth.post('/location', async (c) => {
   await c.env.OQ_KV.put(rl, String(usedLoc + 1), { expirationTtl: 3600 });
   const lat = Math.round(num(b.lat, 'lat', -90, 90) * 100) / 100;
   const lon = Math.round(num(b.lon, 'lon', -180, 180) * 100) / 100;
-  // Behind the Vercel proxy (proxy/vercel.json) `cf` describes Vercel's egress, not the user.
-  const cf = c.req.header('x-vercel-id')
-    ? { country: c.req.header('x-vercel-ip-country'), city: undefined }
-    : ((c.req.raw as any).cf as { country?: string; city?: string } | undefined);
+  const cf = (c.req.raw as any).cf as { country?: string; city?: string } | undefined;
   let country = '', city = '';
   try {
     const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
