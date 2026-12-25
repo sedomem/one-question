@@ -87,14 +87,14 @@ export class MemFs {
         if (pc?.updateTime && (!cur || iso(cur.v) !== pc.updateTime)) return fail(400, 'FAILED_PRECONDITION');
       }
       this.commits.push(body.writes);
-      for (const w of body.writes) this.apply(w);
-      return Response.json({});
+      return Response.json({ writeResults: body.writes.map((w: any) => ({ transformResults: this.apply(w) })) });
     }
     this.reads++;
     return this.rows.has(rel(u)) ? Response.json(wire(rel(u))) : fail(404, 'NOT_FOUND');
   };
-  private apply(w: any) {
-    if (w.delete) return void this.rows.delete(rel(w.delete));
+  private apply(w: any): any[] {
+    const results: any[] = [];
+    if (w.delete) { this.rows.delete(rel(w.delete)); return results; }
     const p = rel(w.update?.name ?? w.transform.document);
     let fields: any = structuredClone(this.rows.get(p)?.fields ?? {});
     const at = (root: any, segs: string[], create: boolean) => {
@@ -114,8 +114,10 @@ export class MemFs {
     for (const t of w.updateTransforms ?? w.transform?.fieldTransforms ?? []) {
       const segs = splitPath(t.fieldPath), m = at(fields, segs, true), k = segs.at(-1)!;
       m[k] = { integerValue: String(Number(m[k]?.integerValue ?? 0) + Number(t.increment.integerValue)) };
+      results.push(m[k]);
     }
     this.rows.set(p, { fields, v: this.ver++ });
+    return results;
   }
 }
 

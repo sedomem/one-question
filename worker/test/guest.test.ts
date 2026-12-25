@@ -42,9 +42,9 @@ describe('guest answers', () => {
     expect((await say()).json).toMatchObject({ streak: { streak: 4 }, stats: { byCountry: {} } });
     expect(h.db.get('users/g1')!.totalAnswers).toBe(4);
   });
-  it('20 guest answers per network and day, also under parallel requests; members are not affected', async () => {
+  it('50 guest answers per network and day, also under parallel requests; members are not affected', async () => {
     const r: any[] = [];
-    for (let i = 0; i < 19; i++) r.push(await say({}, { as: `anon:x${i}`, country: 'TR' }));
+    for (let i = 0; i < 49; i++) r.push(await say({}, { as: `anon:x${i}`, country: 'TR' }));
     expect(r.every((x) => x.status === 200)).toBe(true);
     const p = await Promise.all(['p1', 'p2', 'p3'].map((x) => say({}, { as: `anon:${x}`, country: 'TR' })));
     expect(p.filter((x) => x.status === 200)).toHaveLength(1);

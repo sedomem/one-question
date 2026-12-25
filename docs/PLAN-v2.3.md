@@ -17,7 +17,7 @@ Onaylı kapsam: A1–A9, B1–B9, C1, C2, C4, C5, C7. **Kapsam dışı:** grupla
 - `POST /v1/answers` ek gövde alanları: `ageConfirmed?: true`, `lang?: 'tr'|'en'`. Anonim kullanıcı için: profil/nickname aranmaz; `ageConfirmed !== true` → 400 `AGE_CONFIRM_REQUIRED`; yorum gönderilirse 403 `PROFILE_REQUIRED`; `type:'text'` soruda 403 `PROFILE_REQUIRED`. users/{uid} yoksa aynı commit'te oluşturulur: `{guest:true, lang, country, countrySource, streak.., freezes:0, suggestCredits:0, totalAnswers, createdAt}` (nickname YOK).
 - Misafir cevabı `status:'guest'`, `nickname:null`. Bu sayede mevcut `status=='visible'` sorgularının (liste, teaser, liderlik) hiçbirine girmez. İstatistiğe (total, byOption, byCountry) girer.
 - Ülke: users'ta ülke yoksa (misafir VEYA üye) `request.cf.country` geçerli ISO ise kullanılır, `countrySource:'ip'`, city null. Yoksa mevcut 403 `LOCATION_REQUIRED`. 'ip' byCountry'ye sayılır, byCity'ye sayılmaz; 'manual' davranışı aynı.
-- Kötüye kullanım: misafir cevabında günlük IP sınırı 20: `guestIps/{day}_{sha256(day|ip|FIREBASE_SA private key'inden türetilmiş tuz)}` sayaç; aşınca 429 `GUEST_LIMIT`. Ham IP saklanmaz; cron gün <= bugün-2 olanları siler. 12 ay etkin olmayan misafirler (cevap ve pushTokens.lastSeenAt/updatedAt yok) cron'da `deleteAccount` ile küçük partiler hâlinde silinir.
+- Kötüye kullanım: misafir cevabında günlük IP sınırı 50 (operatör NAT'ı): `guestIps/{day}_{sha256(day|ip|FIREBASE_SA private key'inden türetilmiş tuz)}` sayaç; aşınca 429 `GUEST_LIMIT`. Ham IP saklanmaz; cron gün <= bugün-2 olanları siler. 12 ay etkin olmayan misafirler (cevap ve pushTokens.lastSeenAt/updatedAt yok) cron'da `deleteAccount` ile küçük partiler hâlinde silinir.
 - Misafir şunları kullanabilir: /me, POST /answers, /stats, /discover, /compare*, /friend/*, /push/register, /location/manual, /account (DELETE). Diğer tüm uçlar (GET /answers, translate, likes, reports, blocks, suggestions, GPS location) anonim için 403 `PROFILE_REQUIRED`. Ülke bugünkü cevaptan sonra değişirse istatistik yeniden yazılmaz.
 - `GET /v1/me` anonimde `guest:true` döner. 
 - **Yükseltme:** istemci `linkWithCredential` → uid aynı kalır. `POST /v1/profile` ilk nickname yazımında `guest` alanını kaldırır. Misafirken verilen cevaplar ASLA sonradan yayımlanmaz: `status:'guest'` kalır (istatistik, geçmiş, seri ve totalAnswers'ta sayılır).
@@ -54,7 +54,7 @@ Onaylı kapsam: A1–A9, B1–B9, C1, C2, C4, C5, C7. **Kapsam dışı:** grupla
 - Sıra: seçim → diğerleri geri çekilir + hafif haptik → 500 ms bekleyiş → tek hareketle açılış; "nokta" motifi (logodaki soru işaretinin noktası = senin cevabın) kalabalıktaki yerine gider. Çoğunluk/azınlık için farklı haptik ve farklı iki notalı ses. Yalnız yeni cevaptan hemen sonra; ekrana dönüşte oynamaz. Paket `expo-audio`; sessiz modda çalmaz, müziği kesmez; Ayarlar'da "Ses" anahtarı. RECORD_AUDIO / FOREGROUND_SERVICE izinleri manifestte OLMAMALI.
 
 ## 8. Seri ve geri sayım (C5)
-- 20:00 push: canlı seri ≥2 ise TR "🔥 {n} günlük serin bu gece bitiyor" / EN eşdeğeri; değilse mevcut metin.
+- 20:00 push: canlı seri ≥2 ise TR "🔥 {n} günlük serin bu gece bitiyor" (dondurma hakkı varsa "🔥 {n} günlük serin seni bekliyor") / EN eşdeğeri; değilse mevcut metin.
 - İstemci: sonuçtan sonra "Yarının sorusu" geri sayımı; dün kaçırılmış, freezes=0 ve seri kurtarılabilirken bilgi kartı → Profil'deki mevcut ödüllü dondurma akışına yönlendirir (Bugün ekranında reklam açılmaz).
 - İlk sonuçtan sonra bağlam içi bildirim izni kartı (misafir dahil). Eski "kayıttan hemen sonra izin" kaldırılır.
 

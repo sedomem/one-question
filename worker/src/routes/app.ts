@@ -13,6 +13,7 @@ import { answerStatsWrite, ensureRaw, publicStats, publishStats, readRaw, readRa
 import { countEvents, parseClientError, parseEvents, saveClientError, sha256Hex } from '../lib/events';
 import { clearSuggestedBy, guestIpPath, guestIpWrite, guestMayCall, memberOrThrow, mergeGuestAnswers, newGuest } from '../lib/guest';
 import { deleteFriendLinksOf, moveFriendLinks } from '../lib/friend';
+import { publicLimited, type PublicPrefix } from '../lib/limit';
 import { compareStats, popularCountries, COMPARE_TYPES, OPTION_IDS } from '../lib/compare';
 import {
   ApiError, bad, str, oneOf, int, num, isDayId, computeStreak, ageGroup, validateProfile, sanitizeKey,
@@ -67,13 +68,11 @@ app.get('/v1/config', async (c) => {
 
 // ---------------- anonymous measurement (no auth, no identifiers; lib/events.ts) ----------------
 const BODY_MAX = 16_000;
-async function limitIp(c: Context<AppEnv>, prefix: string) {
-  const ip = c.req.header('cf-connecting-ip');
-  if (ip && c.env.RL_PUBLIC && !(await c.env.RL_PUBLIC.limit({ key: `${prefix}:${ip}` })).success)
-    throw new ApiError(429, 'RATE_LIMITED', 'Too many requests, try later');
+async function limitIp(c: Context<AppEnv>, prefix: PublicPrefix) {
+  if (await publicLimited(c, prefix)) throw new ApiError(429, 'RATE_LIMITED', 'Too many requests, try later');
 }
 /** Size- and rate-limited JSON body of a public endpoint. */
-async function publicBody(c: Context<AppEnv>, prefix: string): Promise<Record<string, unknown>> {
+async function publicBody(c: Context<AppEnv>, prefix: PublicPrefix): Promise<Record<string, unknown>> {
   await limitIp(c, prefix);
   if (Number(c.req.header('content-length') ?? 0) > BODY_MAX) throw new ApiError(413, 'TOO_LARGE', 'Body too large');
   const raw = await c.req.text();
@@ -85,7 +84,7 @@ app.post('/v1/events', async (c) => {
   return c.body(null, 204);
 });
 app.post('/v1/client-error', async (c) => {
-  await saveClientError(fsOf(c.env), parseClientError(await publicBody(c, 'error')));
+  await saveClientError(fsOf(c.env), todayId(), parseClientError(await publicBody(c, 'error')));
   return c.body(null, 204);
 });
 
@@ -562,7 +561,8 @@ auth.post('/suggestions', async (c) => {
 });
 
 auth.post('/push/register', async (c) => {
-  const { uid } = c.get('user');
+  const { uid, anonymous } = c.get('user');
+  if (anonymous) await limitIp(c, 'push'); // one free guest token could otherwise write without end
   const b = await jsonBody(c);
   const token = str(b.token, 'token', { max: 300 })!;
   if (!/^(ExponentPushToken|ExpoPushToken)\[.+\]$/.test(token)) throw bad('INVALID_TOKEN', 'Expo push token expected');
@@ -643,11 +643,10 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
     const d = a.data;
     // paired so that a retry after a partial failure never counts the same answer down twice
     own.push([...answerStatsWrite(fs, d.questionId, { optionId: d.optionId, country: d.country, city: d.city, gender: d.gender, ageGroup: d.ageGroup }, -1, d.countrySource), fs.del(a.path, { exists: true })]);
-    if ((d.likes ?? 0) > 0) {
-      const likes = await fs.queryAll({ collection: 'likes', where: [['answerId', 'EQUAL', a.id]], select: [] });
-      for (const l of likes) writes.push(fs.del(l.path));
-    }
   }
+  // 30 answers per query: one query each would pass the 50 subrequests a free-plan invocation may make, and deletion would never finish
+  for (const ids of chunk(answers.filter((a) => (a.data.likes ?? 0) > 0).map((a) => a.id), 30))
+    for (const l of await fs.queryAll({ collection: 'likes', where: [['answerId', 'IN', ids]], select: [] })) writes.push(fs.del(l.path));
   for (const s of [...suggestions, ...blocks]) writes.push(fs.del(s.path));
   writes.push(fs.del(`pushTokens/${uid}`), fs.del(`users/${uid}`), fs.del(`admins/${uid}`));
   if (me?.data.nicknameLower) writes.push(fs.del(nickPath(me.data.nicknameLower)));

@@ -110,13 +110,21 @@ export async function dailyPush(env: Env, at: Date) {
   if (!q || q.data.status !== 'live') return;
   const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
   const dayStart = Date.parse(`${today}T00:00:00Z`);
+  // One Intl formatter costs ~0.1 ms: with a hundred tokens a call per token alone would use up the 10 ms CPU limit of a cron run.
+  const clocks = new Map<string, { hour: number; minute: number; date: string }>();
+  const clock = (tz: string | undefined) => {
+    const k = tz || 'UTC';
+    let c = clocks.get(k);
+    if (!c) clocks.set(k, (c = { ...localTime(tz, at), date: localDate(tz, at) }));
+    return c;
+  };
   const slotOf = (t: Doc<any>): 1 | 2 | 0 => {
-    const { hour, minute } = localTime(t.data.tz, at);
+    const { hour, minute, date } = clock(t.data.tz);
     if (minute >= 15) return 0;
     const first = t.data.notifHour ?? 10;
     if (hour === first) return 1;
     // reminder only if the user's local date is still this question's day
-    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today) return 2;
+    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && date === today) return 2;
     return 0;
   };
   const due = tokens.map((t) => ({ t, slot: slotOf(t) })).filter((x) => x.slot);
@@ -137,7 +145,11 @@ export async function dailyPush(env: Env, at: Date) {
         const en = t.data.lang === 'en';
         const u = slot === 2 ? users.get(`users/${t.id}`)?.data : undefined;
         const n = u ? liveStreak(u, today) : 0;
-        const reminder = n >= 2 ? (en ? `🔥 Your ${n}-day streak ends tonight` : `🔥 ${n} günlük serin bu gece bitiyor`) : en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍';
+        // "ends tonight" only when no freeze could save it
+        const streakTitle = (u?.freezes ?? 0) > 0
+          ? (en ? `🔥 Your ${n}-day streak is waiting for you` : `🔥 ${n} günlük serin seni bekliyor`)
+          : (en ? `🔥 Your ${n}-day streak ends tonight` : `🔥 ${n} günlük serin bu gece bitiyor`);
+        const reminder = n >= 2 ? streakTitle : en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍';
         return {
           uid: t.id, to: t.data.token,
           title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : reminder,
@@ -253,7 +265,8 @@ export async function leaderboards(env: Env, at: Date) {
     fs.set('leaderboards/current', { topAnswerers, topStreaks, topLiked: liked(likedAll), ...geo(statsDocs), updatedAt: now() }, { merge: false }),
     fs.set('leaderboards/today', { questionId: today, topAnswerers: todayAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
   ]);
-  await monthlyBoard(env, at).catch((e) => console.error('monthlyBoard failed', (e as Error).message));
+  // reads every answer of the month: hourly it alone would use up the 50k free daily reads at about 2000 answers a month
+  if (at.getUTCHours() % 6 === 0) await monthlyBoard(env, at).catch((e) => console.error('monthlyBoard failed', (e as Error).message));
 }
 
 // ---------- daily metrics + AI summary (00:05 UTC) ----------

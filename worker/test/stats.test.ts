@@ -150,6 +150,17 @@ describe('member answers and deletion', () => {
     for (const p of ['answers/', 'users/', 'friendLinks/', 'suggestions/']) expect(h.db.paths(p)).toEqual([]);
     expect(h.db.get('questions/2027-01-05')!.suggestedBy).toBeNull();
   });
+  it('an account with many liked answers stays within 50 subrequests', async () => {
+    for (let i = 0; i < 200; i++) { const d = addDays(today, -i); h.db.put(`answers/${d}_elif`, answer('elif', d, { likes: 1 })); h.db.put(`statsRaw/${d}`, old(6)); h.db.put(`likes/${d}_elif_x`, { answerId: `${d}_elif`, uid: 'x' }); }
+    h.db.put('likes/2026-12-01_other_x', { answerId: '2026-12-01_other', uid: 'x' });
+    let n = 0;
+    const f = h.db.fetch;
+    vi.stubGlobal('fetch', (u: any, i: any) => { n++; return f(u, i); });
+    expect((await h.call('DELETE', '/v1/account', { as: 'elif' })).status).toBe(200);
+    expect(n).toBeLessThan(45);
+    expect(h.db.paths('likes/')).toEqual(['likes/2026-12-01_other_x']);
+    expect(h.db.paths('answers/')).toEqual([]);
+  });
   it('a busy counter does not leave an answer behind', async () => {
     h.db.put(`answers/${today}_elif`, answer('elif')); h.db.put(`stats/${today}`, old(6));
     let fails = 3;
