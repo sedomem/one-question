@@ -110,13 +110,21 @@ export async function dailyPush(env: Env, at: Date) {
   if (!q || q.data.status !== 'live') return;
   const tokens = await fs.queryAll<any>({ collection: 'pushTokens' });
   const dayStart = Date.parse(`${today}T00:00:00Z`);
+  // One Intl formatter costs ~0.1 ms: with a hundred tokens a call per token alone would use up the 10 ms CPU limit of a cron run.
+  const clocks = new Map<string, { hour: number; minute: number; date: string }>();
+  const clock = (tz: string | undefined) => {
+    const k = tz || 'UTC';
+    let c = clocks.get(k);
+    if (!c) clocks.set(k, (c = { ...localTime(tz, at), date: localDate(tz, at) }));
+    return c;
+  };
   const slotOf = (t: Doc<any>): 1 | 2 | 0 => {
-    const { hour, minute } = localTime(t.data.tz, at);
+    const { hour, minute, date } = clock(t.data.tz);
     if (minute >= 15) return 0;
     const first = t.data.notifHour ?? 10;
     if (hour === first) return 1;
     // reminder only if the user's local date is still this question's day
-    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && localDate(t.data.tz, at) === today) return 2;
+    if (hour === REMIND_HOUR && first < REMIND_HOUR - 1 && date === today) return 2;
     return 0;
   };
   const due = tokens.map((t) => ({ t, slot: slotOf(t) })).filter((x) => x.slot);

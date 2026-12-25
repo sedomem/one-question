@@ -26,6 +26,16 @@ describe('20:00 reminder', () => {
   });
 });
 
+describe('dailyPush CPU', () => {
+  it('builds the clock once per time zone, not once per token', async () => {
+    h.db.put(`questions/${today}`, choice());
+    for (let i = 0; i < 200; i++) h.db.put(`pushTokens/u${i}`, { token: `ExponentPushToken[${i}]`, lang: 'tr', tz: i % 2 ? 'Europe/Istanbul' : 'Europe/Berlin', notifHour: 10 });
+    const f = vi.spyOn(Intl, 'DateTimeFormat');
+    await dailyPush(h.env, new Date(`${today}T03:00:00Z`));
+    expect(f.mock.calls.length).toBeLessThanOrEqual(4);
+  });
+});
+
 describe('metrics and leaderboards', () => {
   it('counts guests separately; dau = app opens when measured', async () => {
     const at = new Date(`${today}T00:05:00Z`), y = new Date(`${yesterday}T12:00:00Z`);
