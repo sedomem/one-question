@@ -1,4 +1,4 @@
-import { useLinkingURL } from 'expo-linking';
+import * as Linking from 'expo-linking';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -29,7 +29,6 @@ function RootNavigator() {
   const { colors, isDark } = useTheme();
   const { ready, user, guest, isAnonymous, isMember, onboarded, meStatus, refreshMe, signOut } = useAuth();
   const segments = useSegments();
-  const url = useLinkingURL();
   const config = useAppConfig();
   const loadingMe = !!user && (meStatus === 'idle' || meStatus === 'loading');
   const booting = !ready || loadingMe || (config.loading && !config.data);
@@ -43,8 +42,14 @@ function RootNavigator() {
   useEffect(() => startEvents(), []);
   useEffect(() => setErrorScreen(segments.join('/')), [segments]);
   useEffect(() => {
-    if (url && /[?&]src=widget\b/.test(url)) track('widget_open');
-  }, [url]);
+    // Listened to directly: a hook would not report the same widget link again on a later day.
+    const opened = (url: string | null) => {
+      if (url && /[?&]src=widget\b/.test(url)) track('widget_open');
+    };
+    opened(Linking.getLinkingURL());
+    const sub = Linking.addEventListener('url', (e) => opened(e.url));
+    return () => sub.remove();
+  }, []);
   usePushTaps(!booting && inApp);
 
   if (booting) {

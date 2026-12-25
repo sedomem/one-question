@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { appleDeletionCode, useAuth } from '@/auth/AuthProvider';
@@ -29,6 +30,11 @@ export function useDeleteAccount(): () => void {
       await clearLocalData();
       toast(isMember ? d.settings.deleted : d.flow.guestDeleted);
       await signOut();
+      // The guest keeps the same screens, so nothing else leaves Settings or Profile.
+      if (!isMember) {
+        if (router.canDismiss()) router.dismissAll();
+        router.navigate('/');
+      }
     } catch (e) {
       toast(errorText(e));
     }

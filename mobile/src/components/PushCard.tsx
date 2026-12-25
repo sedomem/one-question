@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n';
 import { track } from '@/services/events';
-import { canOfferPush, loadNotifPrefs, markPushAsked, registerPush } from '@/services/push';
+import { canOfferPush, loadNotifPrefs, markPushAsked, registerPush, saveNotifPrefs } from '@/services/push';
 
 import { PromptCard } from './PromptCard';
 
@@ -28,7 +28,10 @@ export function PushCard() {
   };
   const accept = async () => {
     setBusy(true);
-    const ok = await registerPush(lang, await loadNotifPrefs(), true, () => track('push_granted')).catch(() => false);
+    // Saying yes here also turns the reminder back on if it was switched off in Settings.
+    const prefs = { ...(await loadNotifPrefs()), enabled: true };
+    await saveNotifPrefs(prefs);
+    const ok = await registerPush(lang, prefs, true, () => track('push_granted')).catch(() => false);
     setBusy(false);
     close();
     if (ok) toast(d.flow.pushDone);
