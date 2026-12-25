@@ -1,20 +1,23 @@
 import { View } from 'react-native';
 
+import { useAuth } from '@/auth/AuthProvider';
+import { Crowd } from '@/components/reveal/People';
 import { ResultBars, StackedBar } from '@/components/ResultBars';
 import { Card, SectionTitle, Txt } from '@/components/ui';
 import type { DiscoverData } from '@/hooks/discover';
 import { useI18n } from '@/i18n';
 import { countryName } from '@/lib/countries';
 import type { Bucket, OptionId, QuestionOption } from '@/lib/types';
+import { countOf, headCount, isLow, pctText } from '@/lib/votes';
 import { optionColors, space } from '@/theme';
 
 import { signed } from '../Compare';
 
 type Props = { data: DiscoverData; options: QuestionOption[] };
 
-const toBucket = (rows: { id: OptionId; pct: number }[]): Partial<Bucket> => {
-  const b: Partial<Bucket> = { total: 100 };
-  rows.forEach((r) => (b[r.id] = r.pct));
+const toBucket = (rows: { id: OptionId; pct: number }[], low: boolean, total: number): Partial<Bucket> => {
+  const b: Partial<Bucket> = { total: low ? total : 100 };
+  rows.forEach((r) => (b[r.id] = low ? headCount(r.pct, total) : r.pct));
   return b;
 };
 
@@ -32,8 +35,13 @@ export function WorldAnswers({ data, options }: Props) {
 }
 
 export function MineVsWorld({ data, options }: Props) {
-  const { d, lang } = useI18n();
+  const { d, f, lang } = useI18n();
+  const { me } = useAuth();
   const mine = data.mine;
+  const countryTotal = data.countries.find((c) => c.code === me?.country?.toUpperCase())?.total;
+  // Under LOW_VOTES: "4 of 6" instead of 67%.
+  const share = (p: number, total = Infinity) =>
+    isLow(total) ? f(d.result.ofPeople, { n: total, same: countOf(headCount(p, total), lang) }) : pctText(Math.round(p), lang);
   const opt = options.find((o) => o.id === mine?.optionId);
   return (
     <Card style={{ gap: space(3) }}>
@@ -47,8 +55,8 @@ export function MineVsWorld({ data, options }: Props) {
             {opt[lang] || opt.en}
           </Txt>
           <View style={{ flexDirection: 'row', gap: space(3) }}>
-            <Stat label={d.discover.worldShare} value={`${Math.round(mine.worldPct)}%`} />
-            <Stat label={d.discover.countryShare} value={mine.countryPct == null ? '–' : `${Math.round(mine.countryPct)}%`} />
+            <Stat label={d.discover.worldShare} value={share(mine.worldPct, data.total)} />
+            <Stat label={d.discover.countryShare} value={mine.countryPct == null ? '–' : share(mine.countryPct, countryTotal)} />
           </View>
           {mine.countryPct == null ? (
             <Txt v="small" tone="text3">
@@ -76,12 +84,14 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export function MostDifferent({ data, options }: Props) {
   const { d, f, lang } = useI18n();
+  // A gap in points means nothing until both sides are large enough for percentages.
+  const rows = isLow(data.total) ? [] : data.mostDifferent.filter((r) => !isLow(r.total));
   return (
     <Card style={{ gap: space(2) }}>
       <SectionTitle>{d.discover.sDiff}</SectionTitle>
-      {data.mostDifferent.length ? (
+      {rows.length ? (
         <>
-          {data.mostDifferent.map((r) => {
+          {rows.map((r) => {
             const o = options.find((x) => x.id === r.optionId);
             const pts = f(d.discover.pts, { n: signed(r.diff) });
             return (
@@ -116,7 +126,8 @@ export function MostDifferent({ data, options }: Props) {
 export function AgeGroups({ data, options }: Props) {
   const { d, f, lang } = useI18n();
   const g = (s: string) => s.replace('-', '–');
-  const gap = data.ageGap;
+  const low = (group: string) => isLow(data.ages.find((a) => a.group === group)?.total ?? 0);
+  const gap = data.ageGap && !low(data.ageGap.a) && !low(data.ageGap.b) ? data.ageGap : null;
   const gapOpt = options.find((o) => o.id === gap?.optionId);
   return (
     <Card style={{ gap: space(3) }}>
@@ -137,12 +148,16 @@ export function AgeGroups({ data, options }: Props) {
             <View
               key={a.group}
               accessible
-              accessibilityLabel={`${g(a.group)}: ${a.options.map((x) => `${options.find((o) => o.id === x.id)?.[lang] ?? x.id} ${Math.round(x.pct)}%`).join(', ')}`}
+              accessibilityLabel={`${g(a.group)}: ${a.options.map((x) => `${options.find((o) => o.id === x.id)?.[lang] ?? x.id} ${isLow(a.total) ? headCount(x.pct, a.total) : pctText(Math.round(x.pct), lang)}`).join(', ')}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 28 }}>
               <Txt v="small" tone="text2" style={{ width: 52 }}>
                 {g(a.group)}
               </Txt>
-              <StackedBar bucket={toBucket(a.options)} options={options} />
+              {isLow(a.total) ? (
+                <Crowd bucket={toBucket(a.options, true, a.total)} options={options} />
+              ) : (
+                <StackedBar bucket={toBucket(a.options, false, a.total)} options={options} />
+              )}
             </View>
           ))}
           {gap && gapOpt ? (
