@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -38,7 +38,7 @@ function Block({
 }: {
   title: string;
   subtitle?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   highlight?: boolean;
 }) {
   const { colors } = useTheme();
@@ -70,6 +70,7 @@ export function Results({
   city,
   myOption,
   animate,
+  afterWorld,
 }: {
   question: Question;
   stats: Stats;
@@ -77,6 +78,8 @@ export function Results({
   city?: string;
   myOption?: OptionId;
   animate?: boolean;
+  /** Placed directly under the world result, e.g. the quote of the day. */
+  afterWorld?: ReactNode;
 }) {
   const { d, f, lang, loc } = useI18n();
   const { colors } = useTheme();
@@ -110,6 +113,7 @@ export function Results({
           <Txt tone="text2">{f(d.today.participation, { n: stats.total, c: Object.keys(stats.byCountry ?? {}).length })}</Txt>
         )}
       </Block>
+      {afterWorld}
       <Arrive stage={reveal.stage} style={{ gap: space(3) }}>
         {places && cBucket?.total ? (
           <Block title={`${flag(country)} ${d.reveal.yourCountry} · ${countryName(country, lang)}`} subtitle={votes(cBucket.total)} highlight>

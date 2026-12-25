@@ -31,6 +31,8 @@ export const revealEn = {
   worldLead: 'In the lead: "{option}" ({same} of {n} people)',
   worldTie: '{n} people answered and it is a tie.',
 
+  quoteLabel: 'A line for this question',
+
   sound: 'Sound',
 };
 
@@ -66,6 +68,8 @@ export const revealTr: typeof revealEn = {
   worldOne: 'Şimdilik tek cevap: "{option}"',
   worldLead: 'Önde giden cevap: "{option}" ({n} kişiden {same})',
   worldTie: '{n} kişi cevapladı, durum berabere.',
+
+  quoteLabel: 'Bu sorunun sözü',
 
   sound: 'Ses',
 };

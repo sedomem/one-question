@@ -61,7 +61,7 @@ export function ResultBars({
                   </Txt>
                 </Arrive>
               </View>
-              {low ? (
+              {low && !n && !stage ? null : low ? ( // while the reveal runs every row keeps its lane, so an empty one gives nothing away
                 <People count={n} color={color} ring={colors.text} mine={mine && n > 0} stage={stage} />
               ) : (
                 <View style={styles.lane}>
