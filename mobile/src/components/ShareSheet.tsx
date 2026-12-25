@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { type ShareFormat, type ShareInput, shareCaptured, shareText, useCountryGap, useShareContent } from '@/hooks/share';
 import { useI18n } from '@/i18n';
+import { track } from '@/services/events';
 import { radius, space, useTheme } from '@/theme';
 
 import { Sheet } from './Sheet';
@@ -46,6 +47,7 @@ export function ShareSheet({ visible, onClose, ...input }: ShareInput & { visibl
     setBusy(true);
     try {
       await fn();
+      track('share_done');
     } catch {
       /* user dismissed */
     } finally {

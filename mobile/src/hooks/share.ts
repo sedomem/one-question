@@ -1,6 +1,6 @@
 import * as Sharing from 'expo-sharing';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
-import { Share } from 'react-native';
+import { PixelRatio, Platform, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { useI18n } from '@/i18n';
@@ -88,9 +88,14 @@ export function useShareContent(i: ShareInput, format: ShareFormat, gap?: GapDat
   return { headline, message, link, world, optName, questionText: loc(i.question.text), topOf: top };
 }
 
-/** Capture the card and open the system share sheet (image path); text-only fallback when sharing is unavailable. */
+/**
+ * Capture the card and open the system share sheet (image path); text-only fallback when sharing is unavailable.
+ * `size` is in pixels of the finished image: view-shot takes points on iOS (times the screen scale) but pixels on Android.
+ */
 export async function shareCaptured(view: RefObject<any>, message: string, size?: { width: number; height: number }) {
-  const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile', ...size });
+  const scale = Platform.OS === 'ios' ? PixelRatio.get() : 1;
+  const target = size && { width: size.width / scale, height: size.height / scale };
+  const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile', ...target });
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: message, UTI: 'public.png' });
   } else {
@@ -98,7 +103,10 @@ export async function shareCaptured(view: RefObject<any>, message: string, size?
   }
 }
 
-export const shareText = (message: string) => Share.share({ message });
+/** Rejects when the sheet was closed without sharing (only iOS tells), so callers count real shares. */
+export const shareText = async (message: string) => {
+  if ((await Share.share({ message })).action === Share.dismissedAction) throw new Error('dismissed');
+};
 
 interface CompareResponse {
   a?: { total?: number };

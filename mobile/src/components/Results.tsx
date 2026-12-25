@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
 import type { OptionId, Question, Stats } from '@/lib/types';
 import { isLow } from '@/lib/votes';
+import { track } from '@/services/events';
 import { space, useTheme } from '@/theme';
 
 import { DiscoverButton } from '@/components/DiscoverButton';
@@ -139,7 +140,10 @@ export function Results({
           kind="secondary"
           title={d.reveal.share}
           icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
-          onPress={() => setShareOpen(true)}
+          onPress={() => {
+            track('share_open');
+            setShareOpen(true);
+          }}
         />
         <DiscoverButton questionId={question.id} />
       </Arrive>
