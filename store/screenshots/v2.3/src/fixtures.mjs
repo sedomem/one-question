@@ -77,6 +77,5 @@ export const SCENES = {
       ],
     }),
   welcome: (lang) => scene({ lang, day: '2027-01-14', signedIn: false, onboarded: false }),
-  city: (lang) => scene({ lang, day: '2027-01-14', votes: { a: 1, b: 4, c: 1 }, pick: 'b' }),
 };
 SCENES.next = SCENES.persona;

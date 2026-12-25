@@ -106,13 +106,12 @@ const SHOTS = {
     }
     // Eight answered days, growing.
     const days = Array.from({ length: 8 }, (_, i) => dot(166, 2700 - i * 262, 26 + i * 7, i === 7 ? '#fff' : `rgba(255,255,255,${0.4 + i * 0.05})`)).join('');
-    return [C.amber, `${days}${caption(T[l].next, f)}${slab(`persona-${f}-${l}`, W - 960 - 40, 690, 960)}${lifted(`next-card-${f}-${l}`, 60, 1752, 1200, PT[f] - 32)}`];
+    return [C.amber, `${days}${caption(T[l].next, f)}${slab(`persona-${f}-${l}`, W - 960 - 40, 690, 960)}${lifted(`next-card-${f}-${l}`, 60, 1757, 1200, PT[f] - 32)}`];
   },
   '06-private-start': (f, l, H) => {
-    const ios = f === 'ios', s = ios ? 960 : 860, x = W - s - 88, y = ios ? 690 : 650;
-    const h = hook(-170, ios ? 1000 : 700, 1150, '#D7E3EE');
-    return [PALE, `${h.svg}${ring(h.x, h.y, h.r, 26, '#B9CBDB', 'border-style:dashed;')}${caption(T[l].start, f)}
-      ${slab(`welcome-${f}-${l}`, x, y, s)}${lifted(`city-card-${f}-${l}`, 72, ios ? 1890 : 1674, ios ? 1176 : 1130, PT[f] - 32)}`];
+    const ios = f === 'ios', s = ios ? 960 : 748, x = W - s - 88, y = ios ? 690 : 640;
+    const h = ios ? hook(-150, 1010, 1100, '#D7E3EE') : hook(-60, 700, 1000, '#D7E3EE');
+    return [PALE, `${h.svg}${ring(h.x, h.y, h.r, 26, '#B9CBDB', 'border-style:dashed;')}${caption(T[l].start, f)}${slab(`welcome-${f}-${l}`, x, y, s)}`];
   },
 };
 

@@ -346,3 +346,10 @@ describe('maintenance exports', () => {
     expect(db.has(`friendLinks/${a}`)).toBe(false);
   });
 });
+
+it('the result line does not quote an option twice', () => {
+  const html = F.renderFriendHtml({ lang: 'tr', origin: 'https://x.test', nonce: 'n', android: true, link: { code: 'aaaaaaaaaa', ownerName: 'Elif', question: 'Soru?', options: [{ id: 'a', text: 'Evet' }] } });
+  const put = new Function(`${html.match(/function put\(.*\}/)![0]};return put`)();
+  expect(put('“{o}” dedi', '{o}', 'Evet')).toBe('“Evet” dedi');
+  expect(put('“{o}” dedi', '{o}', '“Çok zekisin”')).toBe('“Çok zekisin” dedi');
+});

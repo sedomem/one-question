@@ -15,6 +15,7 @@ import { SessionEffects } from '@/components/SessionEffects';
 import { ToastProvider } from '@/components/Toast';
 import { AppConfigProvider, useAppConfig } from '@/hooks/AppConfig';
 import { I18nProvider } from '@/i18n';
+import { access } from '@/lib/access';
 import { APP_VERSION } from '@/lib/config';
 import { versionLt } from '@/lib/date';
 import { installErrorHandler, setErrorScreen } from '@/services/errors';
@@ -33,8 +34,7 @@ function RootNavigator() {
   const loadingMe = !!user && (meStatus === 'idle' || meStatus === 'loading');
   const booting = !ready || loadingMe || (config.loading && !config.data);
 
-  // Guests (with or without an anonymous session) use the same screens; member-only ones show SignInGate.
-  const inApp = isMember || (isAnonymous && meStatus === 'ready') || (!user && guest);
+  const { inApp, onboarding, signIn, profileSetup, home } = access({ user: !!user, isAnonymous, isMember, guest, onboarded, meStatus });
 
   useEffect(() => {
     if (!booting) SplashScreen.hideAsync().catch(() => {});
@@ -70,24 +70,24 @@ function RootNavigator() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, primary: colors.primary } }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Protected guard={inApp}>
+        <Stack.Protected guard={inApp} redirectTo={home}>
           <Stack.Screen name="(tabs)" />
         </Stack.Protected>
-        <Stack.Protected guard={!user && !guest && !onboarded}>
+        <Stack.Protected guard={onboarding} redirectTo={home}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
-        <Stack.Protected guard={!user || isAnonymous}>
+        <Stack.Protected guard={signIn} redirectTo={home}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
-        <Stack.Protected guard={!!user && meStatus === 'missing'}>
+        <Stack.Protected guard={profileSetup} redirectTo={home}>
           <Stack.Screen name="profile-setup" />
         </Stack.Protected>
-        <Stack.Protected guard={inApp}>
+        <Stack.Protected guard={inApp} redirectTo={home}>
           <Stack.Screen name="question/[id]" options={headerOpts(colors)} />
           <Stack.Screen name="settings" options={headerOpts(colors)} />
           <Stack.Screen name="discover" options={headerOpts(colors)} />
         </Stack.Protected>
-        <Stack.Protected guard={isMember}>
+        <Stack.Protected guard={isMember} redirectTo={home}>
           <Stack.Screen name="edit-profile" options={headerOpts(colors)} />
           <Stack.Screen name="suggest" options={{ ...headerOpts(colors), presentation: 'modal' }} />
         </Stack.Protected>

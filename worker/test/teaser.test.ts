@@ -13,6 +13,11 @@ describe('resultTeaser', () => {
     expect(resultTeaser(q, undefined, 'tr')).toBeNull();
     expect(resultTeaser(q, { byOption: { a: 5, b: 4 } }, 'tr')).toBeNull();
   });
+  it('does not quote an option twice', () => {
+    const own = { options: [{ id: 'a', tr: '“Sana güveniyorum”', en: '"I trust you"' }] };
+    expect(resultTeaser(own, { byOption: { a: 30 } }, 'tr')).toBe('Dün dünya %100 “Sana güveniyorum” dedi. Bugün ne olacak?');
+    expect(resultTeaser(own, { byOption: { a: 30 } }, 'en')).toBe('Yesterday the world said 100% "I trust you". What will today bring?');
+  });
   it('clips long labels', () => {
     const long = { options: [{ id: 'a', tr: 'x'.repeat(80) }] };
     const r = resultTeaser(long, { byOption: { a: 30 } }, 'tr')!;

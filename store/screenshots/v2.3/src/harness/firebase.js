@@ -15,12 +15,18 @@ export const getAuth = () => auth;
 export const onAuthStateChanged = (a, cb) => {
   auth.currentUser = user();
   setTimeout(() => cb(auth.currentUser), 0);
+  // Lets a test sign in and out while the app runs.
+  window.__setUser = (u) => {
+    FX().user = u;
+    auth.currentUser = user();
+    cb(auth.currentUser);
+  };
   return () => {};
 };
-export const signInAnonymously = async () => {};
+export const signInAnonymously = async () => window.__setUser({ uid: 'anon', isAnonymous: true });
 export const signInWithCredential = async () => {};
 export const linkWithCredential = async () => {};
-export const signOut = async () => {};
+export const signOut = async () => window.__setUser(null);
 export const GoogleAuthProvider = { credential: () => ({}) };
 export const OAuthProvider = class {};
 export const getFirestore = () => ({});
