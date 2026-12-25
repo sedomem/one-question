@@ -77,7 +77,7 @@ export function Button({ title, kind = 'primary', loading, icon, style, disabled
       ) : (
         <>
           {icon}
-          <Text style={[typo.h3, { color: fg, fontSize: 16 }]} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={1.6} style={[typo.h3, { color: fg, fontSize: 16, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
             {title}
           </Text>
         </>
@@ -213,6 +213,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: radius.control,
     paddingHorizontal: space(5),
+    paddingVertical: space(1),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

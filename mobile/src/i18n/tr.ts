@@ -33,7 +33,7 @@ export const tr: Dict = {
   },
   signIn: {
     title: 'Sohbete katıl',
-    subtitle: 'Cevaplamak, sonuçları görmek ve serini korumak için giriş yap.',
+    subtitle: 'Serini korumak, yorum yazmak ve sıralamaya girmek için giriş yap.',
     google: 'Google ile devam et',
     apple: 'Apple ile devam et',
     guest: 'Misafir olarak devam et',
@@ -97,8 +97,8 @@ export const tr: Dict = {
     pinned: 'Zirve',
     pending: 'Yorumun inceleniyor; onaylanınca görünecek.',
     share: 'Paylaş',
-    shareText: '{place} %{pct} "{option}" dedi — sen ne dersin?',
-    shareTextPlain: 'One Question’da günün sorusu — sen ne dersin?',
+    shareText: '{place} %{pct} "{option}" dedi. Sen ne dersin?',
+    shareTextPlain: 'One Question’da günün sorusu. Sen ne dersin?',
     more: 'Diğer seçenekler',
     like: 'Beğen',
     report: 'Şikâyet et',
@@ -168,7 +168,7 @@ export const tr: Dict = {
     freezeMax: 'En fazla 3 dondurman olabilir.',
     adLoading: 'Reklam yükleniyor…',
     adFailed: 'Şu an reklam yok. Lütfen daha sonra tekrar dene.',
-    creditPending: 'Ödül alındı — görünmesi biraz sürebilir.',
+    creditPending: 'Ödül alındı, görünmesi biraz sürebilir.',
     creditAdded: 'Öneri hakkı eklendi!',
     freezeAdded: 'Seri dondurma eklendi!',
     settings: 'Ayarlar',
@@ -207,7 +207,7 @@ export const tr: Dict = {
   },
   gate: {
     title: 'Daha fazlası için giriş yap',
-    body: 'Dünya haritasını, sıralamaları, arşivi ve profilini görmek için ücretsiz hesap oluştur.',
+    body: 'Sıralamaları ve profilini görmek için ücretsiz hesap oluştur.',
     cta: 'Giriş yap',
   },
   update: {

@@ -66,6 +66,10 @@ export default function TodayScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const day = useRef(utcDate());
+  const loadedId = useRef<string>(undefined);
+  useEffect(() => {
+    loadedId.current = question?.id;
+  }, [question?.id]);
   const [awaitingNew, setAwaitingNew] = useState(false);
   const focused = useIsFocused();
   const [optionId, setOptionId] = useState<OptionId>();
@@ -152,6 +156,17 @@ export default function TodayScreen() {
     router.push('/sign-in');
   };
 
+  /** Yesterday's results and choice go away; only values that never change are used, so the timer below may call it too. */
+  const startNewDay = () => {
+    day.current = utcDate();
+    setStats(null);
+    setFresh(null);
+    resetDraft();
+    setAwaitingNew(true);
+    today.reload();
+    refreshMe();
+  };
+
   const submit = async (v: Draft) => {
     if (!question || sending.current) return;
     sending.current = true;
@@ -182,7 +197,7 @@ export default function TodayScreen() {
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       if (isApiError(e, 'ALREADY_ANSWERED')) await refreshMe();
-      else if (isApiError(e, 'QUESTION_CLOSED')) today.reload();
+      else if (isApiError(e, 'QUESTION_CLOSED')) startNewDay();
       else if (asGuest && isApiError(e, 'PROFILE_REQUIRED')) return await goSignIn(v.optionId);
       else if (isApiError(e, 'LOCATION_REQUIRED')) return setNeedsCountry(v);
       else if (asGuest && isApiError(e, 'GUEST_LIMIT')) setOfferSignIn(true);
@@ -219,15 +234,12 @@ export default function TodayScreen() {
   // New UTC day while app is open/backgrounded → reload everything.
   useEffect(() => {
     const check = () => {
-      if (utcDate() !== day.current) {
+      if (utcDate() === day.current) return;
+      if (loadedId.current === utcDate()) {
+        // Already on the new question (late answer refused, pull to refresh): a choice or result there must stay.
         day.current = utcDate();
-        setStats(null);
-        setFresh(null);
-        resetDraft();
-        setAwaitingNew(true);
-        today.reload();
         refreshMe();
-      }
+      } else startNewDay();
     };
     const t = setInterval(check, 15000);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
@@ -280,6 +292,9 @@ export default function TodayScreen() {
     shown.current = fresh;
     scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - space(4)), animated: !reducedMotion });
   };
+
+  // Someone who moved to another tab during the undo window must not hear or feel a reveal they cannot see.
+  const reveal = focused && !!fresh && fresh === question?.id;
 
   const picked = question?.options?.find((o) => o.id === optionId);
   const optionName = picked ? picked[lang] || picked.en : '';
@@ -336,8 +351,8 @@ export default function TodayScreen() {
                   country={myAnswer?.country ?? me?.country}
                   city={myAnswer?.city ?? me?.city}
                   myOption={myAnswer?.optionId}
-                  animate={fresh === question.id}
-                  afterWorld={<QuoteCard question={question} animate={fresh === question.id} />}
+                  animate={reveal}
+                  afterWorld={<QuoteCard question={question} animate={reveal} />}
                 />
               </View>
             ) : statsFailed ? (

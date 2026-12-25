@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { Component, type ReactNode } from 'react';
 
 import { deviceLang, dictFor } from '@/i18n';
@@ -17,6 +18,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(e: unknown) {
     reportError(e);
+    // A crash while starting would otherwise leave the splash screen over this one.
+    SplashScreen.hideAsync().catch(() => {});
   }
 
   render() {

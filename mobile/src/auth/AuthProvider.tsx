@@ -165,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMeStatus('ready');
       return next;
     } catch (e) {
-      if (auth.currentUser?.uid !== uid) return null;
+      if (auth.currentUser?.uid !== uid || auth.currentUser.isAnonymous !== anonymous) return null;
       if (e instanceof ApiError && (e.status === 404 || e.code === 'NOT_FOUND')) {
         setMe(null);
         setMeStatus('missing');
@@ -278,6 +278,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const signInWith = useCallback(
     async (credential: AuthCredential, again?: () => Promise<AuthCredential | null>): Promise<boolean> => {
+      // A guest session still being opened would otherwise replace the account when it arrives.
+      await guestSession.current;
       const current = auth.currentUser;
       if (!current?.isAnonymous) {
         await signInWithCredential(auth, credential);

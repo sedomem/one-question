@@ -3,7 +3,8 @@ import { collection, doc, documentId, getDoc, getDocs, limit as qLimit, orderBy,
 import { fetchQuestion, fetchStatsMany } from '@/hooks/data';
 import { useAsync } from '@/hooks/useAsync';
 import { db } from '@/lib/firebase';
-import type { OptionId, Question } from '@/lib/types';
+import { shareInFlight } from '@/lib/inFlight';
+import type { OptionId, Question, Stats } from '@/lib/types';
 import { isLow } from '@/lib/votes';
 
 /** Newest answers we look at for history / trend / categories. */
@@ -27,6 +28,8 @@ export interface Report {
   weekCount: number;
   todayIndex: number;
   history: HistoryItem[];
+  /** World results of the history days; null when they could not be loaded. */
+  stats: Record<string, Stats | null> | null;
   matchCount: number;
   matchTotal: number;
   categories: { name: string; count: number }[];
@@ -60,7 +63,7 @@ async function fetchOwnAnswers(uid: string): Promise<{ day: string; optionId?: O
   return rows.sort((a, b) => (a.day < b.day ? 1 : -1));
 }
 
-export async function loadReport(uid: string): Promise<Report> {
+async function buildReport(uid: string): Promise<Report> {
   const answers = await fetchOwnAnswers(uid);
   const { days, todayIndex } = currentWeek();
   const have = new Set(answers.map((a) => a.day));
@@ -96,14 +99,18 @@ export async function loadReport(uid: string): Promise<Report> {
     weekCount: weekDone.filter(Boolean).length,
     todayIndex,
     history: history.filter((h) => h.pick),
+    stats: recent.length ? await allStats : {},
     matchCount: choice.filter((h) => h.matched).length,
     matchTotal: choice.length,
     categories: [...cats].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   };
 }
 
+/** Two Profile cards need the same report at the same moment: they share one request while it is running. `key` changes with a new answer. */
+export const loadReport = shareInFlight(buildReport);
+
 export const useReport = (uid: string | undefined, refreshKey: unknown) =>
-  useAsync(() => loadReport(uid as string), [uid, refreshKey], !!uid);
+  useAsync(() => loadReport(uid as string, refreshKey), [uid, refreshKey], !!uid);
 
 export interface MonthlyBoard {
   month: string;
