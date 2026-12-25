@@ -5,6 +5,7 @@ import { flowEn } from './ns-flow';
 import { reportEn } from './ns-report';
 import { revealEn } from './ns-reveal';
 import { widgetEn } from './ns-widget';
+import { featuresEn } from './ns-features';
 export const en = {
   discover: discoverEn,
   sharing: sharingEn,
@@ -13,6 +14,7 @@ export const en = {
   report: reportEn,
   result: revealEn,
   widget: widgetEn,
+  features: featuresEn,
   common: {
     ok: 'OK',
     cancel: 'Cancel',

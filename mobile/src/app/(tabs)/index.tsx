@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthProvider';
 import { AnswerForm } from '@/components/AnswerForm';
 import { AnswersSection } from '@/components/AnswersSection';
+import { FriendResultsCard } from '@/components/friends/FriendResultsCard';
 import { FriendGuessCard } from '@/components/friends/FriendGuessCard';
 import { GuestTeaser } from '@/components/GuestTeaser';
 import { LegalConsent } from '@/components/LegalConsent';
@@ -307,6 +308,7 @@ export default function TodayScreen() {
     const participation = today.data?.stats;
     body = (
       <>
+        {user ? <FriendResultsCard /> : null}
         {isMember && me && !answered ? <StreakRescueCard me={me} /> : null}
         <QuestionCard question={question} />
         {participation && participation.total > 0 ? (

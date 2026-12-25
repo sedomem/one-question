@@ -1,28 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Card, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { type HistoryItem, HISTORY_SIZE, type Report } from '@/hooks/report';
 import { useI18n } from '@/i18n';
+import { groupCategories } from '@/lib/categories';
 import { formatDay } from '@/lib/date';
 import { space, useTheme } from '@/theme';
 
 const PREVIEW = 5;
 
-/** Weekly summary + history vs. world + category counts, all derived from the user's own answers. */
+/** History vs. world + category counts, all derived from the user's own answers. The week lives in PersonaCard. */
 export function ReportCards({
   report,
   loading,
   failed,
-  streak,
-  bestStreak,
 }: {
   report?: Report;
   loading: boolean;
   failed: boolean;
-  streak: number;
-  bestStreak: number;
+  /** No longer shown here (the streak card above and PersonaCard cover them); callers can drop these. */
+  streak?: number;
+  bestStreak?: number;
 }) {
   const { d } = useI18n();
   if (!report) {
@@ -39,64 +38,9 @@ export function ReportCards({
   }
   return (
     <>
-      <WeeklyCard report={report} streak={streak} bestStreak={bestStreak} />
       <HistoryCard report={report} />
       {report.categories.length ? <CategoryCard report={report} /> : null}
     </>
-  );
-}
-
-function WeeklyCard({ report, streak, bestStreak }: { report: Report; streak: number; bestStreak: number }) {
-  const { d, f } = useI18n();
-  const { colors } = useTheme();
-  return (
-    <Card style={{ gap: space(3) }}>
-      <SectionTitle style={{ marginBottom: 0 }}>{d.report.weekTitle}</SectionTitle>
-      <Txt v="h3" accessibilityRole="header">
-        {f(d.report.weekAnswered, { n: report.weekCount })}
-      </Txt>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {report.weekDays.map((day, i) => {
-          const done = report.weekDone[i];
-          const upcoming = i > report.todayIndex;
-          const state = done ? d.report.weekDayDone : upcoming ? d.report.weekDayUpcoming : d.report.weekDayMissed;
-          return (
-            <View key={day} accessible accessibilityLabel={`${d.report.weekDaysLong[i]}: ${state}`} style={{ alignItems: 'center', gap: 4 }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: done ? colors.success : colors.surface2,
-                  borderWidth: i === report.todayIndex ? 2 : 1,
-                  borderColor: i === report.todayIndex ? colors.primary : done ? colors.success : colors.border,
-                }}>
-                {done ? <Ionicons name="checkmark" size={18} color={colors.onPrimary} /> : null}
-              </View>
-              <Txt v="tiny" tone={i === report.todayIndex ? 'primary' : 'text3'}>
-                {d.report.weekDays[i]}
-              </Txt>
-            </View>
-          );
-        })}
-      </View>
-      <View style={{ flexDirection: 'row', gap: space(4) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`${d.report.weekStreak}: ${streak}`}>
-          <Ionicons name="flame" size={18} color={colors.accent} />
-          <Txt v="small" tone="text2">
-            {d.report.weekStreak} · {streak}
-          </Txt>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`${d.report.weekBest}: ${bestStreak}`}>
-          <Ionicons name="trophy-outline" size={18} color={colors.text3} />
-          <Txt v="small" tone="text2">
-            {d.report.weekBest} · {bestStreak}
-          </Txt>
-        </View>
-      </View>
-    </Card>
   );
 }
 
@@ -167,10 +111,10 @@ function HistoryCard({ report }: { report: Report }) {
 }
 
 function CategoryCard({ report }: { report: Report }) {
-  const { d, f } = useI18n();
+  const { d, f, lang } = useI18n();
   const { colors } = useTheme();
-  const max = report.categories[0]?.count ?? 1;
-  const shown = report.categories.slice(0, 6);
+  const shown = groupCategories(report.categories, lang).slice(0, 6);
+  const max = shown[0]?.count ?? 1;
   return (
     <Card style={{ gap: space(3) }}>
       <SectionTitle style={{ marginBottom: 0 }}>{d.report.categoryTitle}</SectionTitle>

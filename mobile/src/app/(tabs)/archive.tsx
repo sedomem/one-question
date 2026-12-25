@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BannerAdView } from '@/components/BannerAdView';
+import { SuggestedBy } from '@/components/QuestionCard';
 import { Skeleton, StateView, Txt } from '@/components/ui';
 import { fetchArchivePage } from '@/hooks/data';
 import { useI18n } from '@/i18n';
@@ -107,6 +108,7 @@ export default function ArchiveScreen() {
                 <Txt v="h3" numberOfLines={2}>
                   {loc(item.text)}
                 </Txt>
+                <SuggestedBy question={item} />
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.text3} />
             </Pressable>
