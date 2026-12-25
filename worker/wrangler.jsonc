@@ -16,6 +16,8 @@
     "APPLE_CLIENT_ID": "com.sedomem.onequestion",
     "APPLE_KEY_ID": "QXKWWJ94Z9"
   },
+  // Per IP and location; keys are prefixed per use (friend:, events:, error:, locman:, push:). The code works without this binding.
+  "ratelimits": [{ "name": "RL_PUBLIC", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
   // Secrets (wrangler secret put): FIREBASE_SA_JSON, ANTHROPIC_API_KEY (optional), GEMINI_API_KEY (optional), EXPO_ACCESS_TOKEN (optional),
   // APPLE_PRIVATE_KEY (Sign in with Apple .p8 key, id in APPLE_KEY_ID; optional, enables token revocation on account deletion)
   "triggers": { "crons": ["*/15 * * * *", "0 * * * *", "5 0 * * *"] },

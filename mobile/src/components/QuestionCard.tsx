@@ -32,6 +32,21 @@ export function Countdown() {
   );
 }
 
+/** "Question by X", shown only when the member agreed to be named. */
+export function SuggestedBy({ question }: { question: Question }) {
+  const { d, f } = useI18n();
+  const { colors } = useTheme();
+  if (!question.suggestedBy) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1.5) }}>
+      <Ionicons name="bulb-outline" size={14} color={colors.accent} />
+      <Txt v="small" tone="text2" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {f(d.features.suggestedBy, { name: question.suggestedBy })}
+      </Txt>
+    </View>
+  );
+}
+
 export function QuestionCard({ question, label, showCountdown = true }: { question: Question; label?: string; showCountdown?: boolean }) {
   const { d, lang, loc, upper } = useI18n();
   const { colors, isDark } = useTheme();
@@ -51,6 +66,7 @@ export function QuestionCard({ question, label, showCountdown = true }: { questi
       <Txt v="display" accessibilityRole="header">
         {loc(question.text)}
       </Txt>
+      <SuggestedBy question={question} />
       {sp?.name ? (
         <Pressable
           disabled={!sp.url}

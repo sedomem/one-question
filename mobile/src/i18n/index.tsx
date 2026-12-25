@@ -66,7 +66,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       errorText: (e) => {
         if (e instanceof ApiError) {
           if (e.code === 'NETWORK') return d.common.networkError;
-          const known = (d.errors as Record<string, string>)[e.code];
+          const known = (d.errors as Record<string, string>)[e.code] ?? (d.flow.errors as Record<string, string>)[e.code];
           return known ?? d.common.error;
         }
         return d.common.error;

@@ -1,0 +1,1639 @@
+{
+  "questions": [
+    {
+      "date": "2027-01-12",
+      "type": "choice",
+      "text": {
+        "tr": "Telefonun çalıyor, numara kayıtlı değil. Ne yaparsın?",
+        "en": "An unknown number is calling. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hemen açarım",
+          "en": "Pick up right away"
+        },
+        {
+          "id": "b",
+          "tr": "Açmam, mesaj atsın",
+          "en": "Let it ring, they can text"
+        },
+        {
+          "id": "c",
+          "tr": "Önce numarayı araştırırım",
+          "en": "Look the number up first"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "draft",
+      "quote": {
+        "tr": "Her bilinmeyen numara, birkaç saniyelik bir polisiyedir.",
+        "en": "Every unknown number is a detective story that lasts a few seconds.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-13",
+      "type": "choice",
+      "text": {
+        "tr": "Bir günlüğüne kiminle yer değiştirirdin?",
+        "en": "Who would you swap places with for one day?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Çocukluk hâlimle",
+          "en": "My younger self"
+        },
+        {
+          "id": "b",
+          "tr": "En yakın arkadaşımla",
+          "en": "My best friend"
+        },
+        {
+          "id": "c",
+          "tr": "Hiç tanımadığım biriyle",
+          "en": "A total stranger"
+        },
+        {
+          "id": "d",
+          "tr": "Bir ev kedisiyle",
+          "en": "A house cat"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Komşunun tavuğu kaz görünür; bir günlüğüne yer değiştir de gör.",
+        "en": "The grass looks greener on the other side; swap places for a day and see.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-14",
+      "type": "choice",
+      "text": {
+        "tr": "Kuyrukta biri önüne geçti. Ne yaparsın?",
+        "en": "Someone cuts in line ahead of you. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hemen uyarırım",
+          "en": "Speak up right away"
+        },
+        {
+          "id": "b",
+          "tr": "Bakışımla belli ederim",
+          "en": "Give them the look"
+        },
+        {
+          "id": "c",
+          "tr": "Boş veririm",
+          "en": "Let it go"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Sabırla koruk helva olur; kuyrukta bir çift söz de iş görür.",
+        "en": "Good things come to those who wait in line, and to those who speak up.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-15",
+      "type": "choice",
+      "text": {
+        "tr": "Cuma planın son anda iptal oldu. İlk tepkin ne?",
+        "en": "Your Friday plans just got canceled. First reaction?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Gizlice sevinirim",
+          "en": "Secretly thrilled"
+        },
+        {
+          "id": "b",
+          "tr": "Moralim bozulur",
+          "en": "Pretty disappointed"
+        },
+        {
+          "id": "c",
+          "tr": "Hemen yeni plan yaparım",
+          "en": "Already making new plans"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "İptal olan plan, takvimde kendiliğinden açılan bir penceredir.",
+        "en": "A canceled plan is a window the calendar opened by itself.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-16",
+      "type": "choice",
+      "text": {
+        "tr": "Biri sormadan patates kızartmandan aldı. Ne dersin?",
+        "en": "Someone grabs a fry off your plate without asking. What do you say?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Afiyet olsun, al al",
+          "en": "Go ahead, have more"
+        },
+        {
+          "id": "b",
+          "tr": "Bir tane olur, iki olmaz",
+          "en": "One is fine, two is not"
+        },
+        {
+          "id": "c",
+          "tr": "Kendine de söyleseydin",
+          "en": "You should have ordered some"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "draft",
+      "quote": {
+        "tr": "Benim olan senindir derler; patates kızartması hâlâ müzakerede.",
+        "en": "What's mine is yours, they say; the fries are still under negotiation.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-17",
+      "type": "choice",
+      "text": {
+        "tr": "Bugüne fazladan bir saat eklendi. Nasıl harcarsın?",
+        "en": "You get one extra hour today. How do you spend it?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Uykuyla",
+          "en": "Sleeping"
+        },
+        {
+          "id": "b",
+          "tr": "Sevdiğim biriyle",
+          "en": "With someone I love"
+        },
+        {
+          "id": "c",
+          "tr": "Yarım kalan bir işle",
+          "en": "Finishing something"
+        },
+        {
+          "id": "d",
+          "tr": "Hiçbir şey yapmadan",
+          "en": "Doing nothing at all"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "draft",
+      "quote": {
+        "tr": "Fazladan bir saat, günün bıraktığı bahşiştir.",
+        "en": "An extra hour is a tip left by the day.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-18",
+      "type": "choice",
+      "text": {
+        "tr": "Sabah alarmı kaç kez ertelersin?",
+        "en": "How many times do you hit snooze?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hiç, ilkinde kalkarım",
+          "en": "Never, I get right up"
+        },
+        {
+          "id": "b",
+          "tr": "Bir iki kez",
+          "en": "Once or twice"
+        },
+        {
+          "id": "c",
+          "tr": "Sayısını ben de bilmiyorum",
+          "en": "I've lost count"
+        },
+        {
+          "id": "d",
+          "tr": "Alarm kurmam",
+          "en": "I don't set an alarm"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Ertele tuşu, sabahla yapılan en kısa pazarlıktır.",
+        "en": "The snooze button is the shortest negotiation we have with the morning.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-19",
+      "type": "choice",
+      "text": {
+        "tr": "Kalabalıkta arkadaşının dişinde bir şey kalmış. Ne yaparsın?",
+        "en": "Your friend has food in their teeth and others are around. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Kulağına fısıldarım",
+          "en": "Whisper it to them"
+        },
+        {
+          "id": "b",
+          "tr": "Uzaktan işaret ederim",
+          "en": "Signal from across the room"
+        },
+        {
+          "id": "c",
+          "tr": "Yalnız kalınca söylerim",
+          "en": "Tell them once we're alone"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Dost acı söyler, dişteki maydanozu ise usulca.",
+        "en": "Friends tell you the truth; when it's stuck in your teeth, they tell it softly.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-20",
+      "type": "choice",
+      "text": {
+        "tr": "Yola çıkarken valizini ne zaman hazırlarsın?",
+        "en": "When do you pack for a trip?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Günler öncesinden",
+          "en": "Days ahead"
+        },
+        {
+          "id": "b",
+          "tr": "Bir gece önce",
+          "en": "The night before"
+        },
+        {
+          "id": "c",
+          "tr": "Çıkmadan hemen önce",
+          "en": "Right before I leave"
+        }
+      ],
+      "allowComment": true,
+      "category": "travel",
+      "status": "draft",
+      "quote": {
+        "tr": "Günler önce hazırlanan valiz de son dakika valizi de aynı trene biner.",
+        "en": "Packed days ahead or at the last minute, every suitcase boards the same train.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-21",
+      "type": "choice",
+      "text": {
+        "tr": "Haklısın ama tartışma uzadı. Ne yaparsın?",
+        "en": "You're right, but the argument drags on. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sonuna kadar savunurum",
+          "en": "Defend my point to the end"
+        },
+        {
+          "id": "b",
+          "tr": "Konuyu değiştiririm",
+          "en": "Change the subject"
+        },
+        {
+          "id": "c",
+          "tr": "“Peki, öyle olsun” derim",
+          "en": "Say \"OK, have it your way\""
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "draft",
+      "quote": {
+        "tr": "Haklı olmak güzel; tartışmadan sonra birlikte gülmek de.",
+        "en": "Being right is nice; so is laughing together after the argument.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-22",
+      "type": "choice",
+      "text": {
+        "tr": "Mesajı okudun ama cevap yazmadın. En olası sebep ne?",
+        "en": "You read a message but never replied. Most likely reason?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Kafamda cevapladım",
+          "en": "I replied in my head"
+        },
+        {
+          "id": "b",
+          "tr": "Sonra yazarım dedim, unuttum",
+          "en": "Meant to, then forgot"
+        },
+        {
+          "id": "c",
+          "tr": "Ne yazacağımı bilemedim",
+          "en": "Didn't know what to say"
+        },
+        {
+          "id": "d",
+          "tr": "Canım istemedi",
+          "en": "Didn't feel like it"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "draft",
+      "quote": {
+        "tr": "Söz uçar, yazı kalır; bazı cevaplar ise kafamızda kalır.",
+        "en": "Spoken words fly, written ones stay, and some replies never leave our heads.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-23",
+      "type": "choice",
+      "text": {
+        "tr": "Karaoke gecesinde mikrofon sana uzatıldı. Ne yaparsın?",
+        "en": "Karaoke night: someone hands you the mic. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sahne benimdir",
+          "en": "The stage is mine"
+        },
+        {
+          "id": "b",
+          "tr": "Biri eşlik ederse söylerim",
+          "en": "I'll sing if someone joins me"
+        },
+        {
+          "id": "c",
+          "tr": "Hemen geri veririm",
+          "en": "Hand it straight back"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Karaoke gecesinin yıldıza da ihtiyacı var, alkışa da.",
+        "en": "Karaoke night needs its stars, and it needs its applause.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-24",
+      "type": "choice",
+      "text": {
+        "tr": "Hangi iltifatı duymak en çok hoşuna gider?",
+        "en": "Which compliment would mean the most to you?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "“Çok komiksin”",
+          "en": "\"You're so funny\""
+        },
+        {
+          "id": "b",
+          "tr": "“Sana güveniyorum”",
+          "en": "\"I trust you\""
+        },
+        {
+          "id": "c",
+          "tr": "“Çok zekisin”",
+          "en": "\"You're so smart\""
+        },
+        {
+          "id": "d",
+          "tr": "“Yanında huzurluyum”",
+          "en": "\"I feel at ease with you\""
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "draft",
+      "quote": {
+        "tr": "Güzel bir iltifat yıllarca cepte taşınır, hiç eskimez.",
+        "en": "A good compliment stays in your pocket for years and never wears out.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-25",
+      "type": "choice",
+      "text": {
+        "tr": "Grup projesinde sen hangisisin?",
+        "en": "In a group project, which one are you?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Planı yapan",
+          "en": "The planner"
+        },
+        {
+          "id": "b",
+          "tr": "Fikirleri bulan",
+          "en": "The idea person"
+        },
+        {
+          "id": "c",
+          "tr": "Son gece yetişen",
+          "en": "The last-minute hero"
+        },
+        {
+          "id": "d",
+          "tr": "Arayı bulan",
+          "en": "The peacemaker"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "draft",
+      "quote": {
+        "tr": "Her projeye bir takvim, bir kıvılcım, bir sakin ses, bir de son dakika golü gerekir.",
+        "en": "Every project needs a calendar, a spark, a calm voice and a last-minute goal.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-26",
+      "type": "choice",
+      "text": {
+        "tr": "Uzun yolda cam kenarı senin. Biri yer değişmek istiyor. Ne dersin?",
+        "en": "On a long trip, a stranger asks for your window seat. What do you say?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Tabii, buyur",
+          "en": "Sure, go ahead"
+        },
+        {
+          "id": "b",
+          "tr": "Yarı yolda değişelim",
+          "en": "Let's switch halfway"
+        },
+        {
+          "id": "c",
+          "tr": "Kusura bakma, geçemem",
+          "en": "Sorry, I'm staying here"
+        }
+      ],
+      "allowComment": true,
+      "category": "travel",
+      "status": "draft",
+      "quote": {
+        "tr": "Cam kenarı, dünyanın en küçük manzaralı mülküdür.",
+        "en": "A window seat is the world's smallest property with a view.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-27",
+      "type": "choice",
+      "text": {
+        "tr": "İlk kez gittiğin restoranda ne sipariş edersin?",
+        "en": "First time at a restaurant. What do you order?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hiç denemediğim bir şey",
+          "en": "Something I've never tried"
+        },
+        {
+          "id": "b",
+          "tr": "Sevdiğimi bildiğim bir şey",
+          "en": "Something I know I like"
+        },
+        {
+          "id": "c",
+          "tr": "Yan masada ne varsa",
+          "en": "What the next table is having"
+        },
+        {
+          "id": "d",
+          "tr": "Garson ne önerirse",
+          "en": "Whatever the server suggests"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "draft",
+      "quote": {
+        "tr": "Zevkler ve renkler tartışılmaz; menü ise uzun uzun tartışılır.",
+        "en": "There's no accounting for taste, but there is a menu for it.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-28",
+      "type": "choice",
+      "text": {
+        "tr": "Arkadaşın buluşmaya 30 dakika gecikti. Ne yaparsın?",
+        "en": "Your friend is 30 minutes late to meet you. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sakin sakin beklerim",
+          "en": "Wait calmly"
+        },
+        {
+          "id": "b",
+          "tr": "Arar, yerini sorarım",
+          "en": "Call and ask where they are"
+        },
+        {
+          "id": "c",
+          "tr": "Onsuz başlarım",
+          "en": "Start without them"
+        },
+        {
+          "id": "d",
+          "tr": "Fark etmem, ben de geciktim",
+          "en": "Nothing, I'm late too"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Geç olsun, güç olmasın derler; arkadaşın da buna güveniyor.",
+        "en": "Better late than never, they say, and your friend is counting on it.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-29",
+      "type": "choice",
+      "text": {
+        "tr": "Şarjın yüzde kaça düşünce tedirgin olursun?",
+        "en": "At what battery level do you start to worry?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "%50'de bile",
+          "en": "Even at 50%"
+        },
+        {
+          "id": "b",
+          "tr": "%20'de",
+          "en": "At 20%"
+        },
+        {
+          "id": "c",
+          "tr": "%5'te",
+          "en": "At 5%"
+        },
+        {
+          "id": "d",
+          "tr": "Hiç umursamam",
+          "en": "I never worry"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "draft",
+      "quote": {
+        "tr": "Pil simgesi, bazılarımız için günün hava durumu gibidir.",
+        "en": "For some of us, the battery icon works like the day's weather report.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-30",
+      "type": "choice",
+      "text": {
+        "tr": "Arkadaşın sana olan küçük borcunu unutmuş. Ne yaparsın?",
+        "en": "A friend forgot a small amount they owe you. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Açıkça hatırlatırım",
+          "en": "Remind them directly"
+        },
+        {
+          "id": "b",
+          "tr": "Şakayla laf arasında söylerim",
+          "en": "Drop a joking hint"
+        },
+        {
+          "id": "c",
+          "tr": "Üstünde durmam",
+          "en": "Let it go"
+        }
+      ],
+      "allowComment": true,
+      "category": "money",
+      "status": "draft",
+      "quote": {
+        "tr": "Dostluk başka, hesap başka; küçük borçları bir gülüş de kapatır.",
+        "en": "Good accounts make good friends, and a smile can settle the small ones too.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-01-31",
+      "type": "choice",
+      "text": {
+        "tr": "Ocak bitiyor. Sana en çok ne bıraktı?",
+        "en": "January is ending. What did it leave you with?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Güzel anılar",
+          "en": "Good memories"
+        },
+        {
+          "id": "b",
+          "tr": "Yeni bir alışkanlık",
+          "en": "A new habit"
+        },
+        {
+          "id": "c",
+          "tr": "Önemli bir ders",
+          "en": "A useful lesson"
+        },
+        {
+          "id": "d",
+          "tr": "Uzun bir ay hissi",
+          "en": "The feeling of a long month"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "draft",
+      "quote": {
+        "tr": "Ocak, yılın en uzun önsözüdür.",
+        "en": "January is the longest foreword of the year.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-01",
+      "type": "choice",
+      "text": {
+        "tr": "Yapılacaklar listende ilk hangisine başlarsın?",
+        "en": "What do you start with on your to-do list?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "En zoruna",
+          "en": "The hardest thing"
+        },
+        {
+          "id": "b",
+          "tr": "En kolayına",
+          "en": "The easiest thing"
+        },
+        {
+          "id": "c",
+          "tr": "En keyiflisine",
+          "en": "The most fun thing"
+        },
+        {
+          "id": "d",
+          "tr": "Liste mi, ne listesi?",
+          "en": "List? What list?"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "draft",
+      "quote": {
+        "tr": "Yapılacaklar listesi, yarınki hâlimize yazılmış iyi niyetli bir mektuptur.",
+        "en": "A to-do list is a well-meaning letter to the person we will be tomorrow.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-02",
+      "type": "choice",
+      "text": {
+        "tr": "Bir ay boyunca sadece sesli mesaj mı, sadece emoji mi?",
+        "en": "For a month: only voice messages or only emojis?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sadece sesli mesaj",
+          "en": "Only voice messages"
+        },
+        {
+          "id": "b",
+          "tr": "Sadece emoji",
+          "en": "Only emojis"
+        }
+      ],
+      "allowComment": true,
+      "category": "tech",
+      "status": "draft",
+      "quote": {
+        "tr": "Bir emoji bazen üç cümleyi kurtarır, bazen üç gün açıklama ister.",
+        "en": "One emoji can save you three sentences or cost you three days of explaining.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-03",
+      "type": "choice",
+      "text": {
+        "tr": "Evde anahtarını bulamıyorsun. İlk ne yaparsın?",
+        "en": "You can't find your keys at home. What's your first move?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Son adımlarımı düşünürüm",
+          "en": "Retrace my steps"
+        },
+        {
+          "id": "b",
+          "tr": "Evdekilere sorarım",
+          "en": "Ask everyone at home"
+        },
+        {
+          "id": "c",
+          "tr": "Her yeri altüst ederim",
+          "en": "Turn the place upside down"
+        },
+        {
+          "id": "d",
+          "tr": "Kaybetmem, yeri bellidir",
+          "en": "I never lose them"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Anahtarlar kaybolmaz; dalgın hâlimizin bıraktığı yerde bekler.",
+        "en": "Keys don't get lost; they wait wherever our distracted self left them.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-04",
+      "type": "choice",
+      "text": {
+        "tr": "Gelecekteki hâline tek bir soru sorsan ne olurdu?",
+        "en": "You can ask your future self one question. What is it?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "“Nerede yaşıyorsun?”",
+          "en": "\"Where do you live?\""
+        },
+        {
+          "id": "b",
+          "tr": "“Yanında kimler var?”",
+          "en": "\"Who is by your side?\""
+        },
+        {
+          "id": "c",
+          "tr": "“Neyi başardın?”",
+          "en": "\"What did you achieve?\""
+        },
+        {
+          "id": "d",
+          "tr": "Sormam, sürpriz kalsın",
+          "en": "None, keep it a surprise"
+        }
+      ],
+      "allowComment": true,
+      "category": "future",
+      "status": "draft",
+      "quote": {
+        "tr": "Geleceğe soru sormak bedava; cevabı biraz zaman alıyor.",
+        "en": "Asking the future is free; the answer just takes a while.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-05",
+      "type": "choice",
+      "text": {
+        "tr": "Ortada son dilim pizza duruyor. Ne yaparsın?",
+        "en": "There's one slice of pizza left. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hiç sormadan alırım",
+          "en": "Take it, no questions asked"
+        },
+        {
+          "id": "b",
+          "tr": "İsteyen var mı diye sorarım",
+          "en": "Ask if anyone wants it"
+        },
+        {
+          "id": "c",
+          "tr": "Bölüşmeyi öneririm",
+          "en": "Offer to split it"
+        },
+        {
+          "id": "d",
+          "tr": "Başkasına bırakırım",
+          "en": "Leave it for someone else"
+        }
+      ],
+      "allowComment": true,
+      "category": "food",
+      "status": "draft",
+      "quote": {
+        "tr": "Son dilim, masadaki en kibar gerginliktir.",
+        "en": "The last slice is the politest tension at the table.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-06",
+      "type": "choice",
+      "text": {
+        "tr": "Zor bir günde sana en iyi ne gelir?",
+        "en": "What helps you most on a hard day?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Birinin yanımda olması",
+          "en": "Having someone near me"
+        },
+        {
+          "id": "b",
+          "tr": "Biraz yalnız kalmak",
+          "en": "Some time alone"
+        },
+        {
+          "id": "c",
+          "tr": "İçimi dökmek",
+          "en": "Talking it out"
+        },
+        {
+          "id": "d",
+          "tr": "Bir işle oyalanmak",
+          "en": "Keeping myself busy"
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "draft",
+      "quote": {
+        "tr": "Her zor günün bir akşamı var; kimine sohbetle gelir, kimine sessizlikle.",
+        "en": "Every hard day has its evening; for some it comes with talk, for others with quiet.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-07",
+      "type": "choice",
+      "text": {
+        "tr": "Yeni bir şehre vardın. İlk ne yaparsın?",
+        "en": "You've just arrived in a new city. What do you do first?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Sokaklarında kaybolurum",
+          "en": "Get lost in the streets"
+        },
+        {
+          "id": "b",
+          "tr": "Gezi listemi açarım",
+          "en": "Open my must-see list"
+        },
+        {
+          "id": "c",
+          "tr": "Bir yerliyle sohbet ederim",
+          "en": "Chat with a local"
+        },
+        {
+          "id": "d",
+          "tr": "Odama gidip dinlenirim",
+          "en": "Rest in my room"
+        }
+      ],
+      "allowComment": true,
+      "category": "travel",
+      "status": "draft",
+      "quote": {
+        "tr": "Sora sora Bağdat bulunur, kaybola kaybola da en güzel sokak.",
+        "en": "All roads lead to Rome, and the wrong turns lead to the best streets.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-08",
+      "type": "choice",
+      "text": {
+        "tr": "Asansöre tanımadığın biri bindi. Ne yaparsın?",
+        "en": "A stranger steps into the elevator with you. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Selam veririm",
+          "en": "Say hello"
+        },
+        {
+          "id": "b",
+          "tr": "Telefonuma bakarım",
+          "en": "Look at my phone"
+        },
+        {
+          "id": "c",
+          "tr": "Kat numaralarını izlerim",
+          "en": "Watch the floor numbers"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Asansörde yirmi saniye, kimse konuşmazsa iki dakika sürer.",
+        "en": "Twenty seconds in an elevator last two minutes when nobody speaks.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-09",
+      "type": "choice",
+      "text": {
+        "tr": "Ömür boyu bedava seyahat mi, her hafta üç gün tatil mi?",
+        "en": "Free travel for life or a three-day weekend every week?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Bedava seyahat",
+          "en": "Free travel"
+        },
+        {
+          "id": "b",
+          "tr": "Her hafta üç gün tatil",
+          "en": "Three-day weekends"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Kimimiz haritada yer açmak ister, kimimiz takvimde.",
+        "en": "Some of us want more room on the map, others on the calendar.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-10",
+      "type": "choice",
+      "text": {
+        "tr": "En sevdiğin şarkı çalmaya başladı. Ne yaparsın?",
+        "en": "Your favorite song comes on. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Bağıra bağıra söylerim",
+          "en": "Sing along at full volume"
+        },
+        {
+          "id": "b",
+          "tr": "Yerimde duramam, dans ederim",
+          "en": "Start dancing"
+        },
+        {
+          "id": "c",
+          "tr": "Sesi açar, sessizce dinlerim",
+          "en": "Turn it up and just listen"
+        },
+        {
+          "id": "d",
+          "tr": "Hemen birine gönderirim",
+          "en": "Send it to someone"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "draft",
+      "quote": {
+        "tr": "En sevdiğin şarkı çalınca, sonraki üç dakika senin konserindir.",
+        "en": "When your favorite song comes on, the next three minutes are your concert.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-11",
+      "type": "choice",
+      "text": {
+        "tr": "İki arkadaşın küstü, ikisi de sana dert yanıyor. Ne yaparsın?",
+        "en": "Two friends had a fight and both vent to you. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Barıştırmaya çalışırım",
+          "en": "Try to bring them together"
+        },
+        {
+          "id": "b",
+          "tr": "Dinler ama karışmam",
+          "en": "Listen but stay out of it"
+        },
+        {
+          "id": "c",
+          "tr": "Kim haklıysa söylerim",
+          "en": "Say who I think is right"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "İki küs arkadaşı dinleyen kişi, aynı hikâyenin iki ayrı sonunu taşır.",
+        "en": "Whoever listens to both friends carries two endings of the same story.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-12",
+      "type": "choice",
+      "text": {
+        "tr": "Sevdiğin dizinin yeni sezonu geldi. Nasıl izlersin?",
+        "en": "Your favorite show has a new season. How do you watch it?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hepsini bir oturuşta",
+          "en": "All in one sitting"
+        },
+        {
+          "id": "b",
+          "tr": "Her gün bir bölüm",
+          "en": "One episode a day"
+        },
+        {
+          "id": "c",
+          "tr": "Sözleştiğim kişiyle",
+          "en": "Only with my watch buddy"
+        },
+        {
+          "id": "d",
+          "tr": "Önce yorumlara bakarım",
+          "en": "After checking the reviews"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Hızlı da izlesen yavaş da, sonunda hepimiz yeni sezonu bekleriz.",
+        "en": "Fast or slow, we all end up waiting for the next season.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-13",
+      "type": "choice",
+      "text": {
+        "tr": "Hangi hediyeye daha çok sevinirsin?",
+        "en": "Which gift would make you happiest?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Tam istediğim şey",
+          "en": "Exactly what I wanted"
+        },
+        {
+          "id": "b",
+          "tr": "Hiç beklemediğim bir şey",
+          "en": "A complete surprise"
+        },
+        {
+          "id": "c",
+          "tr": "El yapımı bir şey",
+          "en": "Something handmade"
+        },
+        {
+          "id": "d",
+          "tr": "Birlikte geçen bir gün",
+          "en": "A day spent together"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Çam sakızı çoban armağanı; asıl hediye hatırlanmak.",
+        "en": "It's the thought that counts, and being thought of is the gift.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-14",
+      "type": "choice",
+      "text": {
+        "tr": "Sevdiklerine sevgini en çok nasıl gösterirsin?",
+        "en": "How do you usually show people you love them?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Söyleyerek",
+          "en": "I tell them"
+        },
+        {
+          "id": "b",
+          "tr": "Küçük sürprizlerle",
+          "en": "With little surprises"
+        },
+        {
+          "id": "c",
+          "tr": "Zaman ayırarak",
+          "en": "By making time for them"
+        },
+        {
+          "id": "d",
+          "tr": "İşlerine yardım ederek",
+          "en": "By helping them out"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Sevgi herkesin dilinde aynı kelime, herkesin elinde başka bir iştir.",
+        "en": "Love is the same word on every tongue and a different task in every pair of hands.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-15",
+      "type": "choice",
+      "text": {
+        "tr": "Bir gün boyunca hep doğruyu söylemek mi, hiç konuşmamak mı?",
+        "en": "For one whole day: tell only the truth or say nothing at all?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Hep doğruyu söylemek",
+          "en": "Only the truth"
+        },
+        {
+          "id": "b",
+          "tr": "Hiç konuşmamak",
+          "en": "Not a single word"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Söz gümüşse sükût altındır; bir gün boyu doğruluk ise maceradır.",
+        "en": "Silence is golden, they say; a whole day of truth is an adventure.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-16",
+      "type": "choice",
+      "text": {
+        "tr": "Yağmura şemsiyesiz yakalandın. Ne yaparsın?",
+        "en": "You're caught in the rain without an umbrella. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Koşarım",
+          "en": "Run for it"
+        },
+        {
+          "id": "b",
+          "tr": "Islana ıslana yürürüm",
+          "en": "Walk and get soaked"
+        },
+        {
+          "id": "c",
+          "tr": "Bir yere sığınır, beklerim",
+          "en": "Find shelter and wait"
+        }
+      ],
+      "allowComment": true,
+      "category": "lifestyle",
+      "status": "draft",
+      "quote": {
+        "tr": "Şemsiye, en çok evde unutulduğu gün akla gelir.",
+        "en": "We think about our umbrella most on the day we leave it at home.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-17",
+      "type": "choice",
+      "text": {
+        "tr": "Gizlice bir iyilik yaptın. Birine anlatır mısın?",
+        "en": "You did something kind in secret. Do you tell anyone?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Kimseye söylemem",
+          "en": "No, not a soul"
+        },
+        {
+          "id": "b",
+          "tr": "Sadece en yakınıma",
+          "en": "Only my closest person"
+        },
+        {
+          "id": "c",
+          "tr": "Anlatırım, neden saklayayım?",
+          "en": "Sure, why hide it?"
+        }
+      ],
+      "allowComment": true,
+      "category": "values",
+      "status": "draft",
+      "quote": {
+        "tr": "İyilik yap, denize at; dalgalar anlatmak isterse anlatsın.",
+        "en": "Do good and throw it into the sea; if the waves want to tell, let them.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-18",
+      "type": "choice",
+      "text": {
+        "tr": "Yeni bir şeyi en kolay nasıl öğrenirsin?",
+        "en": "What's the easiest way for you to learn something new?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Deneyip yanılarak",
+          "en": "Trial and error"
+        },
+        {
+          "id": "b",
+          "tr": "Video izleyerek",
+          "en": "Watching videos"
+        },
+        {
+          "id": "c",
+          "tr": "Kitaptan, yazıdan",
+          "en": "Reading about it"
+        },
+        {
+          "id": "d",
+          "tr": "Biri gösterince",
+          "en": "Having someone show me"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "draft",
+      "quote": {
+        "tr": "Yapa yapa öğrenilir; izleye izleye, okuya okuya, sora sora da.",
+        "en": "Practice makes perfect; so do watching, reading and asking.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-19",
+      "type": "choice",
+      "text": {
+        "tr": "Dünyaca ünlü olmak mı, kimsenin bilmediği bir dâhi olmak mı?",
+        "en": "Would you rather be world famous or a genius nobody knows?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Dünyaca ünlü olmak",
+          "en": "World famous"
+        },
+        {
+          "id": "b",
+          "tr": "Bilinmeyen bir dâhi olmak",
+          "en": "An unknown genius"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Şöhretin alkışı var, gizli dâhinin ise kendine sakladığı bir gülüşü.",
+        "en": "Fame gets the applause; the unknown genius gets a private smile.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-20",
+      "type": "choice",
+      "text": {
+        "tr": "Oyun gecesinde nasıl birisin?",
+        "en": "What are you like on game night?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Kazanmaya gelirim",
+          "en": "I'm there to win"
+        },
+        {
+          "id": "b",
+          "tr": "Eğlenmeye bakarım",
+          "en": "I'm there to have fun"
+        },
+        {
+          "id": "c",
+          "tr": "Kuralları ben anlatırım",
+          "en": "I explain the rules"
+        },
+        {
+          "id": "d",
+          "tr": "İzlemeyi severim",
+          "en": "I'd rather watch"
+        }
+      ],
+      "allowComment": true,
+      "category": "happiness",
+      "status": "draft",
+      "quote": {
+        "tr": "Kutu oyunlarının en uzun turu, kuralların tartışıldığı turdur.",
+        "en": "The longest round of any board game is the debate about the rules.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-21",
+      "type": "choice",
+      "text": {
+        "tr": "Yarın yeni bir yetenekle uyansan hangisi olsun?",
+        "en": "You wake up tomorrow with a new talent. Which one?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Tüm dilleri konuşmak",
+          "en": "Speaking every language"
+        },
+        {
+          "id": "b",
+          "tr": "Her enstrümanı çalmak",
+          "en": "Playing every instrument"
+        },
+        {
+          "id": "c",
+          "tr": "Harika resim yapmak",
+          "en": "Drawing beautifully"
+        },
+        {
+          "id": "d",
+          "tr": "Hiçbir şeyi unutmamak",
+          "en": "Never forgetting a thing"
+        }
+      ],
+      "allowComment": true,
+      "category": "future",
+      "status": "draft",
+      "quote": {
+        "tr": "Bir gecede gelen yeteneğin bile ilk seyircisi evdekilerdir.",
+        "en": "Even a talent that arrives overnight performs at home first.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-22",
+      "type": "choice",
+      "text": {
+        "tr": "Biri senin fikrini kendi fikriymiş gibi anlattı. Ne yaparsın?",
+        "en": "Someone presents your idea as their own. What do you do?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "O anda düzeltirim",
+          "en": "Correct it on the spot"
+        },
+        {
+          "id": "b",
+          "tr": "Sonra baş başa konuşurum",
+          "en": "Talk to them in private"
+        },
+        {
+          "id": "c",
+          "tr": "Ses etmem",
+          "en": "Say nothing"
+        }
+      ],
+      "allowComment": true,
+      "category": "work",
+      "status": "draft",
+      "quote": {
+        "tr": "Aklın yolu birdir derler; yine de o fikri ilk bulan kendini bilir.",
+        "en": "Great minds think alike, they say, but one of them had the idea first.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-23",
+      "type": "choice",
+      "text": {
+        "tr": "Bir ay ıssız bir dağ evindesin. Yanına ne alırsın?",
+        "en": "You're off to a remote cabin for a month. What do you bring?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Bir yığın kitap",
+          "en": "A pile of books"
+        },
+        {
+          "id": "b",
+          "tr": "Bütün müziklerimi",
+          "en": "All my music"
+        },
+        {
+          "id": "c",
+          "tr": "En yakın arkadaşımı",
+          "en": "My best friend"
+        },
+        {
+          "id": "d",
+          "tr": "Hiçbir şey, sessizlik yeter",
+          "en": "Nothing, silence is enough"
+        }
+      ],
+      "allowComment": true,
+      "category": "travel",
+      "status": "draft",
+      "quote": {
+        "tr": "Dağ evine ne götürürsen götür, dönüşte çantana biraz sessizlik de sığar.",
+        "en": "Whatever you take to the cabin, a little silence will fit in your bag on the way back.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-24",
+      "type": "choice",
+      "text": {
+        "tr": "Geçmişinden tek bir anı değiştirebilsen değiştirir miydin?",
+        "en": "If you could change one moment from your past, would you?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Evet, hangisi olduğu belli",
+          "en": "Yes, and I know which one"
+        },
+        {
+          "id": "b",
+          "tr": "Hayır, olduğu gibi kalsın",
+          "en": "No, I'd leave it all as is"
+        },
+        {
+          "id": "c",
+          "tr": "Değiştirmem, tekrar yaşarım",
+          "en": "No, I'd relive one instead"
+        }
+      ],
+      "allowComment": true,
+      "category": "dilemma",
+      "status": "draft",
+      "quote": {
+        "tr": "Geçmişe mazi derler; yine de arada bir uğrarız.",
+        "en": "The past is the past, they say, yet we all drop by now and then.",
+        "approved": true,
+        "type": "original"
+      }
+    },
+    {
+      "date": "2027-02-25",
+      "type": "choice",
+      "text": {
+        "tr": "Seni en iyi kim tanır?",
+        "en": "Who knows you best?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Ailemden biri",
+          "en": "Someone in my family"
+        },
+        {
+          "id": "b",
+          "tr": "En yakın arkadaşım",
+          "en": "My best friend"
+        },
+        {
+          "id": "c",
+          "tr": "Partnerim",
+          "en": "My partner"
+        },
+        {
+          "id": "d",
+          "tr": "Kimse tam olarak tanımaz",
+          "en": "Nobody knows all of me"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Seni iyi tanıyan biri, sustuğunda bile konuyu bilir.",
+        "en": "Someone who knows you well can name the topic even when you go quiet.",
+        "approved": true,
+        "type": "original"
+      }
+    }
+  ]
+}

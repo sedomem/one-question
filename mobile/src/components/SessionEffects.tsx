@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
@@ -8,35 +7,34 @@ import { initAds } from '@/services/ads';
 import { syncLocation } from '@/services/location';
 import { loadNotifPrefs, registerPush } from '@/services/push';
 
-const K_PUSH_ASKED = 'oq:pushAsked';
-
-/** Background chores once a signed-in user has a profile: daily location, push token, ad consent. */
+/**
+ * Background chores. Members: daily location (only if already permitted), push token, ad consent.
+ * Guests: push token only, once they have answered. Notification permission is asked by PushCard, never here.
+ */
 export function SessionEffects() {
-  const { me, setMe } = useAuth();
+  const { me, setMe, isMember } = useAuth();
   const { lang } = useI18n();
   const uid = me?.uid ?? (me ? 'me' : null);
+  const active = isMember || !!me?.answeredToday || !!me?.totalAnswers;
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || !isMember) return;
     const daily = () =>
       syncLocation()
-        .then((r) => r && setMe((m) => (m ? { ...m, country: r.country, city: r.city } : m)))
+        .then((r) => r && setMe((m) => (m ? { ...m, country: r.country, city: r.city, countrySource: 'gps' } : m)))
         .catch(() => {});
     daily();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && daily());
     return () => sub.remove();
-  }, [uid, setMe]);
+  }, [uid, isMember, setMe]);
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || !active) return;
     (async () => {
-      const asked = (await AsyncStorage.getItem(K_PUSH_ASKED).catch(() => null)) === '1';
-      const prefs = await loadNotifPrefs();
-      await registerPush(lang, prefs, !asked && prefs.enabled).catch(() => false);
-      if (!asked) await AsyncStorage.setItem(K_PUSH_ASKED, '1').catch(() => {});
-      initAds();
+      await registerPush(lang, await loadNotifPrefs(), false).catch(() => false);
+      if (isMember) initAds();
     })();
-  }, [uid, lang]);
+  }, [uid, active, isMember, lang]);
 
   return null;
 }

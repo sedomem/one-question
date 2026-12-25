@@ -35,6 +35,10 @@ const SINGLE_SEQ = new RegExp(String.raw`(?<![\p{L}\p{N}@$])(?:[\p{L}\p{N}@$]${S
 const INNER_SEP = /(?<=[\p{L}\p{N}@$])[.\-_*+|'`~^]+(?=[\p{L}\p{N}@$])/gu;
 const HAS_LETTER = /\p{L}/u;
 
+/** Word lists are matched with repeated letters collapsed, so a word that itself has a double letter must really be written with one. */
+const DOUBLED = /(.)\1/u;
+const withDoubles = (w: string) => new RegExp(toFull(trLower(w)).replace(/(.)\1*/gu, (m, ch) => (m.length > 1 ? `${ch}{${m.length},}` : `${ch}+`)), 'u');
+
 interface Tok { strict: string; semi: string; full: string; rawFull: string }
 
 /** Lowercase, join spaced-out letters, strip in-word separators, map leetspeak. Not collapsed. */
@@ -86,9 +90,13 @@ const FULL_PREFIX = [
 ];
 // FULL form, anywhere inside a token (compounds like "anasınısikeyim", "fuckface").
 const FULL_CONTAINS = [
-  'orospu', 'pezevenk', 'aminakoy', 'aminakod', 'aminasok', 'amcik', 'yarrak', 'fuck', 'motherfuck', 'bullshit', 'bitch', 'asshole',
+  'orospu', 'pezevenk', 'aminakoy', 'aminakod', 'aminasok', 'amcik', 'fuck', 'motherfuck', 'bullshit', 'bitch', 'asshole',
   'cocksuck', 'whore', 'blowjob', 'kahpe', 'gotveren', 'killyourself',
 ];
+// Like FULL_CONTAINS, but the double letter must be there: "yarak" is also the end of every "okuyarak", "duyarak", "başlayarak".
+const DOUBLE_CONTAINS = ['yarrak'];
+// Exactly these spellings are ordinary words although they collapse to a listed one ("book" → "bok"; "boook" still counts).
+const ALLOW_EXACT = new Set(['book']);
 // SEMI form ("ı" preserved): the "sik…" family, so "sıkıntı", "sıkıldım", "kısıktır" never match.
 const SEMI_PREFIX = [
   'sikik', 'sikerim', 'sikeyim', 'sikiyim', 'sikicem', 'sikcem', 'sikecem', 'siktir', 'sikmek', 'sikim', 'sikin', 'sikem',
@@ -134,7 +142,10 @@ const norm = (w: string, form: 'strict' | 'semi' | 'full') => {
   return form === 'strict' ? collapse(r) : form === 'semi' ? collapse(toSemi(r)) : collapse(toFull(r));
 };
 const uniq = <T>(a: T[]) => [...new Set(a)];
-const FE = new Set(FULL_EXACT.map((w) => norm(w, 'full')));
+const FE = new Set(FULL_EXACT.filter((w) => !DOUBLED.test(w)).map((w) => norm(w, 'full')));
+// "gook" must not match "gök", "boobs" not "Bob's", "xxx" not "x"
+const FED = FULL_EXACT.filter((w) => DOUBLED.test(w)).map((w) => new RegExp(`^${withDoubles(w).source}$`, 'u'));
+const DC = DOUBLE_CONTAINS.map(withDoubles);
 const FP = uniq(FULL_PREFIX.map((w) => norm(w, 'full')));
 const FC = uniq(FULL_CONTAINS.map((w) => norm(w, 'full')));
 const SMP = uniq(SEMI_PREFIX.map((w) => norm(w, 'semi')));
@@ -145,13 +156,14 @@ const AP = ALLOW_PREFIX.map((w) => norm(w, 'full'));
 const GL = GLUED.map((w) => norm(w, 'full'));
 
 /** Number of distinct bad roots/words (for docs/tests). */
-export const ROOT_COUNT = new Set([...FE, ...FP, ...FC, ...SMP, ...SMC, ...STE, ...STP]).size;
+export const ROOT_COUNT = new Set([...FE, ...FED, ...DC, ...FP, ...FC, ...SMP, ...SMC, ...STE, ...STP]).size;
 
 const allowedPrefix = (full: string, root: string) => AP.some((a) => a.length > root.length && a.startsWith(root) && full.startsWith(a));
 const allowedContains = (full: string, root: string) => AP.some((a) => a.includes(root) && full.startsWith(a));
 
 function isBadToken(t: Tok): boolean {
-  if (STE.has(t.strict) || FE.has(t.full)) return true;
+  if (STE.has(t.strict) || (FE.has(t.full) && !ALLOW_EXACT.has(t.rawFull))) return true;
+  if (FED.some((r) => r.test(t.rawFull)) || DC.some((r) => r.test(t.rawFull))) return true;
   if (STP.some((p) => t.strict.startsWith(p))) return true;
   if (SMP.some((p) => t.semi.startsWith(p) && !allowedPrefix(t.full, p))) return true;
   if (SMC.some((c) => t.semi.includes(c) && !allowedContains(t.full, c))) return true;

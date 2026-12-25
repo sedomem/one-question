@@ -37,6 +37,13 @@ describe('badwords: false positives (allowlist / innocent words)', () => {
   ])('%s', (t) => expect(checkText(t).flagged).toBe(false));
 });
 
+describe('badwords: repeated letters', () => {
+  it.each(['I read a book', 'okuyarak öğrendim', 'uyuyarak geçti', 'müzik duyarak', 'şekersiz koyarak', 'başlayarak', 'oynayarak', 'gök çok mavi', 'X kuşağı', 'Bob\'s Burgers'])(
+    'innocent: %s', (t) => expect(checkText(t).flagged).toBe(false));
+  it.each(['bok', 'boook', 'bokkk', 'boktan', 'yarak', 'yaraaak', 'yarrak', 'y4rr4k', 'yarrrraaak', 'yarrağım', 'koskocayarrak', 'dalyarak', 'boobs', 'boooobs', 'gook', 'xxx', 'xxxx'])(
+    'still caught: %s', (t) => expect(checkText(t)).toEqual({ flagged: true, reason: 'profanity' }));
+});
+
 describe('badwords: links & contact', () => {
   it.each([
     ['https://spam.example', 'link'], ['www.site.com', 'link'], ['bakın: mysite.com', 'link'], ['t.me/kanal', 'link'], ['bit.ly/abc', 'link'],

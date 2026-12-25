@@ -1,10 +1,7 @@
 export const entryEn = {
-  guestPick: 'Tap an answer to get started. You will sign in to save it.',
-  guestPickA11y: 'Remembers this choice and opens sign-in',
   signInToSave: 'Sign in to save your answer',
   signInToSaveBody: 'Your choice is remembered on this device until you sign in.',
   restored: 'Your earlier choice is selected. Review it and submit to save.',
-  pickCountry: 'Choose your country instead',
   pickerTitle: 'Choose your country',
   search: 'Search country',
   noResults: 'No matching country',
@@ -14,12 +11,9 @@ export const entryEn = {
   change: 'Change',
 };
 export const entryTr = {
-  guestPick: 'Başlamak için bir cevaba dokun. Kaydetmek için giriş yapacaksın.',
-  guestPickA11y: 'Bu seçimi hatırlar ve giriş ekranını açar',
   signInToSave: 'Cevabını kaydetmek için giriş yap',
   signInToSaveBody: 'Seçimin, giriş yapana kadar bu cihazda saklanır.',
   restored: 'Önceki seçimin işaretlendi. Kontrol edip gönder.',
-  pickCountry: 'Bunun yerine ülkeni seç',
   pickerTitle: 'Ülkeni seç',
   search: 'Ülke ara',
   noResults: 'Eşleşen ülke yok',

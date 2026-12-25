@@ -20,7 +20,7 @@ Bu liste, şimdiye kadar yaşanan reklam ve mağaza sorunlarından çıkarıldı
 6. **AdMob:** Ödüllü reklam birimlerinde SSV geri çağırma adresi `https://still-dawn-6f56.sedomem.workers.dev/v1/admob/ssv` olmalı.
 
 ## C. Ücretli reklam kampanyaları (Meta / Google Ads)
-1. **Hedef link Türkiye'deki mobil operatörlerden açılmalı.** `*.pages.dev` Türk operatörlerinde zaman aşımı verdi. Ara sayfa gerekiyorsa `*.vercel.app` (onequestion-demo.vercel.app) ya da doğrudan mağaza linki kullanılmalı.
+1. **Hedef link Türkiye'deki mobil operatörlerden açılmalı.** `*.pages.dev` adresinde görülen zaman aşımlarının kaynağı sonradan bir şirket mobil hattı çıktı (22 Aralık 2026); operatör engeli olduğu kanıtlanmış değil. Yine de hedef linki yayından önce gerçek mobil bağlantılarda (mümkünse farklı operatörlerde, Wi-Fi kapalı) test et.
 2. **Meta trafik kampanyası:** App Store linkini kabul etmiyor (#1487810). Android için Google Play linki çalışıyor, iOS için ara sayfa gerekiyor. Uygulama yükleme kampanyası açılırsa mağaza linkleri doğrudan kullanılabilir.
 3. **Meta:** Yeni reklam ya da kopyada "Advantage+ kreatif" ve "AI metin varyasyonları" kapatılmalı; kopyalamada yeniden açılıyorlar.
 4. **Yayın sonrası:** Reklamı telefonda gerçek Instagram'da aç → linke dokun → mağaza açılıyor mu? Bu yapılmadan kampanya "tamam" sayılmaz.

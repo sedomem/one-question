@@ -30,6 +30,8 @@ export interface Question {
   aiSummary?: Localized;
   /** Günün Sözü. Server shows it only when approved; old questions have none. Read via `quoteOf`. */
   quote?: Partial<Localized> & { approved?: boolean };
+  /** Nickname of the member who suggested the question (only when they chose to be named). */
+  suggestedBy?: string;
 }
 
 export type Bucket = { total: number } & Partial<Record<OptionId, number>>;
@@ -79,6 +81,10 @@ export interface Answer {
 }
 
 export interface MeResponse extends UserProfile {
+  /** Anonymous session without a profile; `nickname` is then ''. */
+  guest?: boolean;
+  /** How the server learned the country; undefined on older accounts. */
+  countrySource?: 'gps' | 'manual' | 'ip' | null;
   answeredToday: boolean;
   todayAnswer?: Answer;
 }
@@ -111,4 +117,16 @@ export interface Leaderboard {
   }[];
   topCountries: { country: string; count: number }[];
   topCities: { key: string; country: string; city: string; count: number }[];
+}
+
+/** GET /v1/friend/links item. Never holds the "who did I send it to" label: that stays on the device. */
+export interface FriendLink {
+  code: string;
+  questionId: string;
+  /** Already in the requested language. */
+  questionText?: string;
+  options?: QuestionOption[];
+  optionId?: OptionId;
+  createdAt?: string;
+  guesses: { correct: boolean; same: boolean; createdAt?: string }[];
 }

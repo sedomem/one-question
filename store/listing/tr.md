@@ -1,117 +1,170 @@
-# One Question – TR mağaza metni
+# One Question – TR mağaza metni (2.3.0)
 
-## App name (≤30)
+Gerekçe ve anahtar kelime tablosu: `docs/ASO-v2.3.md`. App Store ve Play açıklamaları ayrıdır; birbirinin yerine yapıştırma.
+
+## Play title (≤30)
 One Question – Günün Sorusu
 
 ## Play short description (≤80)
-Dünya halkına tek bir soru. Cevapla, ülken ve şehrin ne diyor hemen gör.
+Günün sorusunu tek dokunuşla cevapla. Arkadaşın ne dediğini tahmin edebilir mi?
 
 ## Play full description (≤4000)
-Dünya halkına tek bir soru. Her gün yeni bir soru, tek bir cevap hakkı.
-Dünya ne düşünüyor? Senin ülken, senin şehrin ne diyor? Cevapla ve öğren.
+One Question her gün sana tek bir soru sorar. Seçeneğine dokunursun, sonra diğerlerinin ne dediğini görürsün. İlk cevabın için kayıt olman gerekmez.
 
-One Question'da her gün bütün dünya aynı soruyu cevaplar. Önce sen cevabını verirsin, sonra sonuçlar açılır: dünyada, ülkende ve şehrinde insanlar ne demiş, kadınlar ve erkekler nasıl ayrışmış, yaş grupları nerede farklılaşmış. Kalabalıkla mısın, yoksa azınlıkta mı?
+Sorular günlük hayattan: sırada önüne geçene ne dersin, son anda iptal olan plana ilk tepkin ne olur, bir günlüğüne kiminle yer değiştirirdin? Doğru ya da yanlış cevap yok. Merak edilen şey senin ne seçeceğin.
 
-🌍 NASIL ÇALIŞIR
-• Her gün herkese aynı yeni soru gelir.
-• Tek bir cevap hakkın var; seçimini yap.
-• Sonuçlar cevapladıktan sonra açılır, böylece kimse kalabalıktan etkilenmez.
-• İstersen cevabına kısa bir yorum ekle.
+NASIL ÇALIŞIR
+• Her gün yeni bir soru gelir ve herkes aynı soruyu görür.
+• Cevaplamak için bir seçeneğe dokun. Yanlış dokunduysan kısa bir süre içinde geri alabilirsin.
+• Sonuçlar sen cevapladıktan sonra açılır, böylece kimse başkasının seçiminden etkilenmez.
+• Az kişi cevapladıysa yüzde yerine kişi sayısını görürsün.
 
-📊 SONUÇLARI KEŞFET
-• Canlı sonuçlar: Dünya, Ülken ve Şehrin
-• Cinsiyete ve yaş grubuna göre kırılımlar
-• Dünya haritası: her ülkede önde giden cevap ya da katılım yoğunluğu
-• En çok beğenilen yorumlar: kısa yorumları oku, beğen, öne çıkanları gör
-• Sonuçlarını arkadaşlarınla paylaş
+ARKADAŞIN SENİ NE KADAR TANIYOR?
+• Cevabını seç ve arkadaşına bir bağlantı gönder.
+• Arkadaşın önce senin ne dediğini tahmin eder, sonra kendi cevabını verir.
+• Bildi mi, seninle aynı şeyi mi seçti, uygulamada görürsün.
+• Tahmin tarayıcıda yapılır; arkadaşının uygulamayı yüklemesi gerekmez.
+Eşine, sevgiline, kardeşine ya da iş arkadaşına gönder. Sohbet açmak için güzel bir bahane.
 
-🔥 GÜNLÜK ALIŞKANLIK
-• Her gün cevapla, serini büyüt.
-• Bir gün kaçırırsan seri dondurma ile serini koru.
-• Seriler ve cevap sayıları için rozetler topla.
-• Liderlik tabloları: en uzun seriler, en çok cevaplayanlar, en çok beğenilenler, en aktif ülkeler ve şehirler.
-• Günlük hatırlatma ile soruyu kaçırma; saatini sen seç.
+SONUÇLAR VE KARŞILAŞTIRMALAR
+• Dünya, ülke ve şehir sonuçları
+• Cinsiyete ve yaş grubuna göre dağılımlar
+• Ülkelerin cevaplarını gösteren harita
+• Üyelerin kısa yorumları
+Şehir, cinsiyet ve yaş dağılımları ancak grupta en az 5 kişi varsa görünür.
 
-🗂️ ARŞİV VE ÖNERİLER
-• Geçmiş soruları ve sonuçlarını arşivde incele.
-• Yarının sorusunu sen öner; seçilirse bütün dünya senin sorunu cevaplar.
+KİŞİ KARTIN
+• 7 cevaptan sonra seçimlerine göre eğlenceli bir kişi kartı oluşur.
+• Haftanın özetini gör, kartını istersen paylaş.
+Kart eğlence içindir, kişilik testi değildir.
 
-🔒 GİZLİLİK ÖNCELİKLİ
-• Konum isteğe bağlı: yaklaşık konumunu paylaş ya da ülkeni kendin seç. Koordinatların asla saklanmaz.
-• Şehir, cinsiyet ve yaş sonuçları yalnızca bir grupta en az 5 kişi olduğunda gösterilir; böylece kimse tek başına ayırt edilemez.
+SERİ VE ANA EKRAN ARACI
+• Her gün cevapla, serini büyüt ve rozet topla.
+• Günün sorusunu ve serini ana ekrana ekleyeceğin araçtan takip et.
+• Bir gün kaçırırsan, hakkın varsa seri dondurma serini korur.
+• İstersen yeni soru için bildirim al.
+
+ARŞİV VE SORU ÖNERİSİ
+• Geçmiş sorulara ve sonuçlarına arşivden bak.
+• Aklındaki soruyu öner. Seçilirse takma adınla yayınlanıp yayınlanmayacağına sen karar ver.
+
+GİZLİLİK
+• Konum isteğe bağlıdır ve yalnızca cevapladıktan sonra, şehrini eklemek istersen sorulur. Koordinatların saklanmaz.
+• Konumunu paylaşmazsan ülken internet bağlantından belirlenir.
+• Misafir cevapları yalnızca toplam sayılara eklenir, cevap listesinde görünmez.
+• Üyelerin cevabının yanında takma adı, ülkesi ve varsa şehri görünür. Adın ve e-postan gösterilmez.
 • Cinsiyet ve doğum yılı isteğe bağlıdır.
-• Cevabının yanında yalnızca takma adın, ülken ve şehrin görünür. Adın ve e-postan diğer kullanıcılara gösterilmez.
-• Hesabını istediğin an uygulamanın içinden silebilirsin: Profil → Ayarlar → Hesabımı sil.
+• Misafir verilerini ya da hesabını uygulamanın içinden silebilirsin.
 
 BİLMEN GEREKENLER
-• Türkçe ve İngilizce; her soru iki dilde yayınlanır.
-• Google veya Apple ile giriş yapabilirsin.
-• Misafir olarak bugünün sorusuna göz atabilirsin; cevaplamak ve sonuçları görmek için giriş gerekir.
-• Yorumlar otomatik denetimden geçer. Uygunsuz içeriği bildirebilir, kullanıcıları engelleyebilirsin.
-• Uygulama 13 yaş ve üzeri içindir.
-• Uygulama ücretsizdir ve reklam içerir. Reklamlar Google AdMob ile gösterilir; ilk açılışta reklam tercihini sorarız. Bugünün sorusu ve cevap ekranlarında reklam yoktur; banner reklamlar yalnızca Arşiv, geçmiş soruların sonuçları, Liderlik ve Profil ekranlarında görünür. Seri dondurma ve soru önerme hakları için ödüllü reklam izlemek tamamen isteğe bağlıdır.
+• Yorum yazmak, beğenmek ve soru önermek için Google veya Apple ile giriş yapman gerekir. Yazarak cevaplanan sorular da giriş ister.
+• Giriş yaptığında misafir cevapların ve serin hesabına taşınır.
+• Yorumlar denetimden geçer. Uygunsuz içeriği bildirebilir, kullanıcıları engelleyebilirsin.
+• Uygulama Türkçe ve İngilizcedir, 13 yaş ve üzeri içindir.
+• Uygulama reklam içerir. Bugün ekranında ve misafir kullanımda reklam yoktur. Üyeler banner reklamları yalnızca Arşiv, geçmiş soru sonuçları, Liderlik ve Profil ekranlarında görür. Ödüllü reklam izlemek isteğe bağlıdır.
+• Sonuç sesi Ayarlar'dan kapatılabilir.
 
-Bugünün sorusu seni bekliyor. Dünya cevapladı, sıra sende.
+Bugünün sorusu hazır. Sen ne dersin?
 
 İletişim: sedomem@gmail.com
 
+## iOS app name (≤30)
+One Question – Günün Sorusu
+
 ## iOS subtitle (≤30)
-Dünya halkına tek bir soru
+Arkadaşın seni tanıyor mu?
 
 ## iOS keywords (≤100)
-anket,oylama,kamuoyu,görüş,fikir,harita,ülke,şehir,istatistik,seri,rozet,yaş,cinsiyet,günlük
+soru,cevap,anket,ikilem,hangisini,seçerdin,tahmin,oylama,sohbet,çift,sevgili,günlük,fikir,oyun
 
 ## iOS promotional text (≤170)
-Dünya ne düşünüyor? Senin şehrin ne diyor? Günün sorusunu cevapla, sonuçları dünya, ülke ve şehir bazında gör, serini her gün büyüt.
+Günün sorusunu tek dokunuşla cevapla, sonra arkadaşına gönder. Bakalım ne dediğini tahmin edebilecek mi? Başlamak için kayıt olman gerekmez.
 
-## What's new v2.0.0
+## iOS description (≤4000)
+One Question her gün sana tek bir soru sorar. Seçeneğine dokunursun, sonra diğerlerinin ne dediğini görürsün. İlk cevabın için kayıt olman gerekmez.
 
-### Play (≤500)
-One Question baştan yazıldı! Yenilikler:
-• Dünya, ülke ve şehir bazında canlı sonuçlar; cinsiyet ve yaş kırılımları
-• Dünya haritası: önde giden cevap ve katılım
-• Kısa yorumlar ve beğeniler
-• Seriler, seri dondurma, rozetler ve liderlik tabloları
-• Geçmiş soruların arşivi, soru önerme, sonuç paylaşma
-• Günlük hatırlatma, Google ve Apple ile giriş
-• Daha güçlü gizlilik: koordinat saklanmaz, uygulamadan hesap silme
+Sorular günlük hayattan: sırada önüne geçene ne dersin, son anda iptal olan plana ilk tepkin ne olur, bir günlüğüne kiminle yer değiştirirdin? Doğru ya da yanlış cevap yok.
 
-### App Store (≤4000)
-One Question 2.0, sıfırdan yeniden inşa edildi. Daha hızlı, daha sade ve daha merak uyandırıcı.
+HER GÜN BİR SORU
+• Herkes aynı günün sorusunu görür.
+• Cevaplamak için bir seçeneğe dokun. Yanlış dokunduysan kısa bir süre içinde geri alabilirsin.
+• Sonuçlar sen cevapladıktan sonra açılır.
+• Az kişi cevapladıysa yüzde yerine kişi sayısını görürsün.
 
-YENİLER
-• Canlı sonuçlar: Dünya, Ülken ve Şehrin (şehir en az 5 kişiyle gösterilir)
-• Cinsiyete ve yaş grubuna göre kırılımlar (isteğe bağlı profil bilgileriyle, en az 5 kişi)
-• Dünya haritası: her ülkede önde giden cevap ya da katılım
-• Cevabına kısa yorum ekle, beğen, en çok beğenilenleri gör
-• Seriler, seri dondurma ve rozetler
-• Liderlik tabloları: seriler, cevaplar, beğeniler, ülkeler ve şehirler
-• Geçmiş soruların arşivi
-• Yarının sorusunu öner
-• Sonuçlarını paylaş
-• Günlük hatırlatma
-• Google ve Apple ile giriş; misafir olarak bugünün sorusuna göz atma
+ARKADAŞIN SENİ NE KADAR TANIYOR?
+• Cevabını seç ve arkadaşına bir bağlantı gönder.
+• Arkadaşın önce senin ne dediğini tahmin eder, sonra kendi cevabını verir.
+• Bildi mi, seninle aynı şeyi mi seçti, uygulamada görürsün.
+• Tahmin tarayıcıda yapılır; arkadaşının uygulamayı yüklemesi gerekmez.
+
+SONUÇLAR
+• Dünya, ülke ve şehir sonuçları, ülkeleri gösteren harita
+• Cinsiyete ve yaş grubuna göre dağılımlar
+• Üyelerin kısa yorumları
+• Şehir, cinsiyet ve yaş dağılımları ancak grupta en az 5 kişi varsa görünür.
+
+KİŞİ KARTIN
+• 7 cevaptan sonra seçimlerine göre eğlenceli bir kişi kartı oluşur.
+• Haftanın özetini gör, kartını istersen paylaş.
+• Kart eğlence içindir, kişilik testi değildir.
+
+SERİ
+• Her gün cevapla, serini büyüt ve rozet topla.
+• Yarının sorusuna ne kadar kaldığını gör.
+• İstersen yeni soru için bildirim al.
+
+ARŞİV VE SORU ÖNERİSİ
+• Geçmiş sorulara ve sonuçlarına arşivden bak.
+• Aklındaki soruyu öner. Seçilirse takma adınla yayınlanıp yayınlanmayacağına sen karar ver.
 
 GİZLİLİK
-• Yalnızca ülke ve şehir kaydedilir, koordinatlar asla saklanmaz.
-• Hesabını uygulamanın içinden silebilirsin.
+• Konum isteğe bağlıdır ve yalnızca cevapladıktan sonra, şehrini eklemek istersen sorulur. Koordinatların saklanmaz.
+• Konumunu paylaşmazsan ülken internet bağlantından belirlenir.
+• Misafir cevapları yalnızca toplam sayılara eklenir, cevap listesinde görünmez.
+• Üyelerin cevabının yanında takma adı, ülkesi ve varsa şehri görünür. Adın ve e-postan gösterilmez.
+• Misafir verilerini ya da hesabını uygulamanın içinden silebilirsin.
 
-Bugünün sorusu seni bekliyor.
+BİLMEN GEREKENLER
+• Yorum yazmak, beğenmek ve soru önermek için Apple veya Google ile giriş yapman gerekir. Yazarak cevaplanan sorular da giriş ister.
+• Giriş yaptığında misafir cevapların ve serin hesabına taşınır.
+• Yorumlar denetimden geçer. Uygunsuz içeriği bildirebilir, kullanıcıları engelleyebilirsin.
+• Uygulama Türkçe ve İngilizcedir, 13 yaş ve üzeri içindir.
+• Bugün ekranında ve misafir kullanımda reklam yoktur. Üyeler banner reklamları yalnızca Arşiv, geçmiş soru sonuçları, Liderlik ve Profil ekranlarında görür. Ödüllü reklam izlemek isteğe bağlıdır.
 
-## Screenshot caption plan (6)
-1. Dünya halkına tek bir soru — günün sorusu ekranı
-2. Önce sen cevapla — seçenekler ve kısa yorum alanı
-3. Dünya ne düşünüyor? — Dünya / Ülke / Şehir sonuçları
-4. Şehrin ne diyor? — şehir, cinsiyet, yaş kırılımları
-5. Dünya haritası — önde giden cevap ve katılım
-6. Serini koru — seri, dondurma, rozetler, liderlik tabloları
+Bugünün sorusu hazır. Sen ne dersin?
 
-## Character counts (script-verified)
-- App name: 27
-- Play short description: 72
-- Play full description: 2712
-- iOS subtitle: 26
-- iOS keywords: 92 chars, 100 bytes UTF-8 (≤100)
-- iOS promotional text: 132
-- What's new v2.0.0 (Play): 417
-- What's new v2.0.0 (App Store): 814
+İletişim: sedomem@gmail.com
+
+## What's new 2.3.0 – Play (≤500)
+• Kayıt olmadan cevapla: seçeneğine dokunman yeterli.
+• Arkadaşına bağlantı gönder, ne dediğini tahmin etsin.
+• 7 cevaptan sonra kişi kartın ve haftanın özeti hazır.
+• Günün sorusu ve serin için ana ekran aracı.
+• Yenilenen sonuç anı; sesi Ayarlar'dan kapatabilirsin.
+• Az oy varken yüzde yerine kişi sayısı.
+• Konum artık yalnızca cevaptan sonra, istersen sorulur.
+• Önerdiğin soru takma adınla yayınlansın mı, sen seç.
+
+## What's new 2.3.0 – iOS (≤4000)
+Bu sürümde cevaplamak daha kolay, arkadaşlarınla paylaşmak daha eğlenceli.
+
+• Kayıt olmadan cevapla: günün sorusunda seçeneğine dokunman yeterli. Sonradan giriş yaparsan cevapların ve serin hesabına taşınır.
+• Arkadaş tahmini: cevapladığın sorunun bağlantısını gönder, arkadaşın ne dediğini tahmin etsin. Tahmin tarayıcıda yapılır.
+• Kişi kartı ve hafta özeti: 7 cevaptan sonra seçimlerine göre eğlenceli bir kart oluşur, istersen paylaşırsın.
+• Yenilenen sonuç anı: yeni animasyon, titreşim ve kısa bir ses. Sesi Ayarlar'dan kapatabilirsin.
+• Az kişi cevapladığında yüzde yerine kişi sayısı gösterilir.
+• Yarının sorusu için geri sayım ve serin bitmeden önce hatırlatma.
+• Konum artık yalnızca cevapladıktan sonra, şehrini eklemek istersen sorulur.
+• Soru önerirken, seçilirse takma adınla yayınlanıp yayınlanmayacağını sen seçersin.
+
+## Karakter sayıları (betikle doğrulandı)
+- Play title: 27 / 30
+- Play short description: 79 / 80
+- Play full description: 3079 / 4000
+- iOS app name: 27 / 30
+- iOS subtitle: 26 / 30
+- iOS keywords: 94 / 100
+- iOS promotional text: 140 / 170
+- iOS description: 2639 / 4000
+- What's new 2.3.0 – Play: 420 / 500
+- What's new 2.3.0 – iOS: 834 / 4000

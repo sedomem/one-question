@@ -1,0 +1,15 @@
+name: Preview APK (Android, not for the store)
+
+# Only on the v2.3 branch, so merging it to main does not build a second APK.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['v2.3']
+    paths: ['mobile/.eas/triggers/preview-android']
+
+jobs:
+  build_android:
+    type: build
+    params:
+      platform: android
+      profile: preview

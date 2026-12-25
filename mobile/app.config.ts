@@ -62,22 +62,35 @@ const iosUrlScheme =
   env.GOOGLE_IOS_URL_SCHEME ??
   (iosClientId ? iosClientId.split('.').reverse().join('.') : 'com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID');
 
+const projectId = env.EAS_PROJECT_ID ?? '359e4d86-dc23-44b4-8001-14810d1ef1fd';
+
+// Home screen widget. WIDGET_IOS=0 builds iOS without the widget target and its app group, i.e. with
+// the same signing as 2.2.0 (docs/RELEASE-2.3.0.md).
+const BUNDLE_ID = 'com.sedomem.onequestion';
+const APP_GROUP = `group.${BUNDLE_ID}`;
+const widgetIos = env.WIDGET_IOS !== '0';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'One Question',
   slug: 'one-question',
   owner: 'sedome',
   scheme: 'onequestion',
-  version: '2.2.0',
+  version: '2.3.0',
+  // OTA: only builds of the same store version take an update. The check runs in the background after
+  // launch and the update applies on the next start, so a slow network never delays opening the app.
+  runtimeVersion: { policy: 'appVersion' },
+  updates: { url: `https://u.expo.dev/${projectId}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: brand('icon.png', './assets/images/icon.png'),
   backgroundColor: '#0B1420',
   ios: {
-    bundleIdentifier: 'com.sedomem.onequestion',
+    bundleIdentifier: BUNDLE_ID,
     buildNumber: '1', // initial value for EAS remote versioning
     supportsTablet: false,
     usesAppleSignIn: true,
+    ...(widgetIos ? { entitlements: { 'com.apple.security.application-groups': [APP_GROUP] } } : {}),
     infoPlist: {
       NSLocationWhenInUseUsageDescription: LOCATION_TEXT,
       NSUserTrackingUsageDescription: TRACKING_TEXT,
@@ -87,7 +100,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSPrivacyTracking: true,
       NSPrivacyTrackingDomains: ['googleadservices.com', 'googlesyndication.com', 'doubleclick.net'],
       NSPrivacyAccessedAPITypes: [
-        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1', ...(widgetIos ? ['1C8F.1'] : [])] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
@@ -96,7 +109,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         collected('EmailAddress', true, false, [P.fn]),
         collected('Name', true, false, [P.fn]),
         collected('UserID', true, false, [P.fn]),
-        collected('DeviceID', true, true, [P.ads]),
+        collected('DeviceID', true, true, [P.ads, P.fn, P.an]), // IDFA + expo-updates installation id
         collected('CoarseLocation', true, false, [P.fn, P.an]),
         collected('OtherUserContent', true, false, [P.fn]),
         collected('OtherDataTypes', true, false, [P.fn, P.an]),
@@ -119,7 +132,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: '#0B1420',
     },
     permissions: ['ACCESS_COARSE_LOCATION', 'com.google.android.gms.permission.AD_ID'],
-    blockedPermissions: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION'],
+    blockedPermissions: [
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // expo-audio only plays short sounds: no recording (the only user of MODIFY_AUDIO_SETTINGS) and no media service.
+      'android.permission.RECORD_AUDIO',
+      'android.permission.MODIFY_AUDIO_SETTINGS',
+      'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+      'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+      'android.permission.FOREGROUND_SERVICE_LOCATION',
+    ],
     predictiveBackGestureEnabled: false,
   },
   plugins: [
@@ -178,6 +200,30 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isAndroidForegroundServiceEnabled: false,
       },
     ],
+    [
+      'expo-audio',
+      { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false },
+    ],
+    [
+      './plugins/withTodayWidget',
+      {
+        ios: widgetIos,
+        bundleIdentifier: `${BUNDLE_ID}.widget`,
+        groupIdentifier: APP_GROUP,
+        widgets: [
+          {
+            name: 'TodayWidget',
+            displayName: 'One Question',
+            // Shown in the widget gallery; Turkish is in ./locales/tr.json.
+            description: "Today's question and your streak",
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'] },
+            // Opens at 4x2 and shrinks to 2x2. No `initialLayout`: with SDK 58's Metro, expo-widgets' registry
+            // script fails with "__d is not defined" and breaks the native build.
+            android: { minWidth: 110, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2 },
+          },
+        ],
+      },
+    ],
     ['expo-tracking-transparency', { userTrackingPermission: TRACKING_TEXT }],
     'expo-apple-authentication',
     'expo-localization',
@@ -189,6 +235,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     apiUrl: env.API_URL ?? 'https://still-dawn-6f56.sedomem.workers.dev',
     googleWebClientId: env.GOOGLE_WEB_CLIENT_ID ?? '4603457953-hk1vrm0aum86pc19pea0quib0am3s51t.apps.googleusercontent.com',
     googleIosClientId: iosClientId,
+    widgetIos,
     iosAppStoreId: env.IOS_APP_STORE_ID ?? '',
     admob: {
       rewardedSuggest: {
@@ -204,6 +251,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ios: env.ADMOB_BANNER_IOS ?? TEST.bannerIos,
       },
     },
-    eas: { projectId: env.EAS_PROJECT_ID ?? '359e4d86-dc23-44b4-8001-14810d1ef1fd' },
+    eas: { projectId },
   },
 });
