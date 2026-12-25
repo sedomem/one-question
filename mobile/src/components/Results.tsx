@@ -72,6 +72,8 @@ export function Results({
   country?: string;
   city?: string;
   myOption?: OptionId;
+  /** True only right after a fresh answer. */
+  animate?: boolean;
 }) {
   const { d, f, lang, loc } = useI18n();
   const { colors } = useTheme();

@@ -1,11 +1,13 @@
 import { discoverEn } from './ns-discover';
 import { sharingEn } from './ns-sharing';
 import { entryEn } from './ns-entry';
+import { flowEn } from './ns-flow';
 import { reportEn } from './ns-report';
 export const en = {
   discover: discoverEn,
   sharing: sharingEn,
   entry: entryEn,
+  flow: flowEn,
   report: reportEn,
   common: {
     ok: 'OK',
@@ -20,17 +22,6 @@ export const en = {
     error: 'Something went wrong. Please try again.',
     networkError: 'Could not reach the server. Check your connection.',
     loading: 'Loading…',
-  },
-  onboarding: {
-    s1Title: 'One question. The whole world.',
-    s1Body: 'Every day at 00:00 UTC a single new question goes live for everyone on the planet.',
-    s2Title: 'Answer first, then see the world',
-    s2Body: 'Pick your answer and only then reveal how your country, your city and the world responded.',
-    s3Title: 'Keep your streak alive',
-    s3Body: 'Answer daily to build your streak, collect badges and climb the leaderboards.',
-    next: 'Next',
-    start: 'Get started',
-    skip: 'Skip',
   },
   signIn: {
     title: 'Join the conversation',

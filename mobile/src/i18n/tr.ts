@@ -1,6 +1,7 @@
 import { discoverTr } from './ns-discover';
 import { sharingTr } from './ns-sharing';
 import { entryTr } from './ns-entry';
+import { flowTr } from './ns-flow';
 import { reportTr } from './ns-report';
 import type { Dict } from './en';
 
@@ -8,6 +9,7 @@ export const tr: Dict = {
   discover: discoverTr,
   sharing: sharingTr,
   entry: entryTr,
+  flow: flowTr,
   report: reportTr,
   common: {
     ok: 'Tamam',
@@ -22,17 +24,6 @@ export const tr: Dict = {
     error: 'Bir şeyler ters gitti. Lütfen tekrar dene.',
     networkError: 'Sunucuya ulaşılamadı. Bağlantını kontrol et.',
     loading: 'Yükleniyor…',
-  },
-  onboarding: {
-    s1Title: 'Tek soru. Bütün dünya.',
-    s1Body: 'Her gün 03:00’te (00:00 UTC) dünyadaki herkese aynı anda yeni bir soru gelir.',
-    s2Title: 'Önce cevapla, sonra dünyayı gör',
-    s2Body: 'Cevabını ver; ülkenin, şehrinin ve dünyanın ne dediğini ancak ondan sonra gör.',
-    s3Title: 'Serini koru',
-    s3Body: 'Her gün cevapla, serini büyüt, rozet topla ve sıralamada yüksel.',
-    next: 'İleri',
-    start: 'Başlayalım',
-    skip: 'Geç',
   },
   signIn: {
     title: 'Sohbete katıl',

@@ -79,6 +79,10 @@ export interface Answer {
 }
 
 export interface MeResponse extends UserProfile {
+  /** Anonymous session without a profile; `nickname` is then ''. */
+  guest?: boolean;
+  /** How the server learned the country; undefined on older accounts. */
+  countrySource?: 'gps' | 'manual' | 'ip' | null;
   answeredToday: boolean;
   todayAnswer?: Answer;
 }

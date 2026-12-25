@@ -1,6 +1,6 @@
 import { collection, doc, documentId, getDoc, getDocs, limit as qLimit, orderBy, query, where } from 'firebase/firestore';
 
-import { fetchQuestion, fetchStats } from '@/hooks/data';
+import { fetchQuestion, fetchStatsBatch } from '@/hooks/data';
 import { useAsync } from '@/hooks/useAsync';
 import { db } from '@/lib/firebase';
 import type { OptionId, Question } from '@/lib/types';
@@ -66,9 +66,11 @@ export async function loadReport(uid: string): Promise<Report> {
   const weekDone = days.map((d) => have.has(d));
 
   const recent = answers.slice(0, HISTORY_SIZE);
+  const allStats = recent.length ? fetchStatsBatch(recent.map((a) => a.day)).catch(() => null) : null;
   const history: HistoryItem[] = await Promise.all(
     recent.map(async (a) => {
-      const [question, stats] = await Promise.all([fetchQuestion(a.day).catch(() => null), fetchStats(a.day).catch(() => null)]);
+      const [question, batch] = await Promise.all([fetchQuestion(a.day).catch(() => null), allStats]);
+      const stats = batch?.stats[a.day];
       let pct: number | null = null;
       let matched: boolean | null = null;
       if (a.optionId && stats && stats.total > 0) {
