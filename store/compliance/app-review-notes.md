@@ -26,9 +26,9 @@ LOCATION (optional): members can add their city, or choose a country from a list
 
 USER CONTENT (1.2): only signed-in users can post comments. Comments are filtered before publishing, each has Report and Block, 3 reports hide it until reviewed, and moderators can ban users. Contact: sedomem@gmail.com (24-hour review target).
 
-DELETION (5.1.1(v)): member: Profile > Settings > Delete my account. Guest: Profile > "Delete my guest data". Both delete immediately.
+DELETION (5.1.1(v)): member: Profile > Settings > Delete account. Guest: Profile > "Delete my guest data". Both delete immediately.
 
-USAGE COUNTS: the app sends event names with no account, guest or device ID; the server keeps daily totals only. This is described in the Privacy Policy.
+USAGE COUNTS: event names with no account, guest or device ID; the server keeps daily totals only. The switch "Share anonymous usage counts" is on the welcome screen and in Settings.
 
 UPDATES: expo-updates delivers small JavaScript fixes only. It does not change the purpose of the app.
 
@@ -41,7 +41,6 @@ The question changes at 00:00 UTC. "Question sponsor" is a labeled link to the d
 
   `Main features need no login: open the app, tap "See today's question", tap an answer. For comments, likes, leaderboard and suggestions: Profile > Sign in > Continue with Google, use the account below, then choose any nickname and confirm 13+.`
 - Before submitting: the Worker for 2.3 is live, Firebase Anonymous sign-in is enabled, today's question is a **choice** question (guests cannot answer written questions), and part A was walked through on a clean install of the store build.
-- If the iOS build is made without the widget (`WIDGET_IOS=0`), delete the WIDGET paragraph.
 
 ## C. Reference
 **Sign in with Apple (4.8):** offered next to Google; only name and email are requested; "Hide My Email" is supported. Apple token revocation runs on account deletion.
