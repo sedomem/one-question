@@ -26,6 +26,12 @@ export async function fetchStats(id: string): Promise<Stats> {
   return snap.exists() ? { ...EMPTY_STATS, ...(snap.data() as Partial<Stats>) } : EMPTY_STATS;
 }
 
+/** TEMPORARY STUB (M3 branch only): M1's version (GET /v1/stats?days=) replaces this at merge. */
+export async function fetchStatsMany(days: string[]): Promise<Record<string, Stats | null>> {
+  const all = await Promise.all(days.map(fetchStats));
+  return Object.fromEntries(days.map((day, i) => [day, all[i]]));
+}
+
 export async function fetchQuestion(id: string): Promise<Question | null> {
   // Rules only expose live/archived questions; a missing/unpublished one surfaces as permission-denied.
   const snap = await getDoc(doc(db, 'questions', id)).catch((e: any) => {
