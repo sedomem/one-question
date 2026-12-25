@@ -1,8 +1,8 @@
 import type { Context, Next } from 'hono';
 import type { AppEnv, Env } from '../env';
-import { Firestore, inc, type Write } from './firestore';
+import { Firestore } from './firestore';
 import { verifyIdToken } from './google';
-import { ApiError, dayId, statIncrements, type AnswerDims } from './util';
+import { ApiError, dayId } from './util';
 import { Ts } from './fsvalue';
 
 const fsCache = new WeakMap<Env, Firestore>();
@@ -19,6 +19,8 @@ export async function requireAuth(c: Context<AppEnv>, next: Next) {
   c.set('user', await verifyIdToken(c.env, m[1].trim()));
   await next();
 }
+/** Stable error for actions that need a real account with a profile. */
+export const profileRequired = () => new ApiError(403, 'PROFILE_REQUIRED', 'Complete your profile first');
 
 const adminCache = new Map<string, number>(); // uid → expiry ms
 export async function isAdmin(env: Env, uid: string): Promise<boolean> {
@@ -42,11 +44,6 @@ export async function banKey(email: string | undefined | null): Promise<string |
   if (!email) return null;
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
   return `bans/${[...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** Stats write for adding/removing one answer. */
-export function statsWrite(fs: Firestore, qid: string, a: AnswerDims, sign: 1 | -1): Write {
-  return fs.set(`stats/${qid}`, { updatedAt: now() }, { transforms: statIncrements(a).map((p) => inc(p, sign)) });
 }
 
 export function publicUser(id: string, u: Record<string, any> | undefined | null) {

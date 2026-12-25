@@ -98,7 +98,9 @@ export async function verifyIdToken(env: Env, token: string): Promise<AuthUser> 
   if (!key) throw fail('Unknown signing key');
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64ToBytes(parts[2]), new TextEncoder().encode(parts[0] + '.' + parts[1]));
   if (!ok) throw fail('Bad signature');
-  return { uid: p.sub, email: p.email, emailVerified: !!p.email_verified };
+  // A linked account counts as a member even if its session still reports the original provider.
+  const anonymous = p.firebase?.sign_in_provider === 'anonymous' && !Object.keys(p.firebase.identities ?? {}).length;
+  return { uid: p.sub, email: p.email, emailVerified: !!p.email_verified, ...(anonymous ? { anonymous } : {}) };
 }
 
 export async function deleteAuthUser(env: Env, uid: string): Promise<void> {

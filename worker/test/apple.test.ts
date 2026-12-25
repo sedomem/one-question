@@ -14,6 +14,7 @@ vi.mock('../src/lib/domain', async (orig) => ({
     set: (p: string) => ({ set: p }),
     transform: (p: string) => ({ transform: p }),
     commit: async () => {},
+    commitChunked: async () => {},
   }),
 }));
 const { deleteAccount } = await import('../src/routes/app');

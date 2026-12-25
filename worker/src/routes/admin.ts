@@ -1,13 +1,16 @@
 import { Hono } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { fsOf, requireAuth, requireAdmin, now, todayId, publicUser, publicAnswer } from '../lib/domain';
-import type { Write } from '../lib/firestore';
+import type { Firestore, Write } from '../lib/firestore';
 import { adminAI, adminTranslate, translate, smartModel } from '../lib/ai';
 import { Ts } from '../lib/fsvalue';
 import { ApiError, bad, obj, str, oneOf, int, parseQuote, isDayId, addDays, validateQuestion, extractJson, parseImport, chunk, privacyStats, checkId, dayParam, UID_RE, DOC_ID_RE, ANSWER_ID_RE, LANGS, jsonBody, WRITE_BATCH, type QuestionInput } from '../lib/util';
 import { sendNotification } from '../cron';
 import { QUALITY_CRITERIA, qualityTotal, autoMetrics, type QualityScores } from '../lib/quality';
 import { buildCardData } from '../lib/cards';
+import { readRaw } from '../lib/stats';
+import { clearSuggestedBy } from '../lib/guest';
+import { deleteFriendLinksOf } from '../lib/friend';
 import { adminAnswerRow, ADMIN_ANSWER_STATUSES, ADMIN_ANSWER_OPTIONS, ADMIN_ANSWER_PAGE } from '../lib/answers';
 
 const admin = new Hono<AppEnv>();
@@ -49,7 +52,8 @@ admin.post('/questions/import', async (c) => {
   for (const { id, q } of items) {
     const path = `questions/${id}`;
     if (!existing.has(path)) { writes.push(fs.create(path, { ...questionFields(q), createdAt: now() })); created.push(id); }
-    else if (overwrite) { writes.push(fs.set(path, questionFields(q))); updated.push(id); }
+    // a replaced question is a different one: it must not keep the name of whoever suggested the old one
+    else if (overwrite) { writes.push(fs.set(path, { ...questionFields(q), suggestedBy: null, suggestionId: null })); updated.push(id); }
     else skipped.push(id);
   }
   for (const part of chunk(writes, WRITE_BATCH)) await fs.commit(part);
@@ -60,18 +64,18 @@ admin.get('/questions/:id', async (c) => {
   if (!d) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
   let auto = null;
   if (d.data.status === 'live' || d.data.status === 'archived') {
-    const st = await fsOf(c.env).get(`stats/${d.id}`);
-    auto = autoMetrics(st?.data, Array.isArray(d.data.options) ? d.data.options.length : 2);
+    const st = await readRaw(fsOf(c.env), d.id);
+    auto = autoMetrics(st ?? undefined, Array.isArray(d.data.options) ? d.data.options.length : 2);
   }
   return c.json({ question: { id: d.id, ...d.data }, auto });
 });
 admin.get('/questions/:id/card-data', async (c) => {
   const fs = fsOf(c.env);
   const id = dayParam(c.req.param('id'));
-  const [q, st] = await Promise.all([fs.get(`questions/${id}`), fs.get(`stats/${id}`)]);
+  const [q, st] = await Promise.all([fs.get(`questions/${id}`), readRaw(fs, id)]);
   if (!q) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
   if (q.data.status !== 'live' && q.data.status !== 'archived') throw new ApiError(422, 'NOT_PUBLISHED', 'Cards need a live or archived question');
-  return c.json({ card: buildCardData(id, q.data, st?.data) });
+  return c.json({ card: buildCardData(id, q.data, st ?? undefined) });
 });
 
 admin.put('/questions/:id/quality', async (c) => {
@@ -110,11 +114,15 @@ admin.post('/questions', async (c) => {
 admin.put('/questions/:id', async (c) => {
   const id = c.req.param('id');
   if (!isDayId(id)) throw bad('INVALID_ID');
-  const q = validateQuestion(await jsonBody(c));
+  const b = await jsonBody(c);
+  const q = validateQuestion(b);
+  if (b.suggestedBy !== undefined && b.suggestedBy !== null && typeof b.suggestedBy !== 'string') throw bad('INVALID_SUGGESTEDBY', 'suggestedBy must be a string or null');
   const fs = fsOf(c.env);
   const ex = await fs.get(`questions/${id}`);
   const fields: Record<string, unknown> = questionFields(q);
   if (!ex) fields.createdAt = now();
+  // null removes the name; any string leaves the stored name as it is (names only ever come from a consenting suggestion)
+  if (b.suggestedBy === null) fields.suggestedBy = null;
   await fs.commit([fs.set(`questions/${id}`, fields)]);
   return c.json({ question: { id, ...(await fs.get(`questions/${id}`))!.data } });
 });
@@ -126,7 +134,18 @@ admin.delete('/questions/:id', async (c) => {
 
 // ---------- AI ----------
 const GEN_SYSTEM = `You write daily questions for "One Question", an app where the whole world answers one question per day and compares answers by country, city, gender and age.
-Good questions are short (max 120 chars), universal, non-political, non-religious, safe for ages 13+, fun or thought-provoking, and produce interesting differences between countries.
+The goal: people send the question to a friend or ask it at the dinner table, and a real conversation starts ("You would really pick that?").
+A good question:
+- is a relatable everyday dilemma, habit or small confession about friends, family, home, food, phones, time, manners, work, school or travel; everyone has a personal answer without special knowledge;
+- divides people who know each other: at least two options are honestly tempting, and nobody looks stupid, bad or wrong for any of them. No obvious "right" answer, no trivia;
+- makes people want to tell their own story or guess what the other person would say;
+- is concrete and specific (a situation), not abstract ("What is happiness?") and not a bland favourite ("What is your favourite colour?");
+- is short (max 120 chars), one single question, in warm spoken language, not a survey;
+- works in every country: no local brands, celebrities, holidays, laws, school systems or currencies, and nothing that assumes a certain income, climate, family type or religion.
+Never write about politics, elections, war, nations or stereotypes about them, religion, sex, dating intimacy or bodies, medical or mental health, diets or weight, self-harm, death, violence, crime, drugs, alcohol, smoking or gambling. Everything must be safe for ages 13+. Never ask for personal data.
+Options: clearly different from each other, no overlaps, together they cover most people; no "other", "both", "none" or "it depends"; similar length and tone, so none stands out as the expected one. Prefer 2 options for a sharp dilemma, 3-4 when there really are that many types of people.
+Within one batch vary topic, situation and sentence structure.
+Style examples (do not reuse): "Your friend is 20 minutes late. What do you do?" / "The last slice is on the plate. Do you take it?"
 Each question has 2-4 short answer options (max 40 chars each). Provide natural Turkish (tr) and English (en) for everything.
 Each question also gets a "quote" (Günün Sözü): ONE original, short (max 110 chars), thought-provoking sentence tied directly to that question's theme.
 Quote rules: write it yourself — never attribute it to or imitate a real author or famous person, no names, no quotation marks; avoid motivational clichés; vary style and structure between questions;
@@ -172,6 +191,14 @@ const QUOTE_SYSTEM = `You write "Günün Sözü" (quote of the day) for "One Que
 Write ONE original, short (max 110 chars), thought-provoking sentence tied directly to the given question's theme.
 Never attribute it to or imitate a real author or famous person, no names, no quotation marks; avoid motivational clichés.
 Natural Turkish (tr) and an English (en) with the same meaning. Reply ONLY with JSON: {"tr": string, "en": string}.`;
+async function generateQuote(env: Env, text: { tr: string; en?: string }, avoid: string[]) {
+  const prompt = `Question (tr): ${JSON.stringify(text.tr)}${text.en ? `\nQuestion (en): ${JSON.stringify(text.en)}` : ''}${avoid.length ? `\nDo not repeat or closely paraphrase: ${JSON.stringify(avoid.slice(0, 20))}` : ''}`;
+  const out = await adminAI(env, { system: QUOTE_SYSTEM, prompt, maxTokens: 200, json: true });
+  let quote;
+  try { const pq = parseQuote(extractJson(out)); quote = pq && { ...pq, approved: true }; } catch { quote = undefined; }
+  if (!quote) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid quote');
+  return quote;
+}
 // Regenerate only the quote for one question (on demand from the editor; the normal flow gets quotes from /ai/generate).
 admin.post('/ai/quote', async (c) => {
   const b = obj(await jsonBody(c));
@@ -179,12 +206,41 @@ admin.post('/ai/quote', async (c) => {
   const text = { tr: str(t.tr, 'text_tr', { max: 300 })!, en: str(t.en, 'text_en', { optional: true, max: 300 }) ?? '' };
   const previous = str(b.previous, 'previous', { optional: true, max: 300 });
   const avoid = [...(previous ? [previous] : []), ...(await recentQuotes(c.env))];
-  const prompt = `Question (tr): ${JSON.stringify(text.tr)}${text.en ? `\nQuestion (en): ${JSON.stringify(text.en)}` : ''}${avoid.length ? `\nDo not repeat or closely paraphrase: ${JSON.stringify(avoid.slice(0, 20))}` : ''}`;
-  const out = await adminAI(c.env, { system: QUOTE_SYSTEM, prompt, maxTokens: 200, json: true });
-  let quote;
-  try { const pq = parseQuote(extractJson(out)); quote = pq && { ...pq, approved: true }; } catch { quote = undefined; }
-  if (!quote) throw new ApiError(502, 'AI_BAD_OUTPUT', 'AI returned no valid quote');
-  return c.json({ quote });
+  return c.json({ quote: await generateQuote(c.env, text, avoid) });
+});
+// Fills the quote of today's/future questions that have none; never touches an existing quote. The admin panel calls it in small batches,
+// so the ids found by one scan are reused for a few minutes instead of reading every future question again on each call.
+const missingQuotes = new WeakMap<Env, { exp: number; ids: string[] }>();
+admin.post('/ai/quotes/missing', async (c) => {
+  const limit = int((await jsonBody(c)).limit, 'limit', { optional: true, min: 1, max: 10 }) ?? 10;
+  const fs = fsOf(c.env);
+  const t = todayId();
+  const lacks = (q: Record<string, any>) => ['draft', 'scheduled', 'live'].includes(q.status) && !q.quote?.tr && !!q.text?.tr;
+  let scan = missingQuotes.get(c.env);
+  if (!scan || scan.exp < Date.now() || !scan.ids.length) {
+    const docs = await fs.query({ collection: 'questions', select: ['text', 'status', 'quote'], where: [['__name__', 'GREATER_THAN_OR_EQUAL', `questions/${t}`]], orderBy: [['__name__', 'ASCENDING']] });
+    missingQuotes.set(c.env, (scan = { exp: Date.now() + 5 * 60_000, ids: docs.filter((d) => lacks(d.data)).map((d) => d.id) }));
+  }
+  const batch = scan.ids.splice(0, limit);
+  const docs = await fs.getMany(batch.map((id) => `questions/${id}`));
+  const avoid = batch.length ? await recentQuotes(c.env) : [];
+  const updated: { id: string; quote: unknown }[] = [];
+  const failed: string[] = [];
+  let error: unknown;
+  for (const id of batch) {
+    const q = docs.get(`questions/${id}`);
+    if (!q || id < t || !lacks(q.data)) continue;
+    try {
+      const quote = await generateQuote(c.env, q.data.text, avoid);
+      // unchanged since it was read: an edit made meanwhile (maybe with its own quote) wins
+      await fs.commit([fs.set(q.path, { quote, updatedAt: now() }, { precondition: { updateTime: q.updateTime! } })]);
+      avoid.unshift(quote.tr);
+      updated.push({ id, quote });
+    } catch (e) { error = e; failed.push(id); }
+  }
+  scan.ids.push(...failed);
+  if (error && !updated.length) throw error;
+  return c.json({ updated, remaining: scan.ids.length });
 });
 admin.post('/ai/translate', async (c) => {
   const b = await jsonBody(c);
@@ -195,9 +251,9 @@ admin.post('/ai/translate', async (c) => {
 });
 export async function summarize(env: Env, qid: string) {
   const fs = fsOf(env);
-  const [q, st] = await Promise.all([fs.get(`questions/${qid}`), fs.get(`stats/${qid}`)]);
+  const [q, st] = await Promise.all([fs.get(`questions/${qid}`), readRaw(fs, qid)]);
   if (!q) throw new ApiError(404, 'NOT_FOUND', 'Question not found');
-  const s = privacyStats(st?.data ?? { total: 0 });
+  const s = privacyStats(st ?? { total: 0 });
   const compact = {
     question: q.data.text, options: q.data.options, total: s.total ?? 0, byOption: s.byOption ?? {},
     byGender: s.byGender ?? {}, byAge: s.byAge ?? {}, countryCount: Object.keys(s.byCountry ?? {}).length,
@@ -217,6 +273,11 @@ export async function summarize(env: Env, qid: string) {
 }
 admin.post('/ai/summary/:questionId', async (c) => c.json({ aiSummary: await summarize(c.env, dayParam(c.req.param('questionId'), 'questionId')) }));
 
+/** A banned user's name leaves the questions they suggested, and their friend links stop working. */
+async function afterBan(fs: Firestore, uid: string) {
+  await fs.commitChunked(await clearSuggestedBy(fs, uid));
+  await deleteFriendLinksOf(fs, uid);
+}
 // ---------- moderation ----------
 admin.get('/moderation', async (c) => {
   const fs = fsOf(c.env);
@@ -248,6 +309,8 @@ admin.post('/moderation/:answerId', async (c) => {
   const fs = fsOf(c.env);
   const a = await fs.get(`answers/${aid}`);
   if (!a) throw new ApiError(404, 'NOT_FOUND', 'Answer not found');
+  // guest answers were given without agreeing to publication: they never enter public lists
+  if (action === 'approve' && (!a.data.nickname || a.data.status === 'guest')) throw new ApiError(409, 'NO_NICKNAME', 'Guest answers cannot be made visible');
   const reports = await fs.query({ collection: 'reports', where: [['answerId', 'EQUAL', aid], ['resolved', 'EQUAL', false]], select: [], limit: 500 });
   const writes: Write[] = [
     fs.set(`answers/${aid}`, { status: action === 'approve' ? 'visible' : 'hidden' }),
@@ -255,6 +318,7 @@ admin.post('/moderation/:answerId', async (c) => {
   ];
   if (action === 'ban') writes.push(fs.set(`users/${a.data.uid}`, { banned: true, updatedAt: now() }));
   await fs.commit(writes);
+  if (action === 'ban') await afterBan(fs, a.data.uid);
   return c.json({ ok: true });
 });
 
@@ -307,6 +371,7 @@ admin.post('/users/:uid', async (c) => {
   const action = oneOf((await jsonBody(c)).action, ['ban', 'unban'] as const, 'action')!;
   const fs = fsOf(c.env);
   await fs.commit([fs.set(`users/${uid}`, { banned: action === 'ban', updatedAt: now() }, { precondition: { exists: true } })]);
+  if (action === 'ban') await afterBan(fs, uid);
   return c.json({ ok: true, banned: action === 'ban' });
 });
 
@@ -346,11 +411,14 @@ admin.post('/suggestions/:id', async (c) => {
     if (anthropic) try { other = await translate(c.env, s.data.text, s.data.lang, s.data.lang === 'en' ? 'tr' : 'en', smartModel(c.env)); } catch {}
     q = { text: s.data.lang === 'en' ? { tr: other, en: s.data.text } : { tr: s.data.text, en: other }, type: 'text', allowComment: true, category: 'Öneri', status: 'draft' };
   }
+  // Name only with consent, and only the current nickname of an account that still exists and is not banned.
+  const by = s.data.showName === true ? (await fs.get(`users/${s.data.uid}`))?.data : undefined;
+  const suggestedBy: string | null = by?.nickname && !by.banned ? by.nickname : null;
   await fs.commit([
-    fs.create(`questions/${date}`, { ...questionFields({ ...q, status: 'draft' }), suggestionId: id, createdAt: now() }),
+    fs.create(`questions/${date}`, { ...questionFields({ ...q, status: 'draft' }), suggestionId: id, suggestedBy, createdAt: now() }),
     fs.set(s.path, { status: 'used', questionId: date }),
   ]);
-  return c.json({ ok: true, status: 'used', questionId: date, question: { id: date, ...q, status: 'draft' } });
+  return c.json({ ok: true, status: 'used', questionId: date, question: { id: date, ...q, status: 'draft', suggestedBy } });
 });
 
 // ---------- metrics ----------
@@ -358,15 +426,16 @@ admin.get('/metrics', async (c) => {
   const days = int(c.req.query('days'), 'days', { optional: true, min: 1, max: 365 }) ?? 30;
   const t = todayId();
   const fs = fsOf(c.env);
-  const [docs, st, lb] = await Promise.all([
+  const [docs, st, fn, lb] = await Promise.all([
     fs.query({ collection: 'metrics', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `metrics/${addDays(t, -days)}`]], orderBy: [['__name__', 'ASCENDING']] }),
-    fs.get(`stats/${t}`),
+    readRaw(fs, t),
+    fs.get(`funnel/${t}`),
     fs.get('leaderboards/current'),
   ]);
   const metrics = docs.map((d) => ({ date: d.id, id: d.id, ...d.data }));
-  const today = st?.data ?? { total: 0, byOption: {}, byCountry: {} };
+  const today = st ?? { total: 0, byOption: {}, byCountry: {} };
   // live entry for today (cron writes yesterday's), so dashboard has today's KPIs
-  const live = { answers: today.total ?? 0, dau: today.total ?? 0, countries: Object.keys(today.byCountry ?? {}).length, partial: true };
+  const live = { answers: today.total ?? 0, dau: fn?.data.ev?.open ?? today.total ?? 0, countries: Object.keys(today.byCountry ?? {}).length, partial: true };
   const ti = metrics.findIndex((m) => m.date === t);
   if (ti < 0) metrics.push({ date: t, id: t, ...live } as any);
   else metrics[ti] = { ...metrics[ti], ...live };
@@ -374,6 +443,19 @@ admin.get('/metrics', async (c) => {
     .map(([country, v]) => ({ country, count: v.total ?? 0 }))
     .sort((a, b) => b.count - a.count).slice(0, 20);
   return c.json({ metrics, today, topCountries: topCountries.length ? topCountries : lb?.data.topCountries ?? [] });
+});
+
+// ---------- anonymous usage counters and client errors ----------
+admin.get('/funnel', async (c) => {
+  const days = int(c.req.query('days'), 'days', { optional: true, min: 1, max: 61 }) ?? 30;
+  const docs = await fsOf(c.env).query({ collection: 'funnel', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `funnel/${addDays(todayId(), 1 - days)}`]], orderBy: [['__name__', 'ASCENDING']] });
+  return c.json({ days: docs.map(({ id, data: d }) => ({ day: id, ev: d.ev ?? {}, evp: { ios: d.evp?.ios ?? {}, android: d.evp?.android ?? {} }, age: d.age ?? {} })) });
+});
+admin.get('/client-errors', async (c) => {
+  const docs = await fsOf(c.env).query({ collection: 'clientErrors', orderBy: [['lastAt', 'DESCENDING']], limit: 100 });
+  return c.json({ errors: docs.map(({ id, data: d }) => ({
+    id, version: d.version, platform: d.platform, message: d.message, stack: d.stack ?? '', screen: d.screen ?? '', fatal: d.fatal === true, count: d.count ?? 0, firstAt: d.firstAt, lastAt: d.lastAt,
+  })) });
 });
 
 // ---------- notifications ----------
