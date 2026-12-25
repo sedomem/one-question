@@ -68,6 +68,7 @@ textarea{min-height:76px;resize:vertical}
 .chip.scheduled{background:rgba(60,175,246,.16);color:var(--primary)}
 .chip.draft,.chip.pending{background:rgba(255,181,71,.16);color:var(--accent)}
 .chip.empty,.chip.rejected,.chip.hidden,.chip.banned{background:rgba(255,90,95,.14);color:var(--danger)}
+.chip.guest{background:rgba(155,123,255,.16);color:#9B7BFF}
 .chip.approved,.chip.visible,.chip.sent{background:rgba(47,210,122,.16);color:var(--success)}
 .banner{border-radius:14px;padding:12px 16px;margin-bottom:16px;border:1px solid rgba(255,181,71,.4);background:rgba(255,181,71,.1);color:var(--accent)}
 .banner.good{border-color:rgba(47,210,122,.4);background:rgba(47,210,122,.1);color:var(--success)}
@@ -94,6 +95,8 @@ th{color:var(--text3);font-size:12px;font-weight:600}
 @keyframes s{to{transform:rotate(360deg)}}
 .bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:4px 0 10px}
 .bar>i{display:block;height:100%}
+.fstep{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stack{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
 /* drawer & modal */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;justify-content:flex-end}
 .scrim.center{justify-content:center;align-items:center;padding:16px;z-index:60}
@@ -162,6 +165,9 @@ const addDays=(id,n)=>{const d=new Date(id+'T00:00:00Z');d.setUTCDate(d.getUTCDa
 const fmtDate=(id,o={day:'numeric',month:'short',weekday:'short'})=>new Date(id+'T00:00:00Z').toLocaleDateString('tr-TR',{...o,timeZone:'UTC'});
 const fmtTime=v=>{ if(!v) return '–'; const d=new Date(v._seconds?v._seconds*1000:v.seconds?v.seconds*1000:v); return isNaN(d)?'–':d.toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}) };
 const num=n=>Number(n||0).toLocaleString('tr-TR');
+const GUEST='Misafir';
+/* For text from the open internet: drops control and bidi-override characters, caps the length, then escapes. */
+const escPub=(s,max=4000)=>esc(String(s??'').replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'').slice(0,max));
 function overlay(html,{center=true,wide=false,onClose}={}){
   const prev=document.activeElement;
   const s=document.createElement('div');s.className='scrim'+(center?' center':'');
@@ -209,7 +215,7 @@ async function enter(){
 onAuthStateChanged(auth,u=>{ if(!u) showLogin(); else enter(); });
 
 /* ---------- Nav & router ---------- */
-const ROUTES=[['dashboard','📊','Dashboard'],['calendar','🗓️','Soru Takvimi'],['answers','💬','Cevaplar'],['moderation','🛡️','Moderasyon'],['suggestions','💡','Öneriler'],['notifications','🔔','Bildirimler'],['users','👥','Kullanıcılar'],['settings','⚙️','Ayarlar']];
+const ROUTES=[['dashboard','📊','Dashboard'],['calendar','🗓️','Soru Takvimi'],['answers','💬','Cevaplar'],['moderation','🛡️','Moderasyon'],['suggestions','💡','Öneriler'],['notifications','🔔','Bildirimler'],['users','👥','Kullanıcılar'],['errors','🐞','Hatalar'],['settings','⚙️','Ayarlar']];
 const badges={};
 function renderNav(){
   const cur=(location.hash.replace('#/','')||'dashboard').split('/')[0];
@@ -245,14 +251,16 @@ views.dashboard=async()=>{
   const q=T.question;
   const kp=(l,v)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`;
   $('#view').innerHTML=head('Dashboard',q?`<a class="btn" href="#/calendar/${esc(q.id||todayId())}">Bugünün sorusu →</a>`:'')+
-  `<div class="grid kpis">${kp('Bugünkü cevap',num(today.answers??stats.total))}${kp('DAU',num(today.dau))}${kp('Yeni kullanıcı',num(today.newUsers))}${kp('Ülke',num(today.countries??T.stats?.countries))}${kp('Bekleyen moderasyon',pendM)}${kp('Bekleyen öneri',pendS)}</div>
+  `<div class="grid kpis">${kp('Bugünkü cevap',num(today.answers??stats.total))}${kp('Uygulama açılışı',num(today.dau))}${today.guests!=null?kp('Misafir',num(today.guests)):''}${kp('Yeni kullanıcı',num(today.newUsers))}${kp('Ülke',num(today.countries??T.stats?.countries))}${kp('Bekleyen moderasyon',pendM)}${kp('Bekleyen öneri',pendS)}</div>
   ${q?`<div class="card" style="margin-top:12px"><span class="dim">Bugünün sorusu · ${esc(todayId())}</span><h2 style="margin-top:4px">${esc(q.text?.tr||q.text||'')}</h2></div>`:`<div class="banner" style="margin-top:12px">Bugün için yayında soru yok. <a href="#/calendar">Takvime git</a></div>`}
-  <div class="grid two" style="margin-top:12px"><div class="card"><h3>Son 30 gün</h3><div class="chartbox"><canvas id="c1"></canvas></div></div>
+  <div class="card" style="margin-top:12px" id="fun"><h3>Kullanım yolu</h3><div class="spin" role="status" aria-label="Yükleniyor"></div></div>
+  <div class="grid two" style="margin-top:12px"><div class="card"><h3>Son 30 gün</h3><div class="chartbox"><canvas id="c1"></canvas></div><p class="dim" style="margin:8px 0 0">Uygulama açılışı cihaz başına günde bir kez sayılır. Açılış ölçümü olmayan günlerde cevap sayısı gösterilir.</p></div>
   <div class="card"><h3>En çok cevap veren ülkeler</h3><div class="chartbox"><canvas id="c2"></canvas></div></div></div>
   <div class="card" style="margin-top:12px"><h3>Bugünün seçenek dağılımı</h3><div id="split" style="margin-top:10px"></div></div>`;
+  loadFunnel();
   const grid=cssv('--border'),tc=cssv('--text2');
   Chart.defaults.color=tc;Chart.defaults.font.family='Inter,system-ui,sans-serif';
-  if(days.length) chart.push(new Chart($('#c1'),{type:'line',data:{labels:days.map(d=>fmtDate(dOf(d),{day:'numeric',month:'short'})),datasets:[{label:'Cevap',data:days.map(d=>d.answers||0),borderColor:'#3CAFF6',backgroundColor:'rgba(60,175,246,.15)',fill:true,tension:.3,pointRadius:0},{label:'DAU',data:days.map(d=>d.dau||0),borderColor:'#FFB547',tension:.3,pointRadius:0}]},options:{maintainAspectRatio:false,scales:{x:{grid:{color:grid},ticks:{maxTicksLimit:6}},y:{grid:{color:grid},beginAtZero:true}},interaction:{mode:'index',intersect:false}}}));
+  if(days.length) chart.push(new Chart($('#c1'),{type:'line',data:{labels:days.map(d=>fmtDate(dOf(d),{day:'numeric',month:'short'})),datasets:[{label:'Cevap',data:days.map(d=>d.answers||0),borderColor:'#3CAFF6',backgroundColor:'rgba(60,175,246,.15)',fill:true,tension:.3,pointRadius:0},{label:'Uygulama açılışı',data:days.map(d=>d.dau||0),borderColor:'#FFB547',tension:.3,pointRadius:0}]},options:{maintainAspectRatio:false,scales:{x:{grid:{color:grid},ticks:{maxTicksLimit:6}},y:{grid:{color:grid},beginAtZero:true}},interaction:{mode:'index',intersect:false}}}));
   else $('#c1').parentNode.innerHTML=emptyState('Henüz metrik yok');
   let tc2=M.topCountries||M.countries; if(!Array.isArray(tc2)){ const bc=stats.byCountry||last.byCountry||{}; tc2=Object.entries(bc).map(([country,v])=>({country,count:v.total??v})); }
   tc2=tc2.map(c=>Array.isArray(c)?{country:c[0],count:c[1]}:c).sort((a,b)=>b.count-a.count).slice(0,8);
@@ -261,6 +269,50 @@ views.dashboard=async()=>{
   const entries=Object.entries(byOpt);
   $('#split').innerHTML=entries.length?entries.map(([k,v])=>{const p=tot?Math.round(v/tot*100):0;const o=q?.options?.find(o=>o.id===k);return `<div class="row" style="justify-content:space-between"><span><b style="color:${optColors[k]}">${k.toUpperCase()}</b> ${esc(o?.tr||'')}</span><span>${num(v)} · %${p}</span></div><div class="bar"><i style="width:${p}%;background:${optColors[k]||'var(--primary)'}"></i></div>`}).join(''):emptyState('Bugün için seçenek verisi yok');
 };
+
+/* Kullanım yolu: anonymous daily counters (/admin/funnel). Loaded after the dashboard, so an old or failing backend only affects this card. */
+let FUN=null;const FF={days:7,pf:''};
+const FUN_MIN=20;
+const FSTEPS=[['İlk açılış',['first_open']],['Tanıtım bitti',['onboarding_done']],['Seçeneğe dokundu',['option_tap']],['Cevapladı',['answer_guest','answer_member']],['Sonucu gördü',['reveal_view']],['Kayıt oldu',['signup_done']]];
+const FMORE=[['Paylaşım açıldı','share_open'],['Paylaşım yapıldı','share_done'],['Arkadaş linki oluşturuldu','friend_link_created'],['Arkadaş linki açıldı','friend_link_opened'],['Arkadaş tahmini','friend_guess'],['Kişi kartı paylaşıldı','persona_share']];
+const cnt=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0};
+const ratio=(a,b)=>'%'+(a/b*100).toLocaleString('tr-TR',{maximumFractionDigits:1});
+async function loadFunnel(){
+  const box=$('#fun');
+  try{
+    // 30 shown days + 30 earlier days (base of D30) + today
+    const r=await api('/admin/funnel?days=61').catch(e=>{if(e.status===400)return api('/admin/funnel?days=30');throw e});
+    FUN=arr(r,'days').filter(d=>d&&typeof d.day==='string');
+    if(box?.isConnected)renderFunnel();
+  }catch(e){
+    if(e.status===403)return showLogin(true);
+    if(box?.isConnected)box.innerHTML=`<h3>Kullanım yolu</h3><p class="muted" style="margin:8px 0 0">${e.status===404?'Bu ölçüm sunucu güncellenince görünecek.':esc('Yüklenemedi: '+e.message)}</p>`;
+  }
+}
+/* DN = sum(age.dN on day X) / sum(first_open on day X-N). Today is left out: its counts are still incomplete. */
+function retention(n,from){
+  const by=Object.fromEntries(FUN.map(d=>[d.day,d])),td=todayId();let back=0,base=0;
+  for(const d of FUN){
+    if(d.day<from||d.day>=td||!Object.values(d.ev||{}).some(cnt))continue;
+    const b=cnt(by[addDays(d.day,-n)]?.ev?.first_open);if(!b)continue;
+    back+=cnt(d.age?.['d'+n]);base+=b;
+  }
+  return {back,base};
+}
+function renderFunnel(){
+  const from=addDays(todayId(),1-FF.days),rows=FUN.filter(d=>d.day>=from);
+  const sum=names=>rows.reduce((a,d)=>{const e=(FF.pf?d.evp?.[FF.pf]:d.ev)||{};return a+names.reduce((x,n)=>x+cnt(e[n]),0)},0);
+  const vals=FSTEPS.map(([,n])=>sum(n)),top=vals[0],enough=top>=FUN_MIN;
+  $('#fun').innerHTML=`<div class="row"><h3>Kullanım yolu</h3><div style="flex:1"></div><div class="row" style="gap:6px">${[7,30].map(n=>`<button class="tab ${FF.days===n?'on':''}" data-act="fdays" data-v="${n}" aria-pressed="${FF.days===n}">${n} gün</button>`).join('')}</div><select data-act="fpf" aria-label="Platform" style="width:auto">${[['','iOS + Android'],['ios','iOS'],['android','Android']].map(([v,n])=>`<option value="${v}" ${FF.pf===v?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div style="margin-top:12px">${FSTEPS.map(([l],i)=>{const v=vals[i],prev=vals[i-1];
+    return `<div class="fstep"><span>${i+1}. ${l}</span><span><b>${num(v)}</b>${i&&enough?` <span class="dim">· önceki adımın ${prev?ratio(v,prev):'–'} · ilk açılışın ${ratio(v,top)}</span>`:''}</span></div><div class="bar"><i style="width:${top?Math.min(100,v/top*100):0}%;background:var(--primary)"></i></div>`}).join('')}</div>
+  ${enough?'':`<p class="muted" style="margin:0 0 8px">Oranlar için yeterli veri yok (ilk açılış n=${num(top)}, en az ${FUN_MIN} gerekli).</p>`}
+  <p class="dim" style="margin:0">Her adım cihaz başına günde bir kez sayılır ve geri dönen kullanıcıları da içerir; oranlar %100'ü aşabilir.</p>
+  <h3 style="margin:16px 0 8px">Geri dönüş${FF.pf?' <span class="dim">(tüm platformlar, platform ayrımı ölçülmüyor)</span>':''}</h3>
+  <div class="grid kpis">${[1,7,30].map(n=>{const {back,base}=retention(n,from);return `<div class="kpi"><div class="l">D${n}</div>${base>=FUN_MIN?`<div class="v">${ratio(back,base)}</div>`:'<div class="muted" style="margin-top:4px">yeterli veri yok</div>'}<div class="dim">n = ${num(back)} / ${num(base)}</div></div>`}).join('')}</div>
+  <h3 style="margin:16px 0 8px">Paylaşım ve arkadaşlar</h3>
+  <div class="grid kpis">${FMORE.map(([l,n])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${num(sum([n]))}</div></div>`).join('')}</div>`;
+}
 
 /* ---------- Soru Takvimi ---------- */
 let QS={};let calTab='next';
@@ -273,7 +325,7 @@ views.calendar=async()=>{
   const st=d=>QS[d]?(QS[d].status||'draft'):'empty';
   const lbl={live:'Yayında',scheduled:'Planlı',draft:'Taslak',empty:'Boş',archived:'Arşiv'};
   const list=calTab==='next'?next:past;
-  $('#view').innerHTML=head('Soru Takvimi',`<button class="btn" data-act="imp">⬆️ İçe aktar (JSON)</button><input type="file" id="impf" accept=".json,application/json" hidden><button class="btn" data-act="gen">✨ AI ile soru üret</button><button class="btn primary" data-act="newq">+ Yeni soru</button>`)+
+  $('#view').innerHTML=head('Soru Takvimi',`<button class="btn" data-act="imp">⬆️ İçe aktar (JSON)</button><input type="file" id="impf" accept=".json,application/json" hidden><button class="btn" data-act="gen">✨ AI ile soru üret</button><button class="btn" data-act="qmiss" id="qmiss" aria-live="polite" ${QM?'disabled':''}>${qmLabel()}</button><button class="btn primary" data-act="newq">+ Yeni soru</button>`)+
   (empties.length?`<div class="banner" role="alert">⚠️ Önümüzdeki 14 günün <b>${empties.length}</b> gününde soru yok: ${empties.slice(0,5).map(d=>fmtDate(d,{day:'numeric',month:'short'})).join(', ')}${empties.length>5?'…':''}</div>`:`<div class="banner good">Önümüzdeki 14 gün dolu.</div>`)+
   `<div class="tabs"><button class="tab ${calTab==='next'?'on':''}" data-act="tab" data-v="next">Önümüzdeki 60 gün</button><button class="tab ${calTab==='past'?'on':''}" data-act="tab" data-v="past">Geçmiş 30 gün</button></div>
   <div class="days">${list.map(d=>{const q=QS[d],s=st(d);return `<button class="day ${s==='empty'?'empty':''}" data-act="edit" data-id="${d}"><span class="d"><span>${fmtDate(d)}${d===td?' · bugün':''}</span><span>${q?.quality?.total?`<span class="chip" title="Kalite puanı">★ ${esc(q.quality.total)}</span> `:''}<span class="chip ${s}">${lbl[s]||s}</span></span></span><span class="t">${q?esc(q.text?.tr||'(metin yok)'):'+ Soru ekle'}</span>${q?.quote?.tr?`<span class="qt ${q.quote.approved===false?'off':''}" title="${q.quote.approved===false?'Günün Sözü (onaysız, uygulamada görünmez)':'Günün Sözü'}">💬 ${esc(q.quote.tr)}</span>`:''}</button>`}).join('')}</div>`;
@@ -296,6 +348,35 @@ async function importQuestions(file){
     else fail(e);
   }
 }
+/* Fills missing quotes in small batches; stops at 0 remaining, on error, without progress, or when the admin leaves the calendar. */
+let QM=null;
+const qmLabel=()=>QM?`Üretiliyor… ${num(QM.done)} söz${QM.left==null?'':` · kalan ${num(QM.left)}`}`:'💬 Eksik sözleri üret';
+const onCalendar=()=>location.hash.startsWith('#/calendar')&&!!auth.currentUser;
+async function fillQuotes(){
+  if(QM)return;QM={done:0,left:null};
+  const paint=()=>{const b=$('#qmiss');if(b){b.disabled=!!QM;b.textContent=qmLabel()}};
+  let err=null;paint();
+  try{
+    while(onCalendar()){
+      const r=await api('/admin/ai/quotes/missing',{method:'POST',body:{limit:5}});
+      const up=arr(r,'updated'),left=cnt(r?.remaining),prev=QM.left;
+      for(const u of up){
+        const quote={tr:u.quote?.tr||'',en:u.quote?.en||'',approved:u.quote?.approved!==false};
+        if(QS[u.id])QS[u.id].quote=quote;
+        // An open editor still holding an empty quote would erase the new one on save.
+        if(EDS&&ED?.id===u.id&&!ED.isNew){collect();if(!ED.quote.tr&&!ED.quote.en){ED.quote={...quote};renderEditor()}}
+      }
+      QM.done+=up.length;QM.left=left;paint();
+      if(!left||!up.length||(prev!=null&&left>=prev))break;
+    }
+  }catch(e){err=e}
+  const {done,left}=QM;QM=null;paint();
+  if(err?.status===403)return showLogin(true);
+  if(err)toast((err.status===404?'Bu özellik sunucu güncellenince çalışacak.':err.message)+(done?` (${num(done)} söz üretildi)`:''),'err');
+  else if(left)toast(`${num(done)} söz üretildi, ${num(left)} soru sözsüz kaldı.`,done?'ok':'err');
+  else if(left===0)toast(done?`${num(done)} söz üretildi, eksik kalmadı.`:'Eksik söz yok.','ok');
+  if(onCalendar())await views.calendar().catch(fail);
+}
 const CATS=['Genel','Toplum','Aşk & İlişkiler','Yemek','Seyahat','Teknoloji','Para','Spor','Etik','Eğlence','Hayat'];
 function optRows(o){return o.map((x,i)=>`<div class="optrow"><b>${x.id}</b><input type="text" class="o-tr" placeholder="TR" value="${esc(x.tr)}" aria-label="Seçenek ${x.id} TR" maxlength="60"><input type="text" class="o-en en" placeholder="EN" value="${esc(x.en)}" aria-label="Seçenek ${x.id} EN" maxlength="60"><button type="button" class="btn sm danger" data-act="delopt" data-i="${i}" aria-label="Seçeneği sil" ${o.length<=2?'disabled':''}>✕</button></div>`).join('')}
 let ED=null,EDS=null;
@@ -304,7 +385,7 @@ function openEditor(id,preset){
   ED.sponsor=ED.sponsor||{name:'',url:'',logoUrl:''};
   ED.quote=ED.quote||{tr:'',en:'',approved:true};
   renderEditor();
-  if(ex) api('/admin/questions/'+id).then(r=>{if(ED&&ED.id===id&&EDS){collect();ED.auto=r.auto;ED.quality=r.question.quality||ED.quality;renderEditor()}}).catch(()=>{});
+  if(ex) api('/admin/questions/'+id).then(r=>{if(ED&&ED.id===id&&EDS){collect();ED.auto=r.auto;if(!ED.sugCleared)ED.suggestedBy=r.question.suggestedBy;ED.quality=r.question.quality||ED.quality;renderEditor()}}).catch(()=>{});
 }
 const QCRIT=[['universality','Evrensellik'],['option_balance','Seçenek dengesi'],['cross_cultural_difference','Kültürel fark'],['discussion_potential','Tartışma potansiyeli'],['shareability','Paylaşılabilirlik'],['repeat_risk','Tekrar riski (5 = yok)']];
 const pct=v=>v==null?'–':Math.round(v*100)+'%';
@@ -324,6 +405,7 @@ function renderEditor(){
   <label class="f"><span>Durum</span><select name="status">${['draft','scheduled','live','archived'].map(s=>`<option value="${s}" ${q.status===s?'selected':''}>${{draft:'Taslak',scheduled:'Planlı',live:'Yayında',archived:'Arşiv'}[s]}</option>`).join('')}</select></label></div>
   <div class="cols"><label class="f"><span>Tür</span><select name="type" data-act="type"><option value="choice" ${q.type==='choice'?'selected':''}>Seçenekli</option><option value="text" ${q.type==='text'?'selected':''}>Metin</option></select></label>
   <label class="f"><span>Kategori</span><input type="text" name="category" list="cats" value="${esc(q.category)}"><datalist id="cats">${CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label></div>
+  ${q.suggestedBy?`<div class="row" style="margin-bottom:12px"><span>Soruyu öneren: <b>${esc(q.suggestedBy)}</b></span><button type="button" class="btn sm" data-act="sugclear">Adı kaldır</button></div>`:q.sugCleared?'<p class="dim" style="margin:0 0 12px">Öneren adı kaydedince kaldırılacak.</p>':''}
   <label class="f"><span>Soru (TR)</span><textarea name="ttr" required maxlength="200">${esc(q.text.tr)}</textarea></label>
   <label class="f"><span>Question (EN)</span><textarea name="ten" required maxlength="200">${esc(q.text.en)}</textarea></label>
   <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="trans">EN'e çevir</button><button type="button" class="btn sm" data-act="gen-fill">✨ AI ile soru üret</button></div>
@@ -359,7 +441,7 @@ async function saveQ(btn){
   if(!q.id) return toast('Tarih seç','err'); if(!q.text.tr||!q.text.en) return toast('TR ve EN soru metni gerekli','err');
   if(q.type==='choice'&&q.options.some(o=>!o.tr||!o.en)) return toast('Tüm seçeneklerin TR ve EN metni gerekli','err');
   if(q.isNew&&QS[q.id]&&!await confirmDlg('Bu tarihte zaten bir soru var. Üzerine yazılsın mı?',{danger:true,ok:'Üzerine yaz'}))return;
-  const body={text:q.text,type:q.type,allowComment:q.allowComment,category:q.category,status:q.status};
+  const body={text:q.text,type:q.type,allowComment:q.allowComment,category:q.category,status:q.status,suggestedBy:q.suggestedBy||null}; // always sent: kept as is, null when cleared or when another question is overwritten
   if(q.type==='choice')body.options=q.options; if(q.sponsor.name)body.sponsor=q.sponsor;
   if(!!q.quote.tr!==!!q.quote.en) return toast('Günün Sözü için TR ve EN birlikte gerekli (ya da ikisini de boş bırak)','err');
   if(q.quote.tr)body.quote=q.quote;
@@ -383,7 +465,7 @@ async function genModal(target){
         if(target){Object.assign(ED,collect(),norm);s.close();renderEditor();return}
         const date=$('input',bt.parentNode).value;if(!date)return toast('Tarih seç','err');
         if(QS[date]&&!await confirmDlg('Bu tarihte zaten soru var. Üzerine yazılsın mı?',{danger:true}))return;
-        await busy(bt,async()=>{const body={...norm,status:'draft'};if(QS[date])await api('/admin/questions/'+date,{method:'PUT',body});else await api('/admin/questions',{method:'POST',body:{id:date,...body}});QS[date]=body;bt.textContent='Eklendi ✓';bt.disabled=true;toast(fmtDate(date)+' için taslak eklendi','ok')});
+        await busy(bt,async()=>{const body={...norm,status:'draft'};if(QS[date])await api('/admin/questions/'+date,{method:'PUT',body:{...body,suggestedBy:null}});else await api('/admin/questions',{method:'POST',body:{id:date,...body}});QS[date]=body;bt.textContent='Eklendi ✓';bt.disabled=true;toast(fmtDate(date)+' için taslak eklendi','ok')});
       };
     });
   });
@@ -398,7 +480,7 @@ views.moderation=async()=>{
 function renderMod(){
   const a=MOD.answers,rp=MOD.reports;badges.moderation=a.length+rp.length;renderNav();
   const card=(x,kind)=>{const id=x.answerId||x.id;const an=x.answer||x;
-    return `<div class="item-card"><input type="checkbox" data-sel="${esc(id)}" aria-label="Seç" ${sel.has(id)?'checked':''}><div class="body"><div class="row" style="gap:6px"><b>${esc(an.nickname||'?')}</b><span class="chip">${esc(an.country||'–')}</span>${an.city?`<span class="dim">${esc(an.city)}</span>`:''}${kind==='r'?`<span class="chip hidden">Rapor: ${esc(x.reason)}</span>`:''}</div>
+    return `<div class="item-card"><input type="checkbox" data-sel="${esc(id)}" aria-label="Seç" ${sel.has(id)?'checked':''}><div class="body"><div class="row" style="gap:6px"><b>${esc(an.nickname||(x.answer===null?'?':GUEST))}</b><span class="chip">${esc(an.country||'–')}</span>${an.city?`<span class="dim">${esc(an.city)}</span>`:''}${kind==='r'?`<span class="chip hidden">Rapor: ${esc(x.reason)}</span>`:''}</div>
     <p style="margin:6px 0">${esc(an.comment||'(yorum yok)')}</p>${an.moderation?.reason?`<div class="dim">AI: ${esc(an.moderation.reason)}</div>`:''}
     <div class="acts"><button class="btn sm ok" data-act="mod" data-a="approve" data-id="${esc(id)}">Onayla</button><button class="btn sm" data-act="mod" data-a="hide" data-id="${esc(id)}">Gizle</button><button class="btn sm danger" data-act="mod" data-a="ban" data-id="${esc(id)}">Kullanıcıyı yasakla</button></div></div></div>`};
   $('#view').innerHTML=head('Moderasyon',`<label class="row dim"><input type="checkbox" data-act="selall"> Tümünü seç</label><button class="btn sm ok" data-act="bulk" data-a="approve" ${sel.size?'':'disabled'}>Onayla (${sel.size})</button><button class="btn sm" data-act="bulk" data-a="hide" ${sel.size?'':'disabled'}>Gizle (${sel.size})</button>`)+
@@ -412,7 +494,7 @@ async function modAct(id,action){
 
 /* ---------- Cevaplar (soru bazlı, salt okunur liste + moderasyon eylemleri) ---------- */
 let ANS={day:'',q:null,rows:[],hasMore:false,after:'',tok:0,f:{status:'',opt:'',country:'',comment:false}};
-const ansStatus={visible:'Görünür',pending:'Beklemede',hidden:'Gizli'};
+const ansStatus={visible:'Görünür',pending:'Beklemede',hidden:'Gizli',guest:GUEST};
 views.answers=async()=>{
   const d=(location.hash.split('/')[2]||'').trim();
   ANS.day=/^\d{4}-\d{2}-\d{2}$/.test(d)?d:todayId();
@@ -441,7 +523,7 @@ function renderAns(){
    <label class="f" style="margin:0;max-width:110px"><span>Ülke (TR, DE…)</span><input type="text" name="c" maxlength="2" value="${esc(f.country)}" placeholder="Tümü"></label>
    <label class="row dim" style="margin:0 0 8px"><input type="checkbox" name="m" ${f.comment?'checked':''}> Yalnızca yorumlu</label>
    <button class="btn primary">Listele</button></form></div>`+
-  (rows.length?`<div class="dim" style="margin-bottom:8px">${num(ANS.rows.length)} cevap yüklendi${f.comment?` · ${num(rows.length)} yorumlu gösteriliyor`:''}</div><div class="card tw"><table><thead><tr><th>Takma ad</th><th>Ülke / Şehir</th><th>Cevap</th><th>Yorum</th><th>Beğeni</th><th>Durum</th><th>Zaman</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.nickname||'?')}</b></td><td>${esc([r.country,r.city].filter(Boolean).join(' / ')||'–')}</td><td>${r.optionId?`<span class="chip">${esc(r.optionId.toUpperCase())}</span> ${esc(ansOptLabel(r.optionId))}`:'–'}</td><td style="max-width:360px;white-space:pre-wrap;word-break:break-word">${esc(r.comment||'')}${r.flagged?' <span class="chip draft">AI işaretli</span>':''}</td><td>${num(r.likes)}</td><td><span class="chip ${esc(r.status)}">${esc(ansStatus[r.status]||r.status)}</span></td><td>${fmtTime(r.createdAt)}</td><td><div class="acts">${r.status!=='visible'?`<button class="btn sm ok" data-act="ansmod" data-a="approve" data-id="${esc(r.id)}">Onayla</button>`:''}${r.status!=='hidden'?`<button class="btn sm" data-act="ansmod" data-a="hide" data-id="${esc(r.id)}">Gizle</button>`:''}<button class="btn sm danger" data-act="ansmod" data-a="ban" data-id="${esc(r.id)}">Yasakla</button></div></td></tr>`).join('')}</tbody></table></div>`
+  (rows.length?`<div class="dim" style="margin-bottom:8px">${num(ANS.rows.length)} cevap yüklendi${f.comment?` · ${num(rows.length)} yorumlu gösteriliyor`:''}</div><div class="card tw"><table><thead><tr><th>Takma ad</th><th>Ülke / Şehir</th><th>Cevap</th><th>Yorum</th><th>Beğeni</th><th>Durum</th><th>Zaman</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.nickname||GUEST)}</b></td><td>${esc([r.country,r.city].filter(Boolean).join(' / ')||'–')}</td><td>${r.optionId?`<span class="chip">${esc(r.optionId.toUpperCase())}</span> ${esc(ansOptLabel(r.optionId))}`:'–'}</td><td style="max-width:360px;white-space:pre-wrap;word-break:break-word">${esc(r.comment||'')}${r.flagged?' <span class="chip draft">AI işaretli</span>':''}</td><td>${num(r.likes)}</td><td><span class="chip ${esc(r.status)}">${esc(ansStatus[r.status]||r.status)}</span></td><td>${fmtTime(r.createdAt)}</td><td><div class="acts">${r.status!=='visible'&&r.nickname?`<button class="btn sm ok" data-act="ansmod" data-a="approve" data-id="${esc(r.id)}">Onayla</button>`:''}${r.status!=='hidden'&&r.status!=='guest'?`<button class="btn sm" data-act="ansmod" data-a="hide" data-id="${esc(r.id)}">Gizle</button>`:''}<button class="btn sm danger" data-act="ansmod" data-a="ban" data-id="${esc(r.id)}">Yasakla</button></div></td></tr>`).join('')}</tbody></table></div>`
    :emptyState(ANS.hasMore?'Bu sayfada gösterilecek cevap yok':'Cevap bulunamadı',ANS.hasMore?'Filtreye uyan cevaplar sonraki sayfalarda olabilir.':'Seçili tarih ve filtrelerle eşleşen cevap yok.'))+(ANS.hasMore?`<div style="margin-top:12px"><button class="btn" data-act="ansmore">Daha fazla yükle</button></div>`:'');
   $('#af').addEventListener('submit',e=>{e.preventDefault();const x=e.target,c=x.c.value.trim().toUpperCase();
     if(c&&!/^[A-Z]{2}$/.test(c))return toast('Ülke 2 harfli kod olmalı (ör. TR)','err');
@@ -577,7 +659,7 @@ function renderSug(){
   const L=SUG.filter(s=>sugF==='all'||(s.status||'pending')===sugF);
   badges.suggestions=SUG.filter(s=>(s.status||'pending')==='pending').length;renderNav();
   $('#view').innerHTML=head('Öneriler',`<select data-act="sugf" aria-label="Duruma göre filtre" style="width:auto">${[['pending','Bekleyen'],['approved','Onaylı'],['rejected','Reddedilen'],['used','Kullanılan'],['all','Tümü']].map(([v,n])=>`<option value="${v}" ${sugF===v?'selected':''}>${n}</option>`).join('')}</select>`)+
-  (L.map(s=>`<div class="item-card"><div class="body"><p style="margin:0 0 6px">${esc(s.text)}</p><div class="dim">${esc(s.nickname||'?')} · ${esc((s.lang||'').toUpperCase())} · ${fmtTime(s.createdAt)} · <span class="chip ${esc(s.status)}">${esc(s.status||'pending')}</span>${s.questionId?` · <a href="#/calendar/${esc(s.questionId)}">${esc(s.questionId)}</a>`:''}</div>
+  (L.map(s=>`<div class="item-card"><div class="body"><p style="margin:0 0 6px">${esc(s.text)}</p><div class="dim">${esc(s.nickname||'?')} · ${esc((s.lang||'').toUpperCase())} · ${fmtTime(s.createdAt)} · <span class="chip ${esc(s.status)}">${esc(s.status||'pending')}</span> · <span class="chip ${s.showName===true?'live':''}">Adı yayınlansın: ${s.showName===true?'Evet':'Hayır'}</span>${s.questionId?` · <a href="#/calendar/${esc(s.questionId)}">${esc(s.questionId)}</a>`:''}</div>
   ${(s.status||'pending')==='pending'?`<div class="acts"><button class="btn sm ok" data-act="sugok" data-id="${esc(s.id)}">Onayla</button><button class="btn sm danger" data-act="sugno" data-id="${esc(s.id)}">Reddet</button></div>`:''}</div></div>`).join('')||emptyState('Öneri yok','Bu filtreyle eşleşen öneri bulunamadı.'));
 }
 
@@ -608,10 +690,22 @@ views.users=async()=>{
   run('');
 };
 let USERS=[];
+const uName=u=>u.nickname||(u.guest?GUEST:'–');
 function renderUsers(L,q=''){USERS=L;
-  const rows=L.map(u=>`<tr><td><b>${esc(u.nickname||'–')}</b>${u.banned?' <span class="chip banned">Yasaklı</span>':''}${u.locationMismatch?' <span class="chip draft">Konum uyumsuz</span>':''}<div class="dim">${esc(u.uid||u.id)}</div></td><td>${esc([u.country,u.city].filter(Boolean).join(' / ')||'–')}</td><td>${esc(u.lang||'–')}</td><td>🔥 ${num(u.streak)} <span class="dim">(${num(u.bestStreak)})</span></td><td>${num(u.totalAnswers)}</td><td>${num(u.totalLikesReceived)}</td><td>${u.createdAt?fmtTime(u.createdAt):'–'}</td><td><button class="btn sm ${u.banned?'ok':'danger'}" data-act="uban" data-id="${esc(u.uid||u.id)}">${u.banned?'Yasağı kaldır':'Yasakla'}</button></td></tr>`).join('');
+  const rows=L.map(u=>`<tr><td><b>${esc(uName(u))}</b>${u.banned?' <span class="chip banned">Yasaklı</span>':''}${u.locationMismatch?' <span class="chip draft">Konum uyumsuz</span>':''}<div class="dim">${esc(u.uid||u.id)}</div></td><td>${esc([u.country,u.city].filter(Boolean).join(' / ')||'–')}</td><td>${esc(u.lang||'–')}</td><td>🔥 ${num(u.streak)} <span class="dim">(${num(u.bestStreak)})</span></td><td>${num(u.totalAnswers)}</td><td>${num(u.totalLikesReceived)}</td><td>${u.createdAt?fmtTime(u.createdAt):'–'}</td><td><button class="btn sm ${u.banned?'ok':'danger'}" data-act="uban" data-id="${esc(u.uid||u.id)}">${u.banned?'Yasağı kaldır':'Yasakla'}</button></td></tr>`).join('');
   $('#ures').innerHTML=L.length?`<div class="dim" style="margin-bottom:8px">${L.length} kullanıcı listelendi</div><div class="card tw"><table><thead><tr><th>Takma ad</th><th>Ülke/Şehir</th><th>Dil</th><th>Seri (en iyi)</th><th>Cevap</th><th>Beğeni</th><th>Kayıt</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${!q&&L.length%100===0?`<div style="margin-top:12px"><button class="btn" data-more="1" data-q="">Daha fazla yükle</button></div>`:''}`:emptyState('Kullanıcı bulunamadı');
 }
+
+/* ---------- Hatalar (herkese açık uçtan gelir: tüm alanlar güvenilmez metindir) ---------- */
+views.errors=async()=>{
+  let L;
+  try{L=arr(await api('/admin/client-errors'),'errors')}
+  catch(e){if(e.status!==404)throw e;$('#view').innerHTML=head('Hatalar')+emptyState('Henüz kullanılamıyor','Bu liste sunucu güncellenince görünecek.');return}
+  $('#view').innerHTML=head('Hatalar',L.length?`<span class="dim">${num(L.length)} hata türü</span>`:'')+
+  (L.map(x=>`<div class="item-card"><div class="body"><div class="row" style="gap:6px"><b>${num(x.count)} kez</b>${x.fatal===true?'<span class="chip banned">Çökme</span>':''}<span class="chip">${escPub(x.platform||'–',20)}</span><span class="chip">${escPub(x.version||'–',30)}</span>${x.screen?`<span class="dim">Ekran: ${escPub(x.screen,60)}</span>`:''}</div>
+  <p style="margin:6px 0">${escPub(x.message||'(mesaj yok)',300)}</p><div class="dim">İlk: ${esc(fmtTime(x.firstAt))} · Son: ${esc(fmtTime(x.lastAt))}</div>
+  ${x.stack?`<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Ayrıntı (stack)</summary><pre class="stack">${escPub(x.stack)}</pre></details>`:''}</div></div>`).join('')||emptyState('Hata kaydı yok','Uygulamadan hata bildirimi gelmedi.'));
+};
 
 /* ---------- Ayarlar ---------- */
 views.settings=async()=>{
@@ -642,6 +736,10 @@ const A={
   bootstrap:async el=>busy(el,async()=>{await api('/admin/bootstrap',{method:'POST',body:{}});toast('Yönetici yetkisi verildi','ok');enter()}),
   tab:el=>{calTab=el.dataset.v;views.calendar()},
   imp:()=>$('#impf')?.click(),
+  fdays:el=>{FF.days=+el.dataset.v;renderFunnel()},
+  fpf:el=>{FF.pf=el.value;renderFunnel()},
+  qmiss:()=>fillQuotes(),
+  sugclear:()=>{collect();ED.suggestedBy=null;ED.sugCleared=true;renderEditor()},
   newq:()=>openEditor(addDays(todayId(),[...Array(60).keys()].find(i=>!QS[addDays(todayId(),i)])??0)),
   edit:el=>openEditor(el.dataset.id),
   closeed:()=>EDS?.close(),
@@ -678,7 +776,7 @@ const A={
     await busy(el,async()=>{await api('/admin/suggestions/'+s.id,{method:'POST',body:{action:'reject'}});s.status='rejected';toast('Reddedildi','ok');renderSug()})},
   tpl:el=>{const t=TPL[el.dataset.k],f=$('#nf');f.ttr.value=t.tr[0];f.btr.value=t.tr[1];f.ten.value=t.en[0];f.ben.value=t.en[1];f.ttr.focus()},
   uban:async el=>{const u=USERS.find(x=>(x.uid||x.id)===el.dataset.id);const ban=!u.banned;
-    if(!await confirmDlg(`${u.nickname} ${ban?'yasaklanacak':'için yasak kaldırılacak'}.`,{danger:ban,ok:ban?'Yasakla':'Yasağı kaldır'}))return;
+    if(!await confirmDlg(`${u.nickname||(u.guest?'Misafir kullanıcı':'Takma adı olmayan kullanıcı')} ${ban?'yasaklanacak':'için yasak kaldırılacak'}.`,{danger:ban,ok:ban?'Yasakla':'Yasağı kaldır'}))return;
     await busy(el,async()=>{await api('/admin/users/'+encodeURIComponent(el.dataset.id),{method:'POST',body:{action:ban?'ban':'unban'}});u.banned=ban;toast('Güncellendi','ok');renderUsers(USERS)})},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName==='SELECT'||el.tagName==='INPUT')return;if(el.tagName==='A'&&el.dataset.act!=='logout')return;const f=A[el.dataset.act];if(f)f(el,e)});
