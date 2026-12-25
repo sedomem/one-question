@@ -1,0 +1,43 @@
+{
+  "questions": [
+    {
+      "date": "2027-01-11",
+      "type": "choice",
+      "text": {
+        "tr": "Bir sürprizi son ana kadar saklayabilir misin?",
+        "en": "Can you keep a surprise secret until the last minute?"
+      },
+      "options": [
+        {
+          "id": "a",
+          "tr": "Tabii, hiç belli etmem",
+          "en": "Sure, I never let it show"
+        },
+        {
+          "id": "b",
+          "tr": "Zorlanırım ama tutarım",
+          "en": "It's hard, but I manage"
+        },
+        {
+          "id": "c",
+          "tr": "En az bir kişiye söylerim",
+          "en": "I tell at least one person"
+        },
+        {
+          "id": "d",
+          "tr": "Yüzüm beni ele verir",
+          "en": "My face gives me away"
+        }
+      ],
+      "allowComment": true,
+      "category": "relationships",
+      "status": "draft",
+      "quote": {
+        "tr": "Yerin kulağı var derler; sürprizin de ele veren bir gülüşü.",
+        "en": "Walls have ears, they say, and surprises have a telltale smile.",
+        "approved": true,
+        "type": "original"
+      }
+    }
+  ]
+}
