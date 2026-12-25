@@ -1,0 +1,61 @@
+name: Android release (build on GitHub, submit to Play as draft)
+
+# Same EAS profile and signing as the cloud build, but compiled here, so it does not use the monthly EAS build quota.
+# Needs one repository secret: EXPO_TOKEN (created by the account owner on expo.dev). The repo is public:
+# never upload the .aab as an artifact and never run this for pull requests.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['main']
+    paths: ['mobile/.eas/triggers/android-github']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_NO_VCS: '0'
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check secret
+        run: test -n "$EXPO_TOKEN" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - name: Build (production profile, store signing from EAS)
+        run: npx --yes eas-cli@28.5.0 build --local --platform android --profile production --non-interactive --output "$RUNNER_TEMP/app.aab"
+      - name: Inspect permissions
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$RUNNER_TEMP/app.aab" > "$RUNNER_TEMP/manifest.xml"
+          grep -o 'uses-permission android:name="[^"]*"' "$RUNNER_TEMP/manifest.xml" | sort -u
+          grep -oE 'versionCode="[^"]*"|versionName="[^"]*"|targetSdkVersion="[^"]*"' "$RUNNER_TEMP/manifest.xml"
+          grep -q 'com.google.android.gms.permission.AD_ID' "$RUNNER_TEMP/manifest.xml"
+          if grep -qE 'RECORD_AUDIO|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION|FOREGROUND_SERVICE_' "$RUNNER_TEMP/manifest.xml"; then echo "::error::forbidden permission in manifest"; exit 1; fi
+          grep -q 'ca-app-pub-1063962879847877~3641185811' "$RUNNER_TEMP/manifest.xml"
+      - name: Submit to Play (production track, draft)
+        run: npx --yes eas-cli@28.5.0 submit --platform android --path "$RUNNER_TEMP/app.aab" --profile production --non-interactive --wait
