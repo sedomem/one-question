@@ -16,8 +16,6 @@ To answer again on the same day: Profile > "Delete my guest data", then start ag
 
 FRIEND LINK: after answering, tap "Have a friend guess", continue and copy the link. Open it in Safari, guess, then give your own answer. The page then shows the first person's answer. The app lists the guess under "Your links". The page is shown before sending: anyone with the link can guess and then see the answer. There is no free text or chat. Links close after 14 days or 20 guesses.
 
-WIDGET: touch and hold the Home Screen > Edit > Add Widget > One Question. It shows today's question, the streak and whether you answered, never the answer itself.
-
 SOUND: a short two-note sound plays once, only right after a new answer. It is silent in silent mode and can be turned off in Settings > Sound. The app does not use the microphone.
 
 SIGN-IN (optional): for comments, likes, leaderboard names and question suggestions. Use Sign in with Apple with any Apple Account, or Google. Then choose a nickname and confirm 13+. Answers given as a guest move to the account.

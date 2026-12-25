@@ -75,7 +75,7 @@ One Question – Daily Question
 Friends guess your answer
 
 ## iOS keywords (≤100)
-poll,day,opinion,vote,would,rather,dilemma,couple,know,icebreaker,conversation,streak,widget,world
+poll,day,opinion,vote,would,rather,dilemma,couple,know,icebreaker,conversation,streak,game,world
 
 ## iOS promotional text (≤170)
 Answer today's question in one tap, then send it to a friend. Will they guess what you picked? You don't need an account to start.
@@ -108,9 +108,9 @@ YOUR PERSONA CARD
 • See a summary of your week and share your card if you like.
 • The card is for fun; it is not a personality test.
 
-STREAK AND HOME SCREEN WIDGET
+STREAK
 • Answer every day to grow your streak and collect badges.
-• Follow today's question and your streak from a widget on your Home Screen.
+• See how long until tomorrow's question.
 • Turn on a notification for the new question if you want one.
 
 ARCHIVE AND SUGGESTIONS
@@ -151,7 +151,6 @@ Answering is easier in this version, and there is more to do with friends.
 • Answer without an account: tap your choice on today's question. If you sign in later, your answers and streak move to your account.
 • Friend guess: send a link to a question you answered and let a friend guess what you said. Guessing happens in the browser.
 • Persona card and weekly summary: after 7 answers you get a playful card based on your choices, and you can share it.
-• Home Screen widget: today's question, your streak and whether you have answered.
 • A redesigned result moment with a new animation, haptics and a short sound. You can turn the sound off in Settings.
 • When only a few people have answered, you see the number of people instead of percentages.
 • A countdown to tomorrow's question and a reminder before your streak ends.
@@ -164,8 +163,8 @@ Answering is easier in this version, and there is more to do with friends.
 - Play full description: 3269 / 4000
 - iOS app name: 29 / 30
 - iOS subtitle: 25 / 30
-- iOS keywords: 98 (98 UTF-8 bytes) / 100
+- iOS keywords: 96 / 100
 - iOS promotional text: 130 / 170
-- iOS description: 2883 / 4000
+- iOS description: 2825 / 4000
 - What's new 2.3.0 – Play: 461 / 500
-- What's new 2.3.0 – iOS: 996 / 4000
+- What's new 2.3.0 – iOS: 913 / 4000

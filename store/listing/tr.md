@@ -75,7 +75,7 @@ One Question – Günün Sorusu
 Arkadaşın seni tanıyor mu?
 
 ## iOS keywords (≤100)
-soru,cevap,anket,ikilem,hangisini,seçerdin,tahmin,oylama,sohbet,çift,sevgili,günlük,fikir,widget
+soru,cevap,anket,ikilem,hangisini,seçerdin,tahmin,oylama,sohbet,çift,sevgili,günlük,fikir,oyun
 
 ## iOS promotional text (≤170)
 Günün sorusunu tek dokunuşla cevapla, sonra arkadaşına gönder. Bakalım ne dediğini tahmin edebilecek mi? Başlamak için kayıt olman gerekmez.
@@ -108,9 +108,9 @@ KİŞİ KARTIN
 • Haftanın özetini gör, kartını istersen paylaş.
 • Kart eğlence içindir, kişilik testi değildir.
 
-SERİ VE ANA EKRAN ARACI
+SERİ
 • Her gün cevapla, serini büyüt ve rozet topla.
-• Günün sorusunu ve serini ana ekrana ekleyeceğin araçtan takip et.
+• Yarının sorusuna ne kadar kaldığını gör.
 • İstersen yeni soru için bildirim al.
 
 ARŞİV VE SORU ÖNERİSİ
@@ -151,7 +151,6 @@ Bu sürümde cevaplamak daha kolay, arkadaşlarınla paylaşmak daha eğlenceli.
 • Kayıt olmadan cevapla: günün sorusunda seçeneğine dokunman yeterli. Sonradan giriş yaparsan cevapların ve serin hesabına taşınır.
 • Arkadaş tahmini: cevapladığın sorunun bağlantısını gönder, arkadaşın ne dediğini tahmin etsin. Tahmin tarayıcıda yapılır.
 • Kişi kartı ve hafta özeti: 7 cevaptan sonra seçimlerine göre eğlenceli bir kart oluşur, istersen paylaşırsın.
-• Ana ekran aracı: günün sorusu, serin ve bugün cevaplayıp cevaplamadığın.
 • Yenilenen sonuç anı: yeni animasyon, titreşim ve kısa bir ses. Sesi Ayarlar'dan kapatabilirsin.
 • Az kişi cevapladığında yüzde yerine kişi sayısı gösterilir.
 • Yarının sorusu için geri sayım ve serin bitmeden önce hatırlatma.
@@ -164,8 +163,8 @@ Bu sürümde cevaplamak daha kolay, arkadaşlarınla paylaşmak daha eğlenceli.
 - Play full description: 3079 / 4000
 - iOS app name: 27 / 30
 - iOS subtitle: 26 / 30
-- iOS keywords: 96 (100 UTF-8 bytes) / 100
+- iOS keywords: 94 / 100
 - iOS promotional text: 140 / 170
-- iOS description: 2683 / 4000
+- iOS description: 2639 / 4000
 - What's new 2.3.0 – Play: 420 / 500
-- What's new 2.3.0 – iOS: 909 / 4000
+- What's new 2.3.0 – iOS: 834 / 4000
