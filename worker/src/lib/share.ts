@@ -60,7 +60,7 @@ const COPY = {
 
 export interface ShareOpts { day: string; question: string; lang: 'tr' | 'en'; origin: string; android: boolean; appStoreUrl?: string; utm?: Utm }
 
-const safeHttps = (u: string | undefined): string | null => {
+export const safeHttps = (u: string | undefined): string | null => {
   if (!u) return null;
   try { const p = new URL(u); return p.protocol === 'https:' ? p.href : null; } catch { return null; }
 };

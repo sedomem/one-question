@@ -15,6 +15,8 @@ export interface Env {
   APPLE_CLIENT_ID?: string;
   APPLE_KEY_ID?: string;
   APPLE_PRIVATE_KEY?: string;
+  /** Cloudflare rate limiting binding for public endpoints (30 requests / 60 s per key); optional. */
+  RL_PUBLIC?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 
 export interface AuthUser { uid: string; email?: string; emailVerified?: boolean }

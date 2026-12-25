@@ -6,6 +6,7 @@ import { ApiError } from './lib/util';
 import appRoutes from './routes/app';
 import adminRoutes from './routes/admin';
 import shareRoutes from './routes/share';
+import friendRoutes from './routes/friend';
 import { scheduled } from './cron';
 import adminHtml from '../../admin/index.html';
 import privacyHtml from '../../store/legal/privacy.html';
@@ -32,6 +33,7 @@ app.get('/assets/sponsor/kortbul.png', () => {
 app.get('/health', (c) => c.json({ ok: true, time: new Date().toISOString() }));
 
 app.route('/', shareRoutes);
+app.route('/', friendRoutes); // before appRoutes: its /v1 sub-app would authenticate again
 app.route('/', appRoutes);
 app.route('/admin', adminRoutes);
 
