@@ -2,7 +2,7 @@
 // (nickname, country, city, option, comment) plus moderation fields. It never exposes
 // uid, e-mail, gender or age group.
 
-export const ADMIN_ANSWER_STATUSES = ['visible', 'pending', 'hidden'] as const;
+export const ADMIN_ANSWER_STATUSES = ['visible', 'pending', 'hidden', 'guest'] as const;
 export const ADMIN_ANSWER_OPTIONS = ['a', 'b', 'c', 'd'] as const;
 export const ADMIN_ANSWER_PAGE = 100;
 

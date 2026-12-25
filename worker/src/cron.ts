@@ -5,17 +5,37 @@ import { sendPush, type PushMsg } from './lib/push';
 import { ApiError, addDays, chunk, dayId, liveStreak, localTime, PRIVACY_MIN } from './lib/util';
 import { Ts } from './lib/fsvalue';
 import { resultTeaser } from './lib/teaser';
+import { backfillRaw, readRaw, republishRecent } from './lib/stats';
+import { purgeOldRecords } from './lib/events';
+import { purgeExpiredFriendLinks } from './lib/friend';
+import { purgeInactiveGuests } from './lib/guest';
 import { daysAnswered, digestText, isDormant, isoWeekKey, isSunday, lastWeekDays, monthlyCounts, monthlyTop } from './lib/digest';
 
 export async function scheduled(cron: string, env: Env, at: Date = new Date()) {
   const jobs: [string, () => Promise<unknown>][] = [];
-  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)]);  // weekly digest disabled for now (owner decision); function kept for later
-  else if (cron === '0 * * * *') jobs.push(['leaderboards', () => leaderboards(env, at)]);
-  else if (cron === '5 0 * * *') jobs.push(['metrics', () => dailyMetrics(env, at)]);
+  if (cron === '*/15 * * * *') jobs.push(['rollover', () => rollover(env, at)], ['stats', () => syncStats(env, at, 2)], ['notifications', () => dueNotifications(env, at)], ['dailyPush', () => dailyPush(env, at)]);  // weekly digest disabled for now (owner decision); function kept for later
+  else if (cron === '0 * * * *') jobs.push(['leaderboards', () => leaderboards(env, at)], ['inactiveGuests', () => inactiveGuests(env, at)]);
+  else if (cron === '5 0 * * *') jobs.push(['stats', () => syncStats(env, at, 35)], ['metrics', () => dailyMetrics(env, at)], ['cleanup', () => cleanup(env, at)]);
   else console.warn('unknown cron', cron);
   for (const [name, fn] of jobs) {
     try { await fn(); } catch (e) { console.error(`cron ${name} failed`, (e as Error).stack || e); }
   }
+}
+
+/** Published stats catch up with the raw counters; the first run also copies the history. */
+async function syncStats(env: Env, at: Date, days: number) {
+  const fs = fsOf(env);
+  await backfillRaw(env, fs);
+  await republishRecent(fs, at, days);
+}
+async function cleanup(env: Env, at: Date) {
+  const fs = fsOf(env);
+  const res = await Promise.allSettled([purgeOldRecords(fs, at), purgeExpiredFriendLinks(fs, at)]);
+  for (const x of res) if (x.status === 'rejected') throw x.reason;
+}
+async function inactiveGuests(env: Env, at: Date) {
+  const { deleteAccount } = await import('./routes/app');
+  await purgeInactiveGuests(fsOf(env), at, (uid) => deleteAccount(env, uid));
 }
 
 // ---------- (a) rollover: idempotent, runs every tick ----------
@@ -105,7 +125,9 @@ export async function dailyPush(env: Env, at: Date) {
   const sent = { 1: 0, 2: 0 };
   // evening reminder hooks on yesterday's world result (curiosity), falling back to the question text
   const yest = addDays(today, -1);
-  const [yq, ys] = due.some((x) => x.slot === 2) ? await Promise.all([fs.get(`questions/${yest}`), fs.get(`stats/${yest}`)]) : [null, null];
+  const [yq, ys] = due.some((x) => x.slot === 2) ? await Promise.all([fs.get(`questions/${yest}`), readRaw(fs, yest)]) : [null, null];
+  // whoever has a live streak of 2+ days hears about that instead
+  const users = await fs.getMany<any>(due.filter((x) => x.slot === 2 && !answered.has(`answers/${today}_${x.t.id}`)).map((x) => `users/${x.t.id}`));
   for (const slot of [1, 2] as const) {
     const msgs: PushMsg[] = due
       .filter((x) => x.slot === slot && !answered.has(`answers/${today}_${x.t.id}`))
@@ -113,10 +135,13 @@ export async function dailyPush(env: Env, at: Date) {
       .filter((x) => slot === 1 || !(Date.parse(String(x.t.data.lastSeenAt ?? '')) >= dayStart))
       .map(({ t }) => {
         const en = t.data.lang === 'en';
+        const u = slot === 2 ? users.get(`users/${t.id}`)?.data : undefined;
+        const n = u ? liveStreak(u, today) : 0;
+        const reminder = n >= 2 ? (en ? `🔥 Your ${n}-day streak ends tonight` : `🔥 ${n} günlük serin bu gece bitiyor`) : en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍';
         return {
           uid: t.id, to: t.data.token,
-          title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : (en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍'),
-          body: (slot === 2 && resultTeaser(yq?.data, ys?.data, en ? 'en' : 'tr')) || (en ? q.data.text?.en : q.data.text?.tr) || '',
+          title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : reminder,
+          body: (slot === 2 && resultTeaser(yq?.data, ys ?? undefined, en ? 'en' : 'tr')) || (en ? q.data.text?.en : q.data.text?.tr) || '',
           data: { type: 'daily', questionId: today, slot },
         };
       });
@@ -170,22 +195,35 @@ export async function monthlyBoard(env: Env, at: Date) {
     where: [['__name__', 'GREATER_THAN_OR_EQUAL', `answers/${month}-01`], ['__name__', 'LESS_THAN', `answers/${month}-32`]],
   });
   const ranked = monthlyCounts(answers.map((a) => ({ id: a.id, uid: a.data.uid })));
-  const users = await fs.getMany<any>(ranked.slice(0, 60).map((r) => `users/${r.uid}`));
-  const byUid = new Map([...users].map(([p, d]) => [p.slice(6), d.data]));
-  await fs.commit([fs.set('leaderboards/monthly', { month, top: monthlyTop(ranked, byUid, 20), updatedAt: now() }, { merge: false })]);
+  // guests rank too but cannot be shown (no nickname): look further down until the board is full
+  const byUid = new Map<string, any>();
+  let top: ReturnType<typeof monthlyTop> = [];
+  for (let i = 0; i < Math.min(ranked.length, 600) && top.length < 20; i += 60) {
+    const users = await fs.getMany<any>(ranked.slice(i, i + 60).map((r) => `users/${r.uid}`));
+    for (const [p, d] of users) byUid.set(p.slice(6), d.data);
+    top = monthlyTop(ranked, byUid, 20);
+  }
+  await fs.commit([fs.set('leaderboards/monthly', { month, top, updatedAt: now() }, { merge: false })]);
 }
 
 // ---------- leaderboards (hourly) ----------
 export async function leaderboards(env: Env, at: Date) {
   const fs = fsOf(env);
   const today = dayId(at);
+  await backfillRaw(env, fs);
   const ok = (d: Doc<any>) => d.data.nickname && !d.data.banned;
+  // Guests have no nickname but do have counters: read further when they crowd out the members.
+  const topUsers = async (field: string, limit: number) => {
+    const q = (n: number) => fs.query<any>({ collection: 'users', orderBy: [[field, 'DESCENDING']], limit: n });
+    const docs = await q(limit);
+    return docs.length === limit && docs.filter(ok).length < limit / 2 ? q(limit * 5) : docs;
+  };
   const [byAnswers, byStreak, likedAll, likedToday, statsDocs, firstToday] = await Promise.all([
-    fs.query<any>({ collection: 'users', orderBy: [['totalAnswers', 'DESCENDING']], limit: 40 }),
-    fs.query<any>({ collection: 'users', orderBy: [['streak', 'DESCENDING']], limit: 100 }),
+    topUsers('totalAnswers', 40),
+    topUsers('streak', 100),
     fs.query<any>({ collection: 'answers', where: [['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
     fs.query<any>({ collection: 'answers', where: [['questionId', 'EQUAL', today], ['status', 'EQUAL', 'visible']], orderBy: [['likes', 'DESCENDING']], limit: 20 }),
-    fs.query<any>({ collection: 'stats', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `stats/${addDays(today, -29)}`]], orderBy: [['__name__', 'ASCENDING']] }),
+    fs.query<any>({ collection: 'statsRaw', where: [['__name__', 'GREATER_THAN_OR_EQUAL', `statsRaw/${addDays(today, -29)}`]], orderBy: [['__name__', 'ASCENDING']] }),
     fs.query<any>({ collection: 'answers', where: [['questionId', 'EQUAL', today], ['status', 'EQUAL', 'visible']], orderBy: [['createdAt', 'ASCENDING']], limit: 20 }).catch(() => []),
   ]);
   const topAnswerers = byAnswers.filter(ok).slice(0, 20).map((d) => ({ uid: d.id, nickname: d.data.nickname, country: d.data.country ?? null, count: d.data.totalAnswers ?? 0 }));
@@ -223,11 +261,14 @@ export async function dailyMetrics(env: Env, at: Date) {
   const fs = fsOf(env);
   const day = addDays(dayId(at), -1);
   const from = new Ts(day + 'T00:00:00Z'), to = new Ts(dayId(at) + 'T00:00:00Z');
-  const range = (collection: string) => fs.count({ collection, where: [['createdAt', 'GREATER_THAN_OR_EQUAL', from], ['createdAt', 'LESS_THAN', to]] });
-  const [st, newUsers, likes, suggestions] = await Promise.all([fs.get<any>(`stats/${day}`), range('users'), range('likes'), range('suggestions')]);
-  const answers = st?.data.total ?? 0;
+  const range = (collection: string, field = 'createdAt') => fs.count({ collection, where: [[field, 'GREATER_THAN_OR_EQUAL', from], [field, 'LESS_THAN', to]] });
+  const [st, created, guests, likes, suggestions, funnel] = await Promise.all([
+    readRaw(fs, day), range('users'), range('users', 'guestAt'), range('likes'), range('suggestions'), fs.get<any>(`funnel/${day}`),
+  ]);
+  const answers = st?.total ?? 0;
+  const newUsers = Math.max(0, created - guests); // `guestAt` exists only while an account is a guest
   await fs.commit([fs.set(`metrics/${day}`, {
-    dau: answers, answers, newUsers, signups: newUsers, countries: Object.keys(st?.data.byCountry ?? {}).length, likes, suggestions, updatedAt: now(),
+    dau: funnel?.data.ev?.open ?? answers, answers, newUsers, signups: newUsers, guests, countries: Object.keys(st?.byCountry ?? {}).length, likes, suggestions, updatedAt: now(),
   })]);
   const q = await fs.get(`questions/${day}`);
   if (q && !q.data.aiSummary && answers > 0 && (env.ANTHROPIC_API_KEY || env.GEMINI_API_KEY)) {

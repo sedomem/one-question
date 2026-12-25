@@ -19,6 +19,6 @@ export interface Env {
   RL_PUBLIC?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 
-export interface AuthUser { uid: string; email?: string; emailVerified?: boolean }
+export interface AuthUser { uid: string; email?: string; emailVerified?: boolean; /** Guest: Firebase anonymous sign-in without a linked provider. */ anonymous?: boolean }
 
 export type AppEnv = { Bindings: Env; Variables: { user: AuthUser } };

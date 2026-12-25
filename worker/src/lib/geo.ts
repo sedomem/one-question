@@ -18,12 +18,13 @@ export function normalizeCountry(v: unknown): string | null {
   return /^[A-Z]{2}$/.test(c) && COUNTRY_CODES.has(c) ? c : null;
 }
 
-export type CountrySource = 'gps' | 'manual';
+export type CountrySource = 'gps' | 'manual' | 'ip';
 /** Manually chosen countries are not location-verified: excluded from country/city stats buckets. */
 export const countsForGeo = (source: unknown): boolean => source !== 'manual';
 
-/** Stats field paths to increment/decrement for one answer; manual-country answers skip byCountry/byCity buckets. */
+/** Stats field paths to increment/decrement for one answer: manual country → no byCountry/byCity, country from IP → no byCity. */
 export function answerStatPaths(a: AnswerDims, countrySource?: unknown): string[] {
   const paths = statIncrements(a);
+  if (countrySource === 'ip') return paths.filter((p) => !p.startsWith('byCity.'));
   return countsForGeo(countrySource) ? paths : paths.filter((p) => !p.startsWith('byCountry.') && !p.startsWith('byCity.'));
 }
