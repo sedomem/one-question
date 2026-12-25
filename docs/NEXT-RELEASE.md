@@ -1,24 +1,28 @@
-# Sonraki sürüm notları (2.2.1 / 2.3)
+# Sonraki sürüm notları (2.3.1 / 2.4)
 
-Bir sonraki mağaza sürümünde yapılacak ve birlikte gönderilecek işler. Her madde yayına çıktığında işaretlenir.
+Bir sonraki mağaza sürümünde yapılacak işler. Her madde yayına çıktığında işaretlenir.
 
-## Kodu hazır, sadece yayın bekliyor
-- [x] **Günün Sözü paylaşım görselinden workers.dev linki kaldırıldı** (21 Aralık 2026, commit `6045945`, main).
-  Link artık yalnızca paylaşım metninde duruyor. Mobil uygulamadaki bir değişiklik olduğu için kullanıcılara yeni sürümle ulaşacak.
+## 2.3.0 telefon testinden gelenler (sahibi 25 Aralık 2026'da "sonraki sürümde yapalım" dedi)
+- [ ] **Aynı telefondan ikinci oy:** Üye cevaplayıp çıkış yapınca misafir olarak tekrar cevap verebiliyor (geçici 2 oy; hesaba aynı oturumdan girilince `/v1/guest/merge` fazla oyu siler, girilmezse kalır).
+  Çözüm: cihazda `AsyncStorage` ile günün tarihi + seçenek saklanır; çıkış bunu silmez. Aynı gün misafir ekranı seçenekleri değil sonucu gösterir. "Misafir verilerimi sil" ve hesap silme bu kaydı da temizler, çünkü o oy sayımdan düşer. İkinci bir üye aynı telefonda cevap verebilmeli.
+  Kapatılmayan: silip yeniden kurma / veri temizleme (IP başına günde 50 sınırı var, `GUEST_IP_LIMIT`). Cihaz kimliği toplanmayacak.
+  Dosyalar: `mobile/src/app/(tabs)/index.tsx`, `mobile/src/auth/AuthProvider.tsx`, `mobile/src/hooks/useDeleteAccount.ts`.
+- [ ] **"Geri al" süresi 2,5 sn → 4 sn:** Sahibi testte şeridi göremedi. `mobile/src/hooks/useDelayedSend.ts` → `UNDO_MS`. Şeridin görünürlüğü de telefonda yeniden denenmeli; sonuç, süre dolunca gönderildiği için o kadar geç açılır.
 
 ## Yapılacak
-- [ ] **OTA güncelleme (expo-updates):** Kurulursa küçük ekran ve metin düzeltmeleri mağaza incelemesi beklemeden telefonlara gider. Yeni bir native bağımlılık eklendiği için bunu da bir mağaza sürümü taşımalı.
-- [ ] **Play test kanalları:** Eski etkin 1.0 ve 2.0.0 paketlerini güncel paketle değiştirmek ya da bu sürümleri durdurmak. Böylece Play'in "AD_ID izni yok" uyarısı kalıcı olarak kapanır. Bkz. `RELEASE-ADS-CHECKLIST.md` B3.
-- [ ] **ASO (App Store / Play):**
-  - Yeni TR ve EN alt başlıklar, arama kelimeleriyle ("Günlük anket ve oylama" / "Daily poll: world's opinion").
-  - Anahtar kelime alanlarının yeniden düzenlenmesi.
-  - Ekran görüntülerinde daha büyük ve kontrastlı başlıklar; dünya haritası ekranı ilk sırada.
-  - Uygulama içi ekran kaydından App Preview videosu.
-  - İsteğe bağlı header görseli.
-  - Anahtar kelime verisi için Apple Search Ads Basic denemesi.
-- [ ] **AB/İngiltere/İsviçre rıza mesajı (AdMob CMP):** Uygulamada Google UMP SDK zaten var (`mobile/src/services/ads.ts`, `AdsConsent.gatherConsent`).
-  Eksik olan, AdMob → Gizlilik ve mesajlaşma bölümünde GDPR (AB tüzükleri) mesajının oluşturulup yayınlanması. Bu bir AdMob ayarı; kod değişikliği gerekmeyebilir. Önce doğrulanmalı. Mesaj yayınlanınca test cihazında AEA konumuyla rıza formu kontrol edilmeli.
-- [ ] **Aynı günün istatistikleri herkese açık okunabiliyor:** 2.1'den 2.2'ye ertelenmişti ve hâlâ açık.
+- [ ] **iPhone ana ekran aracı:** 2.3.0 `WIDGET_IOS=0` ile çıktı. App Group, yeni App ID ve profil için `RELEASE-2.3.0.md` bölüm 1 (Apple girişini sahibi yapar).
+- [ ] **`*/15` cron tüm bildirim anahtarlarını okuyor:** ~500 anahtara ya da ilk kampanyaya kadar düzeltilmeli.
+- [ ] **ASO:** App Preview videosu (uygulama içi ekran kaydı), isteğe bağlı header görseli, Apple Search Ads Basic ile anahtar kelime verisi.
+- [ ] **App Store, Çin:** 31 Ocak 2027'ye kadar güvenlik değerlendirmesi ve AIGC beyanı gerekiyor; ya da Çin satış bölgelerinden çıkarılmalı (sahibi karar verecek).
+- [ ] **Expo ücretsiz plan:** Aylık derleme hakkı bitince Android `.github/workflows/android-release.yml` ile derlenir (`mobile/.eas/triggers/android-github` değiştirilip main'e gönderilir).
+
+## 2.3.0 ile kapananlar
+- [x] Günün Sözü görselinden workers.dev linki kaldırıldı
+- [x] OTA güncelleme (expo-updates)
+- [x] Play test kanallarındaki 1.0 ve 2.0.0 paketleri 2.3.0 ile değiştirildi (AD_ID uyarısı)
+- [x] ASO metinleri ve yeni ekran görüntüleri
+- [x] AdMob AB/İngiltere/İsviçre rıza mesajı
+- [x] Aynı günün ham istatistikleri herkese kapalı
 
 ## Yayın öncesi
 - `npm run release-check` (mobile/) geçmeli. EAS production build'de bu kontrol kendiliğinden çalışır.
