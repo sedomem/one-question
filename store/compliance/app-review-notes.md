@@ -1,31 +1,67 @@
-# App Review Notes (Apple) – One Question v2.1.0
+# App Review Notes (Apple) – One Question v2.3.0
 
-**Summary:** One Question shows one question per day to users worldwide. Users answer first, then see how other countries, cities, genders and age groups answered.
+This file has three parts: **A** is pasted into App Store Connect → App Review Information → Notes (limit 4000 bytes; use plain ASCII), **B** is for the owner only and is never pasted, **C** is reference for answering reviewer questions.
 
-**Demo access (no account needed for first look):** Launch the app → Today screen shows today's question and a blurred top-3 teaser as a guest (no sign-in). The guest can tap an answer option: the choice is stored only on the device (not sent anywhere) and the sign-in screen opens ("Sign in to save your answer"); after sign-in it is pre-selected and the user confirms. Guests can keep browsing the question without an account (5.1.1). Tapping any other tab shows a sign-in gate.
-**Demo account:** Sign in with Apple or Google works with any account. Reviewer test account (fill before submission): email `REVIEWER_EMAIL`, password `REVIEWER_PASSWORD` (Google test account). Nothing else is required; the profile setup asks nickname and the "I am 13 or older" checkbox.
+## A. Paste this text
+Before pasting, check it against the final build: button names, and that every step works on a clean install.
 
-**Sign in with Apple (4.8):** Offered next to Google sign-in on the sign-in gate; only name/email requested; "Hide My Email" is supported.
+```text
+One Question asks the whole world one question a day. You answer first, then see how others answered.
 
-**Location (5.1.1, 2.5.x):** "While Using" permission only, requested when the user taps Answer. Purpose string (EN): "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." (TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.") Coordinates are rounded to 2 decimals, converted server-side to country and city, and discarded. If denied or unavailable, the user can instead pick their country from a searchable list (no permission needed) and still answer; manually chosen countries are excluded from country charts only. Granting location later switches to GPS automatically. Location is not used in the background.
+NO ACCOUNT IS NEEDED FOR THE MAIN FEATURES.
+1. Open the app and tap "See today's question".
+2. Tap an answer. The 13+ confirmation, Terms and Privacy Policy links are shown before you answer. After a short Undo moment the answer is sent and the result opens. The guest's country comes from the IP address (country only, no location permission).
+3. Below the result: countdown to the next question, an optional daily reminder (notification permission is asked only if you accept it) and the friend link.
+To answer again on the same day: Profile > "Delete my guest data", then start again.
 
-**User-generated content (1.2):** Comments are optional. Safeguards: (1) AI-assisted pre-moderation of every comment (flagged comments are held), (2) in-app Report on every comment (spam/hate/sexual/harassment/other; 3 reports auto-hide pending review), (3) Block user (hides their content), (4) admin moderation panel with ban, (5) Terms prohibit objectionable content, (6) contact sedomem@gmail.com with 24h review target. Users are identified only by nickname + country/city.
+FRIEND LINK: after answering, tap "Have a friend guess", continue and copy the link. Open it in Safari, guess, then give your own answer. The page then shows the first person's answer. The app lists the guess under "Your links". The page is shown before sending: anyone with the link can guess and then see the answer. There is no free text or chat. Links close after 14 days or 20 guesses.
 
-**Account deletion (5.1.1(v)):** Profile → Settings → Delete my account (confirmation, then immediate deletion of profile, answers, comments, likes and the Firebase Auth account). Web page: https://still-dawn-6f56.sedomem.workers.dev/legal/delete-account
+WIDGET: touch and hold the Home Screen > Edit > Add Widget > One Question. It shows today's question, the streak and whether you answered, never the answer itself.
 
-**Ads (5.1.2):** Google AdMob. Google UMP consent form at first launch, then ATT prompt (iOS 14.5+). ATT purpose string (EN): "Allow One Question to use your data to show you more relevant ads that keep the app free. You can change this in Settings." (TR: "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin.") Banners appear only on Archive (including a past question's results), Leaderboard and Profile; optional rewarded ads give a question-suggestion credit or streak freeze. No ads on Today's question, answer or results screens; no interstitials. Max ad content rating: T (teen). App works if ATT is denied (non-personalized ads).
+SOUND: a short two-note sound plays once, only right after a new answer. It is silent in silent mode and can be turned off in Settings > Sound. The app does not use the microphone.
 
-**Notifications:** Optional daily reminders at 10:00 and, only if the user has not opened the app that day, at 20:00 (local time); both are covered by the single notification switch in Settings. The permission is requested once, right after first sign-in (the sign-in gate appears when a guest first taps an answer). Order of system prompts on first sign-in: notifications, then Google UMP consent, then the iOS ATT prompt.
+SIGN-IN (optional): for comments, likes, leaderboard names and question suggestions. Use Sign in with Apple with any Apple Account, or Google. Then choose a nickname and confirm 13+. Answers given as a guest move to the account.
 
-**Question sponsor label (v2.1):** Some questions show an editorial, clearly labeled "Question sponsor" badge (logo + external link; sponsor is the developer's own brand, Kortbul Raket Sporları). It is not an AdMob ad and does not collect or track anything. There are still no AdMob ads on the Today question.
+ADS AND ATT: guests see no ads and no ATT prompt. To see the ATT prompt: sign in, finish the profile and stay on the main screen. The Google consent form (where required) comes first, then ATT. Banners are only on Archive, Leaderboard and Profile; rewarded ads are optional. The app works the same if tracking is denied.
 
-**Rate the app (v2.1):** Settings → "Rate the app" opens the App Store write-review page on user tap only (no automatic review prompts).
+LOCATION (optional): members can add their city, or choose a country from a list. Approximate location only, while in use. Coordinates are not stored.
 
-**Age:** 13+; age confirmation checkbox at profile setup, optional birth year rejected if under 13.
+USER CONTENT (1.2): only signed-in users can post comments. Comments are filtered before publishing, each has Report and Block, 3 reports hide it until reviewed, and moderators can ban users. Contact: sedomem@gmail.com (24-hour review target).
 
-**Backend:** Cloudflare Worker + Firebase (Auth, Firestore EU). Anthropic API used for text moderation/translation. No purchases, no external payments.
+DELETION (5.1.1(v)): member: Profile > Settings > Delete my account. Guest: Profile > "Delete my guest data". Both delete immediately.
 
-**Notes for review:** Question changes daily at 00:00 UTC. If today's question was already answered by the demo account, use "Archive" to view past questions. Privacy: https://still-dawn-6f56.sedomem.workers.dev/legal/privacy · Terms: .../legal/terms
+USAGE COUNTS: the app sends event names with no account, guest or device ID; the server keeps daily totals only. This is described in the Privacy Policy.
 
-## v2.1 form changes
-- App Store Connect: **none** (no new data types). Optionally update the review notes with the text above (already in this file).
+UPDATES: expo-updates delivers small JavaScript fixes only. It does not change the purpose of the app.
+
+The question changes at 00:00 UTC. "Question sponsor" is a labeled link to the developer's own brand, not an ad network. No purchases.
+```
+
+## B. OWNER ONLY – do not paste
+- **App Store Connect → Sign-In Information:** leave "Sign-in required" **off**. The main features work without login, and reviewers can use Sign in with Apple with their own account. Never put template words or passwords in the Notes field. If Apple asks for a demo account, type it only into the user name and password fields.
+- **Google Play → App content → App access:** choose that **some functionality is restricted**, because comments, likes, leaderboard and suggestions need sign-in. Google asks for the full account details also for "Sign in with Google", reusable, valid from any location and without a 2-step code. Create a separate Google test account for this and type its details only in Play Console, never in this repository. Paste this instruction:
+
+  `Main features need no login: open the app, tap "See today's question", tap an answer. For comments, likes, leaderboard and suggestions: Profile > Sign in > Continue with Google, use the account below, then choose any nickname and confirm 13+.`
+- Before submitting: the Worker for 2.3 is live, Firebase Anonymous sign-in is enabled, today's question is a **choice** question (guests cannot answer written questions), and part A was walked through on a clean install of the store build.
+- If the iOS build is made without the widget (`WIDGET_IOS=0`), delete the WIDGET paragraph.
+
+## C. Reference
+**Sign in with Apple (4.8):** offered next to Google; only name and email are requested; "Hide My Email" is supported. Apple token revocation runs on account deletion.
+
+**Location (5.1.1, 5.1.5):** "While Using", approximate only. Purpose string (EN): "One Question uses your approximate location to attribute your answer to your country and city in the world statistics. Exact coordinates are never stored." (TR: "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.") Coordinates are rounded to 2 decimals, converted to country and city on the server and discarded. Without permission, the country comes from the IP address or, for members, from a list. A manually chosen country is excluded from country charts; an IP-derived one is included. No background location.
+
+**User-generated content (1.2):** AI-assisted pre-moderation, report (spam/hate/sexual/harassment/other), block, admin review and ban, Terms, contact address. Guests cannot post text. The only user text on the friend page is the owner's nickname, which is moderated when it is chosen.
+
+**Ads (5.1.2):** Google AdMob, only for members. UMP, then ATT. ATT purpose string (EN): "Allow One Question to use your data to show you more relevant ads that keep the app free. You can change this in Settings." (TR: "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin.") No interstitials; max ad content rating T.
+
+**Notifications (4.5.4):** daily reminders at the user's hour and at 20:00, friend-guess notices (first 3 guesses of a link) and occasional announcements, all behind one switch in Settings. Not required for any feature.
+
+**Age:** 13+; confirmed before the first guest answer and by a checkbox at profile setup. An optional birth year under 13 is rejected.
+
+**Backend:** Cloudflare Worker, Firebase (Auth, Firestore EU), Expo (push, updates). Anthropic API moderates and translates comments; Anthropic or Google Gemini edits question suggestions for the admin.
+
+Privacy: https://still-dawn-6f56.sedomem.workers.dev/legal/privacy · Terms: https://still-dawn-6f56.sedomem.workers.dev/legal/terms · Deletion: https://still-dawn-6f56.sedomem.workers.dev/legal/delete-account
+
+## v2.3 form changes
+- **Changes:** App Review Notes (replace with part A); "Sign-in required" off; App Privacy (see `apple-privacy-labels.md`); Play App access text and Data safety (see `play-data-safety.md`).
+- **No change:** age rating result, category, export compliance (`ITSAppUsesNonExemptEncryption` = false), content rights, privacy policy URL, both purpose strings.

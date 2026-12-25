@@ -9,15 +9,15 @@ Tracking domains: let Xcode privacy report decide (AdMob SDK manifest includes i
 |---|---|---|---|---|
 | Contact Info – Email Address | Yes | Yes | No | App Functionality |
 | Contact Info – Name | Yes | Yes | No | App Functionality |
-| Identifiers – User ID | Yes | Yes | No | App Functionality |
-| Identifiers – Device ID (IDFA) | Yes (AdMob) | Yes (via ad SDK) | **Yes** | Third-Party Advertising |
-| Location – Coarse Location | Yes | Yes (country/city stored on profile) | No | App Functionality, Analytics |
+| Identifiers – User ID (account ID, nickname, random guest ID) | Yes | Yes | No | App Functionality |
+| Identifiers – Device ID (IDFA; random expo-updates installation ID) | Yes (AdMob, Expo) | Yes (via ad SDK) | **Yes** (IDFA only) | Third-Party Advertising, App Functionality, Analytics |
+| Location – Coarse Location | Yes | Yes (country/city stored on profile; country may come from the IP address) | No | App Functionality, Analytics |
 | User Content – Other User Content (answers, comments, suggestions) | Yes | Yes | No | App Functionality |
 | Sensitive Info | No (gender is optional – if Apple's form lists "Gender" select it under Other Data → no; see note) | – | – | – |
-| Other Data – optional gender, birth year, push token, likes/reports/blocks | Yes | Yes | No | App Functionality, Analytics (aggregate) |
-| Usage Data – Product Interaction (AdMob) | Yes | No (not linked) | Yes if ATT allowed | Third-Party Advertising, Analytics |
+| Other Data – optional gender, birth year, push token, likes/reports/blocks, salted daily IP hash (max 2 days) | Yes | Yes | No | App Functionality, Analytics (aggregate) |
+| Usage Data – Product Interaction (AdMob; own usage counts without identifiers) | Yes | No (not linked) | Yes if ATT allowed (AdMob only) | Third-Party Advertising, Analytics |
 | Usage Data – Advertising Data (AdMob) | Yes | Yes | Yes if ATT allowed | Third-Party Advertising |
-| Diagnostics – Crash/Performance (AdMob SDK) | Yes | No | No | App Functionality, Analytics |
+| Diagnostics – Crash/Performance (AdMob SDK; own error reports; expo-updates) | Yes | No | No | App Functionality, Analytics |
 | Purchases, Financial, Health, Contacts, Photos, Audio, Browsing/Search history | No | – | – | – |
 
 Notes:
@@ -30,3 +30,17 @@ Notes:
 
 ## v2.1 form changes
 App Store Connect → App Privacy: **no change required.** Coarse Location (linked, App Functionality, Analytics) already covers both GPS-derived and user-selected country. The guest's pending answer choice stays on the device only (not collected). Location permission remains While Using; the purpose string is unchanged. Update the privacy policy text so location is described as optional (manual country alternative).
+
+## v2.3 form changes
+App Store Connect → App Privacy.
+
+**Change:**
+1. **Identifiers → Device ID:** add the purposes **App Functionality** and **Analytics** next to Third-Party Advertising. Reason: expo-updates sends a random installation ID; Expo's own declaration page asks for these. Linked and tracking answers stay as they are, because one answer covers both the IDFA and this ID. The same two purposes must be added to `DeviceID` in `ios.privacyManifests` (app.config.ts).
+
+**Check, normally already correct:**
+2. **Usage Data → Product Interaction:** "Analytics" ticked, not linked. Apple lists app launches and taps here. The usage counts have no identifier, so they stay "not linked", but they are still declared.
+3. **Diagnostics → Crash Data:** App Functionality and Analytics, not linked.
+
+**No change:** Coarse Location (linked; App Functionality, Analytics) also covers the IP-derived country, since Apple asks for IP addresses to be declared by how they are used. Email, Name, User ID, Other User Content, Other Data, Advertising Data and the tracking answer stay the same. Audio stays "No": the app only plays sound.
+
+**Not collected (on the device only):** persona card, weekly summary, widget content, "Who did you send it to?" note.
