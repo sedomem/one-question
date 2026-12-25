@@ -52,7 +52,7 @@ export const mergeUsable = (p: PendingMerge | null, uid: string | undefined, now
 
 /** After a failed merge: keep the guest token for another try, or give up. */
 export const keepMerge = (status: number, errorCode: string) =>
-  errorCode === 'PROFILE_REQUIRED' || status === 0 || status === 409 || status === 429 || status >= 500;
+  errorCode === 'PROFILE_REQUIRED' || errorCode === 'CONFLICT' || status === 0 || status === 429 || status >= 500;
 
 /** A dismissed card stays away for `days` days (UTC dates). */
 export function cardAllowed(dismissedDay: string | null, today: string, days: number): boolean {
