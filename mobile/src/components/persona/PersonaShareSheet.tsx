@@ -44,7 +44,7 @@ const PersonaShareCard = forwardRef<any, { type: PersonaType; detail: string }>(
         {p.line}
       </Txt>
       <View style={styles.footer}>
-        <Txt v="small" maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: dark.text2, flex: 1 }}>
+        <Txt v="small" maxFontSizeMultiplier={1} numberOfLines={2} style={{ color: dark.text2, flex: 1 }}>
           {detail}
         </Txt>
         <Txt v="small" maxFontSizeMultiplier={1} style={{ color: dark.text, fontWeight: '700' }}>
