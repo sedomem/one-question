@@ -106,4 +106,5 @@ Android ve iOS işleri birbirinden bağımsız: iOS imzada durursa Android etkil
 - **iOS:** 2.3.0 (8) sürüme bağlandı; metin, TR/EN görsel ve inceleme notu kayıtlı.
 - **Play formları:** Veri güvenliği 12:21'de yayınlandı. Mağaza sayfası TR, en-US ve en-IN taslakta; "Yorum" adımındaki yapay zekâ öğe beyanı sahibini bekliyor (cevaplanmadan gönderilemez). Üretim 2.3.0 taslağında 3 dilde sürüm notu var.
 - **13:25:** Telefon testi geçti (6 maddeden 5'i; "Geri al" görülemedi, bkz. `NEXT-RELEASE.md`). iOS 2.3.0 (8) App Review'a gönderildi, onaydan sonra kendiliğinden yayınlanır. App Privacy → Device ID güncellendi ve yayınlandı. Play mağaza görselleri "yapay zekâyla oluşturuldu" diye işaretlendi (15/15).
-- **Kalan (Android):** Yayın özetinde 16 değişiklik (Üretim 2.3.0 + mağaza sayfaları) gönderilmeyi bekliyor; Play oturum açma bilgilerini hesabı sahibi girer.
+- **13:31:** Android üretim 2.3.0 ve üç dildeki mağaza sayfası (16 değişiklik) sahibinin onayıyla Google incelemesine gönderildi. Oturum açma bilgileri formu "kısıtlı bölüm yok" olarak kaldı (sahibinin kararı); ret gelirse ilk bakılacak yer burası.
+- **Kalan (Android):** Onaydan sonra Play → Yayın özeti → **Yayınla** (yönetilen yayınlama açık).
