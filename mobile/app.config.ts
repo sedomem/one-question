@@ -109,7 +109,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         collected('EmailAddress', true, false, [P.fn]),
         collected('Name', true, false, [P.fn]),
         collected('UserID', true, false, [P.fn]),
-        collected('DeviceID', true, true, [P.ads]),
+        collected('DeviceID', true, true, [P.ads, P.fn, P.an]), // IDFA + expo-updates installation id
         collected('CoarseLocation', true, false, [P.fn, P.an]),
         collected('OtherUserContent', true, false, [P.fn]),
         collected('OtherDataTypes', true, false, [P.fn, P.an]),
@@ -216,9 +216,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             displayName: 'One Question',
             // Shown in the widget gallery; Turkish is in ./locales/tr.json.
             description: "Today's question and your streak",
-            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: 'src/widgets/TodayWidget.ios.tsx' },
-            // Opens at 4x2 and shrinks to 2x2.
-            android: { minWidth: 110, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2, initialLayout: 'src/widgets/TodayWidget.android.tsx' },
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'] },
+            // Opens at 4x2 and shrinks to 2x2. No `initialLayout`: with SDK 58's Metro, expo-widgets' registry
+            // script fails with "__d is not defined" and breaks the native build.
+            android: { minWidth: 110, minHeight: 110, targetCellWidth: 4, targetCellHeight: 2 },
           },
         ],
       },
