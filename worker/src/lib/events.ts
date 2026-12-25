@@ -1,5 +1,5 @@
 // Anonymous product counters (funnel/{UTC day}) and client error reports. No user, device or IP data is stored.
-import { inc, type Firestore } from './firestore';
+import { inc, type FieldTransform, type Firestore, type Write } from './firestore';
 import { Ts } from './fsvalue';
 import { ApiError, bad, chunk, int, obj, oneOf, str, addDays, dayId } from './util';
 
@@ -29,8 +29,19 @@ export function parseEvents(body: Record<string, unknown>): Map<string, number> 
   }
   return n;
 }
+/**
+ * Firestore writes the two public endpoints may cost per UTC day, over all networks (free quota: 20,000 for the whole app).
+ * funnel/{day}.n counts them; the commit reply returns the new value, so checking costs nothing. A full day is remembered per isolate.
+ */
+export const PUBLIC_WRITES_MAX = 6000;
+let fullDay = '';
+async function commitPublic(fs: Firestore, day: string, transforms: FieldTransform[], other: Write[] = []): Promise<void> {
+  if (fullDay === day) throw new ApiError(429, 'RATE_LIMITED', 'Daily limit reached');
+  const r = await fs.commit([...other, fs.set(`funnel/${day}`, { updatedAt: Ts.now() }, { transforms: [...transforms, inc('n', other.length + 1)] })]);
+  if (Number(r?.writeResults?.at(-1)?.transformResults?.at(-1)?.integerValue ?? 0) >= PUBLIC_WRITES_MAX) fullDay = day;
+}
 export async function countEvents(fs: Firestore, day: string, n: Map<string, number>): Promise<void> {
-  if (n.size) await fs.commit([fs.set(`funnel/${day}`, { updatedAt: Ts.now() }, { transforms: [...n].map(([p, by]) => inc(p, by)) })]);
+  if (n.size) await commitPublic(fs, day, [...n].map(([p, by]) => inc(p, by)));
 }
 
 /** Removes anything that could identify a person or grant access: e-mails, URL queries, IPs, phone numbers, uids, tokens, keys. */
@@ -65,15 +76,15 @@ export async function sha256Hex(s: string): Promise<string> {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-export async function saveClientError(fs: Firestore, e: ClientError): Promise<void> {
+export async function saveClientError(fs: Firestore, day: string, e: ClientError): Promise<void> {
   // Hermes/JSC stacks start with the message itself: the first frame is the first line that is not the message.
   const frame = e.stack.split('\n').map((l) => l.trim()).find((l) => l && !l.includes(e.message.split('\n')[0])) ?? '';
   const path = `clientErrors/${await sha256Hex(`${e.version}|${e.message}|${frame}`)}`;
-  const seen = () => fs.commit([fs.set(path, { lastAt: Ts.now(), ...(e.fatal ? { fatal: true } : {}) }, { precondition: { exists: true }, transforms: [inc('count')] })]);
+  const seen = () => commitPublic(fs, day, [], [fs.set(path, { lastAt: Ts.now(), ...(e.fatal ? { fatal: true } : {}) }, { precondition: { exists: true }, transforms: [inc('count')] })]);
   const conflict = (x: unknown) => x instanceof ApiError && (x.status === 404 || x.status === 409);
   try { await seen(); } catch (x) {
     if (!conflict(x)) throw x;
-    try { await fs.commit([fs.create(path, { ...e, count: 1, firstAt: Ts.now(), lastAt: Ts.now() })]); } catch (y) {
+    try { await commitPublic(fs, day, [], [fs.create(path, { ...e, count: 1, firstAt: Ts.now(), lastAt: Ts.now() })]); } catch (y) {
       if (!conflict(y)) throw y;
       await seen(); // created by a parallel report
     }

@@ -55,7 +55,7 @@ pushTokens/{uid}       token (Expo push token), platform, lang, tz (IANA), notif
 notifications/{autoId} title{tr,en}, body{tr,en}, target 'all'|'tr'|'en', scheduledAt, sentAt?, sentCount, status
 config/app             minVersion, latestVersion, adsEnabled, rewardedSuggest true, maintenance false
 metrics/{YYYY-MM-DD}   dau (app opens = funnel ev.open; answers when not measured), answers, newUsers (members), guests (new guests), signups, countries, likes, suggestions  (written by Worker cron)
-funnel/{YYYY-MM-DD}    ev{name:n}, evp{ios|android:{name:n}}, age{d0|d1|d2|d3|d7|d14|d30:n}   (daily totals; no user/device id)
+funnel/{YYYY-MM-DD}    ev{name:n}, evp{ios|android:{name:n}}, age{d0|d1|d2|d3|d7|d14|d30:n}, n (writes spent by the public endpoints)   (daily totals; no user/device id)
 clientErrors/{sha256}  version, platform, message, stack, screen, fatal, count, firstAt, lastAt   (masked; deleted 90 days after lastAt)
 guestIps/{day}_{hash}  count, day   (salted hash of IPv4 or IPv6 /64; kept for today and yesterday)
 friendLinks/{code}     see docs/PLAN-v2.3.md §4 and worker/src/lib/friend.ts
@@ -64,7 +64,7 @@ bans/{sha256(lower(email))}  createdAt   (written only when a banned user delete
 
 ## Worker HTTP API (JSON; CORS `*`; errors `{error:{code,message}}` with proper status)
 Public (no auth):
-- `POST /v1/events` {platform:'ios'|'android', version, events:[{name, age?}] (≤20)} → 204. Unknown names are ignored; `age` (0..400) only for `open`. Clients call it only with the user's consent. Limit 30/min per IP (429 `RATE_LIMITED`).
+- `POST /v1/events` {platform:'ios'|'android', version, events:[{name, age?}] (≤20)} → 204. Unknown names are ignored; `age` (0..400) only for `open`. Clients call it only with the user's consent. Limits (429 `RATE_LIMITED`): 30/min per network, a daily cap per network in isolate memory (lib/limit.ts), and 6000 Firestore writes a day for events + client errors together (`funnel/{day}.n`).
 - `POST /v1/client-error` {platform, version, message, stack?, screen?, fatal?} → 204. Longer texts are cut (300/2000/60), e-mails, ids, tokens, IPs and URL queries masked. Same limit.
 - `GET /v1/today?lang=tr` → `{question, stats:{total, countries}, teaser:[{nickname,country,likes}]}` (teaser without comment text; cache 60s)
 - `GET /v1/config` → config/app
@@ -108,7 +108,7 @@ Admin (ID token + `admins/{uid}` exists):
 - `GET /admin/config` ; `PUT /admin/config` (only provided keys are updated)
 Cron (wrangler `crons`): `*/15 * * * *` → (a) at 00:00-00:14 UTC: set yesterday `archived`, today `live`; if today missing, promote next `scheduled` or alert in metrics; (b) send due scheduled notifications; (c) daily-question push to users whose local time hour == notifHour and haven't answered (Expo push API, batches of 100). `0 * * * *` → rebuild leaderboards (monthly board every 6 hours). `5 0 * * *` → write metrics for yesterday + AI summary of yesterday.
 Also: `*/15` copies old stats to statsRaw once (KV `stats:raw:v1`) and republishes today + yesterday; 20:00 reminder for live streaks ≥ 2 says "🔥 n günlük serin bu gece bitiyor" without a freeze, "🔥 n günlük serin seni bekliyor" with one; `5 0` republishes 35 days and purges guestIps, clientErrors, expired friend links; `0 *` deletes up to 2 guests inactive for 12 months.
-Optional binding `RL_PUBLIC` (wrangler `ratelimits`, 30/60 s): keys `friend:`, `events:`, `error:`, `locman:` + IP; without it nothing is limited.
+Optional binding `RL_PUBLIC` (wrangler `ratelimits`, 30/60 s): keys `friend:`, `events:`, `error:`, `locman:`, `push:` + IPv4 or IPv6 /64; without it only the daily caps of lib/limit.ts apply.
 Secrets: `FIREBASE_SA_JSON` (service account JSON), `ANTHROPIC_API_KEY`, `EXPO_ACCESS_TOKEN` (optional), `APPLE_KEY_ID` + `APPLE_PRIVATE_KEY` (optional, Sign in with Apple revocation; vars `APPLE_TEAM_ID`, `APPLE_CLIENT_ID`). KV binding `OQ_KV`. Firestore via REST (`firestore.googleapis.com/v1/projects/one-question-8e3bc/databases/(default)/documents`, OAuth2 JWT from service account, scope datastore + identitytoolkit, token cached in KV). Reverse geocode: `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=..&longitude=..&localityLanguage=en` (fallback `request.cf.country`, city from `request.cf.city`).
 Models: moderation/translation `claude-haiku-5-5`, generation `claude-sonnet-5-5` (verify names via Anthropic docs).
 

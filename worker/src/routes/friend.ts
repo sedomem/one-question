@@ -7,6 +7,7 @@ import { isAndroidUA } from '../lib/share';
 import { bytesToB64url } from '../lib/crypto';
 import { ApiError, bad, isDayId, jsonBody, oneOf, str } from '../lib/util';
 import { OPTION_IDS } from '../lib/compare';
+import { publicLimited } from '../lib/limit';
 import {
   friendCode, friendPush, inLinkWindow, isFriendCode, linkState, ownerDay, ownerKey, renderFriendHtml,
   LINKS_PER_DAY, LINK_TTL_MS, LIST_LIMIT, type ClosedReason, type FriendLink, type FriendPageOpts, type Guess, type Lang,
@@ -71,11 +72,7 @@ app.get('/v1/friend/links', requireAuth, async (c) => {
 });
 
 // ---------- friend (public) ----------
-async function limited(c: Context<AppEnv>): Promise<boolean> {
-  const ip = c.req.header('cf-connecting-ip');
-  if (!ip || !c.env.RL_PUBLIC) return false;
-  return !(await c.env.RL_PUBLIC.limit({ key: `friend:${ip}` })).success;
-}
+const limited = (c: Context<AppEnv>) => publicLimited(c, 'friend');
 
 function page(c: Context<AppEnv>, status: number, o: { lang: Lang; closed?: ClosedReason; link?: FriendPageOpts['link'] }) {
   const nonce = bytesToB64url(crypto.getRandomValues(new Uint8Array(16)));
