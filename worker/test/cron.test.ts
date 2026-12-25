@@ -17,10 +17,12 @@ describe('20:00 reminder', () => {
     h.db.put('pushTokens/a', token('tr')); h.db.put('users/a', member({ streak: 4, lastAnswerDate: yesterday }));
     h.db.put('pushTokens/g', token('en')); h.db.put('users/g', { guest: true, streak: 2, lastAnswerDate: yesterday });
     h.db.put('pushTokens/b', token('tr')); h.db.put('users/b', member({ streak: 9, lastAnswerDate: addDays(today, -4) }));
+    h.db.put('pushTokens/f', token('tr')); h.db.put('users/f', member({ streak: 6, lastAnswerDate: yesterday, freezes: 1 }));
+    h.db.put('pushTokens/fe', token('en')); h.db.put('users/fe', member({ streak: 7, lastAnswerDate: addDays(today, -2), freezes: 2 }));
     h.db.put('pushTokens/n', token('en'));
     h.db.put('pushTokens/done', token('tr')); h.db.put('users/done', member({ streak: 5, lastAnswerDate: today })); h.db.put(`answers/${today}_done`, {});
     await dailyPush(h.env, at);
-    expect(h.db.pushes.map((p) => p.title).sort()).toEqual(['🔥 4 günlük serin bu gece bitiyor', '🔥 Your 2-day streak ends tonight', 'Günün sorusunu kaçırma 🌍', 'Don\'t miss today\'s question 🌍'].sort());
+    expect(h.db.pushes.map((p) => p.title).sort()).toEqual(['🔥 4 günlük serin bu gece bitiyor', '🔥 Your 2-day streak ends tonight', '🔥 6 günlük serin seni bekliyor', '🔥 Your 7-day streak is waiting for you', 'Günün sorusunu kaçırma 🌍', 'Don\'t miss today\'s question 🌍'].sort());
   });
 });
 

@@ -137,7 +137,11 @@ export async function dailyPush(env: Env, at: Date) {
         const en = t.data.lang === 'en';
         const u = slot === 2 ? users.get(`users/${t.id}`)?.data : undefined;
         const n = u ? liveStreak(u, today) : 0;
-        const reminder = n >= 2 ? (en ? `🔥 Your ${n}-day streak ends tonight` : `🔥 ${n} günlük serin bu gece bitiyor`) : en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍';
+        // "ends tonight" only when no freeze could save it
+        const streakTitle = (u?.freezes ?? 0) > 0
+          ? (en ? `🔥 Your ${n}-day streak is waiting for you` : `🔥 ${n} günlük serin seni bekliyor`)
+          : (en ? `🔥 Your ${n}-day streak ends tonight` : `🔥 ${n} günlük serin bu gece bitiyor`);
+        const reminder = n >= 2 ? streakTitle : en ? 'Don\'t miss today\'s question 🌍' : 'Günün sorusunu kaçırma 🌍';
         return {
           uid: t.id, to: t.data.token,
           title: slot === 1 ? (en ? 'Today\'s question is here 🌍' : 'Günün Sorusu Hazır 🌍') : reminder,

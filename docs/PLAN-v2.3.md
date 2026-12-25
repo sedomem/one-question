@@ -54,7 +54,7 @@ Onaylı kapsam: A1–A9, B1–B9, C1, C2, C4, C5, C7. **Kapsam dışı:** grupla
 - Sıra: seçim → diğerleri geri çekilir + hafif haptik → 500 ms bekleyiş → tek hareketle açılış; "nokta" motifi (logodaki soru işaretinin noktası = senin cevabın) kalabalıktaki yerine gider. Çoğunluk/azınlık için farklı haptik ve farklı iki notalı ses. Yalnız yeni cevaptan hemen sonra; ekrana dönüşte oynamaz. Paket `expo-audio`; sessiz modda çalmaz, müziği kesmez; Ayarlar'da "Ses" anahtarı. RECORD_AUDIO / FOREGROUND_SERVICE izinleri manifestte OLMAMALI.
 
 ## 8. Seri ve geri sayım (C5)
-- 20:00 push: canlı seri ≥2 ise TR "🔥 {n} günlük serin bu gece bitiyor" / EN eşdeğeri; değilse mevcut metin.
+- 20:00 push: canlı seri ≥2 ise TR "🔥 {n} günlük serin bu gece bitiyor" (dondurma hakkı varsa "🔥 {n} günlük serin seni bekliyor") / EN eşdeğeri; değilse mevcut metin.
 - İstemci: sonuçtan sonra "Yarının sorusu" geri sayımı; dün kaçırılmış, freezes=0 ve seri kurtarılabilirken bilgi kartı → Profil'deki mevcut ödüllü dondurma akışına yönlendirir (Bugün ekranında reklam açılmaz).
 - İlk sonuçtan sonra bağlam içi bildirim izni kartı (misafir dahil). Eski "kayıttan hemen sonra izin" kaldırılır.
 
