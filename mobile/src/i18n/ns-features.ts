@@ -25,6 +25,8 @@ export const featuresEn = {
   friendSameOf: '{n} same {n|answer|answers}',
   friendMore: 'Show all',
   friendLess: 'Show less',
+  friendNewTitle: 'New guesses are in',
+  friendNewMore: 'and {n} more {n|link|links}',
   friendBest: 'Knows you best: {name}',
   friendBestDetail: '{c} right out of {n} guesses',
 
@@ -100,6 +102,8 @@ export const featuresTr: typeof featuresEn = {
   friendSameOf: '{n} aynı cevap',
   friendMore: 'Tümünü göster',
   friendLess: 'Daha az göster',
+  friendNewTitle: 'Yeni tahminler geldi',
+  friendNewMore: 've {n} link daha',
   friendBest: 'Seni en iyi tanıyan: {name}',
   friendBestDetail: '{n} tahmin, {c} doğru',
 

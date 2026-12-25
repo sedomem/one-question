@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bestFriend, linkOutcome, recentLabels, reusableLink, withLabel } from '../src/lib/friends';
+import { bestFriend, linkOutcome, newGuesses, recentLabels, reusableLink, seenCounts, withLabel } from '../src/lib/friends';
 import type { FriendLink } from '../src/lib/types';
 
 const link = (code: string, guesses: [boolean, boolean][] = [], questionId = 'q1'): FriendLink => ({
@@ -42,5 +42,14 @@ describe('friends', () => {
     expect(withLabel({}, 'c', '   ')).toEqual({});
     expect(withLabel({}, 'c', `  a  b ${'x'.repeat(50)}`)).toEqual({ c: `a b ${'x'.repeat(20)}` });
     expect(recentLabels([link('l1'), link('l2'), link('l3')], { l1: 'Ece', l2: 'ECE', l3: 'Can' })).toEqual(['Ece', 'Can']);
+  });
+  it('reports only guesses that were not shown yet', () => {
+    const before = [link('l1', [HIT]), link('l2')];
+    const seen = seenCounts(before);
+    expect(seen).toEqual({ l1: 1 });
+    expect(newGuesses(before, seen)).toEqual([]);
+    const after = [link('l3', [HIT]), link('l1', [HIT, MISS]), link('l2')];
+    expect(newGuesses(after, seen)).toEqual([link('l3', [HIT]), link('l1', [MISS])]);
+    expect(newGuesses(after, seenCounts(after))).toEqual([]);
   });
 });

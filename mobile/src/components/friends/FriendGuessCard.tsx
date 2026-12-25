@@ -5,10 +5,11 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Card, SectionTitle, Txt } from '@/components/ui';
 import { useFriendLinks } from '@/hooks/friends';
 import { useI18n } from '@/i18n';
-import { bestFriend, linkOutcome, recentLabels } from '@/lib/friends';
-import type { FriendLink, OptionId, Question } from '@/lib/types';
+import { bestFriend, recentLabels } from '@/lib/friends';
+import type { OptionId, Question } from '@/lib/types';
 import { dark, radius, space, useTheme } from '@/theme';
 
+import { LinkRow } from './LinkRow';
 import { SendGuessModal } from './SendGuessModal';
 
 const PREVIEW = 3;
@@ -92,48 +93,6 @@ export function FriendGuessCard({ question, myOption }: { question: Question; my
   );
 }
 
-function LinkRow({ link, label }: { link: FriendLink; label?: string }) {
-  const { d, f } = useI18n();
-  const { colors } = useTheme();
-  const t = d.features;
-  const o = linkOutcome(link);
-  const right = o.correct > 0;
-  const result =
-    o.guesses === 0 ? t.friendWaiting : o.guesses === 1 ? (right ? t.friendRight : t.friendWrong) : f(t.friendRightOf, { n: o.guesses, c: o.correct });
-  const same = o.same === 0 ? '' : o.guesses === 1 ? t.friendSame : f(t.friendSameOf, { n: o.same });
-  return (
-    <View accessible style={[styles.row, { borderTopColor: colors.border }]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Txt style={{ fontWeight: '700' }} numberOfLines={1}>
-          {label ?? t.friendSomeone}
-        </Txt>
-        {link.questionText ? (
-          <Txt v="small" tone="text2" numberOfLines={1}>
-            {link.questionText}
-          </Txt>
-        ) : null}
-      </View>
-      <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Ionicons
-            name={o.guesses === 0 ? 'time-outline' : right ? 'checkmark-circle' : 'close-circle-outline'}
-            size={16}
-            color={right ? colors.success : colors.text3}
-          />
-          <Txt v="small" tone={o.guesses === 0 ? 'text2' : 'text'} style={{ fontWeight: '700' }}>
-            {result}
-          </Txt>
-        </View>
-        {same ? (
-          <Txt v="small" tone="text2">
-            {same}
-          </Txt>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   faces: { width: 68, height: 48 },
@@ -141,5 +100,4 @@ const styles = StyleSheet.create({
   faceFront: { position: 'absolute', right: 0, bottom: 0, borderWidth: 3 },
   answerDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff', marginRight: 12 },
   best: { flexDirection: 'row', alignItems: 'center', gap: space(3), padding: space(3), borderRadius: radius.control },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(3), borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -59,3 +59,13 @@ export function bestFriend(links: FriendLink[], labels: FriendLabels): BestFrien
       .sort((a, b) => b.correct / b.guesses - a.correct / a.guesses || b.guesses - a.guesses)[0] ?? null
   );
 }
+
+/** link code → number of guesses the user has already been shown. The server only ever appends guesses. */
+export type SeenGuesses = Record<string, number>;
+
+export const seenCounts = (links: FriendLink[]): SeenGuesses =>
+  Object.fromEntries(links.filter((l) => l.guesses.length).map((l) => [l.code, l.guesses.length]));
+
+/** Links with guesses that have not been shown yet, holding only those guesses. */
+export const newGuesses = (links: FriendLink[], seen: SeenGuesses): FriendLink[] =>
+  links.map((l) => ({ ...l, guesses: l.guesses.slice(seen[l.code] ?? 0) })).filter((l) => l.guesses.length);
