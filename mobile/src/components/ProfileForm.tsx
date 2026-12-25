@@ -79,6 +79,12 @@ export function ProfileForm({ mode, onDone }: { mode: 'setup' | 'edit'; onDone?:
           <Txt v="small" tone={nickname && !nickOk ? 'danger' : 'text3'} style={{ marginTop: 6 }}>
             {nickname && !nickOk ? d.setup.nicknameInvalid : d.setup.nicknameHint}
           </Txt>
+          <Txt v="small" tone="text3" style={{ marginTop: 6 }}>
+            {d.flow.nicknameAi}{' '}
+            <Txt v="small" tone="primary" accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>
+              {d.setup.privacy}
+            </Txt>
+          </Txt>
         </View>
 
         <View>

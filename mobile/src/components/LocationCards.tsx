@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useToast } from '@/components/Toast';
 import { useDismissible } from '@/hooks/useDismissible';
 import { useI18n } from '@/i18n';
+import { countryName, flag } from '@/lib/countries';
 import type { MeResponse } from '@/lib/types';
 import { getLocationPermission, isCountryCode, requestLocationPermission, setManualCountry, syncLocation } from '@/services/location';
 import { space } from '@/theme';
@@ -70,7 +71,6 @@ export function AddCityCard() {
   const toast = useToast();
   const [visible, dismiss] = useDismissible('city', 14);
   const [busy, setBusy] = useState(false);
-  const manual = useManualCountry();
   if (!visible || !me || hasPlace(me)) return null;
 
   const add = async () => {
@@ -101,14 +101,33 @@ export function AddCityCard() {
       action={d.flow.cityCta}
       loading={busy}
       onAction={add}
-      onDismiss={dismiss}>
-      <Button kind="ghost" title={d.flow.countryManual} disabled={busy} onPress={manual.show} />
+      onDismiss={dismiss}
+    />
+  );
+}
+
+/** After the reveal: the country we worked out from the connection (or the one chosen by hand) and a way to correct it. */
+export function CountryLine() {
+  const { d, f, lang } = useI18n();
+  const { me } = useAuth();
+  const manual = useManualCountry();
+  if (!me?.country || hasPlace(me)) return null;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) }}>
+        <Txt v="small" tone="text3">
+          {f(d.entry.country, { c: `${flag(me.country)} ${countryName(me.country, lang)}` })}
+        </Txt>
+        <Txt v="small" tone="primary" accessibilityRole="button" onPress={manual.show} style={{ paddingVertical: space(3) }}>
+          {d.entry.change}
+        </Txt>
+      </View>
       {manual.failed ? (
-        <Txt v="small" tone="danger" accessibilityRole="alert">
+        <Txt v="small" tone="danger" accessibilityRole="alert" style={{ textAlign: 'center' }}>
           {d.entry.manualFailed}
         </Txt>
       ) : null}
       {manual.picker}
-    </PromptCard>
+    </View>
   );
 }

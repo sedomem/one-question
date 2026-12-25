@@ -5,6 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { APP_VERSION } from '@/lib/config';
 import { buildReport, createLimiter, type ErrorReport } from '@/lib/errorsLogic';
 import { shouldRetry } from '@/lib/eventsLogic';
+import { usageAllowed } from '@/services/events';
 
 /** A fatal error usually kills the app before the request finishes: it is stored first and sent on the next start. */
 const K_FATAL = 'oq:lastFatal';
@@ -27,11 +28,11 @@ async function send(r: ErrorReport & { version: string }): Promise<boolean> {
   }
 }
 
-/** Reports an error without any user or device id. Never throws. */
+/** Reports an error without any user or device id, only with the usage counts switch on. Never throws. */
 export async function reportError(e: unknown, fatal = false): Promise<void> {
   try {
     const r = { ...buildReport(e, fatal, screen), version: APP_VERSION };
-    if (__DEV__ || !allow(r.message)) return;
+    if (__DEV__ || !(await usageAllowed()) || !allow(r.message)) return;
     if (fatal) await AsyncStorage.setItem(K_FATAL, JSON.stringify(r));
     if ((await send(r)) && fatal) await AsyncStorage.removeItem(K_FATAL);
   } catch {
@@ -42,7 +43,7 @@ export async function reportError(e: unknown, fatal = false): Promise<void> {
 async function sendStoredFatal() {
   try {
     const raw = await AsyncStorage.getItem(K_FATAL);
-    if (raw && (await send(JSON.parse(raw)))) await AsyncStorage.removeItem(K_FATAL);
+    if (raw && (!(await usageAllowed()) || (await send(JSON.parse(raw))))) await AsyncStorage.removeItem(K_FATAL);
   } catch {
     AsyncStorage.removeItem(K_FATAL).catch(() => {});
   }

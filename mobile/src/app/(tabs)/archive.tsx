@@ -4,9 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAuth } from '@/auth/AuthProvider';
 import { BannerAdView } from '@/components/BannerAdView';
-import { SignInGate } from '@/components/SignInGate';
 import { Skeleton, StateView, Txt } from '@/components/ui';
 import { fetchArchivePage } from '@/hooks/data';
 import { useI18n } from '@/i18n';
@@ -15,12 +13,6 @@ import type { Question } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 
 export default function ArchiveScreen() {
-  const { user } = useAuth();
-  if (!user) return <SignInGate />;
-  return <Archive />;
-}
-
-function Archive() {
   const { d, lang, loc, errorText } = useI18n();
   const { colors } = useTheme();
   const [items, setItems] = useState<Question[]>([]);

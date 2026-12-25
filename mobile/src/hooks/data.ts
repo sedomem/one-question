@@ -23,7 +23,7 @@ export const fetchToday = (lang: string) => api<TodayResponse>(`/v1/today?lang=$
 
 const STATS_DAYS_MAX = 31;
 /** Published (privacy-filtered) stats per day; a day is null when it has none or is still locked (today before answering). */
-export async function fetchStatsBatch(days: string[]): Promise<{ stats: Record<string, Stats | null>; locked: string[] }> {
+async function loadStats(days: string[]): Promise<{ stats: Record<string, Stats | null>; locked: string[] }> {
   const out: { stats: Record<string, Stats | null>; locked: string[] } = { stats: {}, locked: [] };
   for (let i = 0; i < days.length; i += STATS_DAYS_MAX) {
     const r = await api<{ stats?: Record<string, Partial<Stats> | null>; locked?: string[] }>(`/v1/stats?days=${days.slice(i, i + STATS_DAYS_MAX).join(',')}`);
@@ -33,8 +33,10 @@ export async function fetchStatsBatch(days: string[]): Promise<{ stats: Record<s
   return out;
 }
 
+export const fetchStatsMany = async (days: string[]): Promise<Record<string, Stats | null>> => (await loadStats(days)).stats;
+
 export async function fetchStats(id: string): Promise<Stats> {
-  const r = await fetchStatsBatch([id]);
+  const r = await loadStats([id]);
   if (r.locked.includes(id)) throw new ApiError(403, 'ANSWER_FIRST', 'Answer first');
   return r.stats[id] ?? EMPTY_STATS;
 }
