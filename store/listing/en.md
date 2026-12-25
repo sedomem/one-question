@@ -1,117 +1,171 @@
-# One Question – EN store listing
+# One Question – EN store listing (2.3.0)
 
-## App name (≤30)
+Rationale and keyword matrix: `docs/ASO-v2.3.md`. The App Store and Play descriptions differ on purpose; do not swap them. In App Store Connect use these fields for English (U.S.) and also for English (U.K.), which the Türkiye storefront lists as its default language.
+
+## Play title (≤30)
 One Question – Daily Question
 
 ## Play short description (≤80)
-One question to the whole world each day. Answer, then see what your city says.
+Answer the question of the day in one tap. Can your friends guess your pick?
 
 ## Play full description (≤4000)
-One question to the whole world. A new one every day, and you get one answer.
-What does the world think? What does your country say, and your city? Answer to find out.
+One Question asks you a single question every day. Tap your answer, then see what others said. You don't need an account for your first answer.
 
-On One Question, everyone on the planet answers the same question each day. You answer first, then the results unlock: how the world voted, what your country and your city said, where genders split and how age groups differ. Are you with the crowd, or in the minority?
+The questions come from everyday life: what do you say when someone cuts in line, how do you react when your Friday plans fall through, who would you swap places with for a day? There is no right or wrong answer. The interesting part is what you pick.
 
-🌍 HOW IT WORKS
-• Everyone gets the same new question each day.
-• You have one answer, so make it count.
-• Results unlock only after you answer, so nobody is swayed by the crowd.
-• Add a short comment to your answer if you like.
+HOW IT WORKS
+• A new question arrives every day, and everyone sees the same one.
+• Tap an option to answer. Tapped the wrong one? You can undo it for a moment.
+• Results open after you answer, so nobody is swayed by other people's choices.
+• When only a few people have answered, you see the number of people instead of percentages.
 
-📊 EXPLORE THE RESULTS
-• Live results for the World, your Country and your City
+HOW WELL DO YOUR FRIENDS KNOW YOU?
+• Pick your answer and send a friend a link.
+• Your friend guesses what you said, then gives their own answer.
+• See in the app whether they got it right and whether you both chose the same.
+• Guessing happens in the browser, so your friend doesn't have to install anything.
+Send it to your partner, your sibling or a coworker. It makes an easy conversation starter.
+
+RESULTS AND COMPARISONS
+• World, country and city results
 • Breakdowns by gender and age group
-• World map: the leading answer or participation in every country
-• Top answers: read short comments, like them, see the most liked
-• Share your results with friends
+• A map of how countries answered
+• Short comments from members
+City, gender and age breakdowns appear only when a group has at least 5 people.
 
-🔥 A DAILY HABIT
-• Answer every day to grow your streak.
-• Missed a day? A streak freeze keeps it alive.
-• Earn badges for streaks and answers.
-• Leaderboards: longest streaks, most answers, most liked, most active countries and cities.
-• A daily reminder at the time you choose, so you never miss a question.
+YOUR PERSONA CARD
+• After 7 answers you get a playful persona card based on your choices.
+• See a summary of your week and share your card if you like.
+The card is for fun; it is not a personality test.
 
-🗂️ ARCHIVE AND SUGGESTIONS
-• Browse past questions and their results in the archive.
-• Suggest tomorrow's question; if it is picked, the whole world answers it.
+STREAK AND HOME SCREEN WIDGET
+• Answer every day to grow your streak and collect badges.
+• Follow today's question and your streak from a widget on your home screen.
+• If you miss a day and have a streak freeze, it keeps your streak alive.
+• Turn on a notification for the new question if you want one.
 
-🔒 PRIVACY FIRST
-• Location is optional: share your approximate location or simply choose your country. Coordinates are never stored.
-• City, gender and age results appear only when at least 5 people are in a group, so nobody can be singled out.
+ARCHIVE AND SUGGESTIONS
+• Look back at past questions and their results.
+• Suggest a question of your own. If it is picked, you decide whether your nickname appears with it.
+
+PRIVACY
+• Location is optional. We ask only after you answer, and only if you want to add your city. Coordinates are not stored.
+• If you don't share your location, your country is determined from your internet connection.
+• Guest answers only count towards the totals and never appear in the answer list.
+• Members' nickname, country and, if added, city appear next to their answer. Your name and email are not shown.
 • Gender and birth year are optional.
-• Only your nickname, country and city appear next to your answer. Your name and email are never shown to other users.
-• Delete your account any time from inside the app: Profile → Settings → Delete my account.
+• You can delete your guest data or your account from inside the app.
 
 GOOD TO KNOW
-• Turkish and English; every question is published in both languages.
-• Sign in with Google or Apple.
-• As a guest you can peek at today's question; sign in to answer and see results.
-• Comments go through automatic moderation. You can report inappropriate content and block users.
-• For ages 13 and up.
-• The app is free and contains ads served by Google AdMob; we ask for your ad choice on first launch. There are no ads on today's question and answer screens; banners appear only on Archive, past-question results, Leaderboard and Profile. Watching rewarded ads for streak freezes and question suggestions is entirely optional.
+• Sign in with Google or Apple to comment, like or suggest questions. Questions answered in writing also need sign-in.
+• When you sign in, your guest answers and streak move to your account.
+• Comments are moderated. You can report inappropriate content and block users.
+• Available in English and Turkish, for ages 13 and up.
+• The app contains ads. There are no ads on the Today screen or while you use the app as a guest. Members see banner ads only on Archive, past question results, Leaderboard and Profile. Watching rewarded ads is optional.
+• The result sound can be turned off in Settings.
 
-Today's question is waiting. The world has answered. Your turn.
+Today's question is ready. What do you say?
 
 Contact: sedomem@gmail.com
 
+## iOS app name (≤30)
+One Question – Daily Question
+
 ## iOS subtitle (≤30)
-What does the world think?
+Friends guess your answer
 
 ## iOS keywords (≤100)
-poll,vote,survey,opinion,global,map,country,city,stats,streak,badges,community,age,gender,results
+poll,day,opinion,vote,would,rather,dilemma,couple,know,icebreaker,conversation,streak,widget,world
 
 ## iOS promotional text (≤170)
-What does the world think? What does your city say? Answer today's question, see results by world, country and city, and keep your daily streak going.
+Answer today's question in one tap, then send it to a friend. Will they guess what you picked? You don't need an account to start.
 
-## What's new v2.0.0
+## iOS description (≤4000)
+One Question asks you a single question every day. Tap your answer, then see what others said. You don't need an account for your first answer.
 
-### Play (≤500)
-One Question is rebuilt from scratch! What's new:
-• Live results by world, country and city, plus gender and age breakdowns
-• World map: leading answer and participation
-• Short comments and likes
-• Streaks, streak freezes, badges and leaderboards
-• Archive of past questions, question suggestions, result sharing
-• Daily reminder, sign in with Google or Apple
-• Stronger privacy: no coordinates stored, delete your account in the app
+The questions come from everyday life: what do you say when someone cuts in line, how do you react when your Friday plans fall through, who would you swap places with for a day? There is no right or wrong answer.
 
-### App Store (≤4000)
-One Question 2.0 is rebuilt from the ground up. Faster, cleaner and more curious than ever.
+ONE QUESTION A DAY
+• Everyone sees the same question of the day.
+• Tap an option to answer. Tapped the wrong one? You can undo it for a moment.
+• Results open after you answer.
+• When only a few people have answered, you see the number of people instead of percentages.
 
-WHAT'S NEW
-• Live results for the World, your Country and your City (city shown once at least 5 people answer)
-• Breakdowns by gender and age group (from optional profile fields, at least 5 people)
-• World map: the leading answer or participation in every country
-• Add a short comment to your answer, like others, see the most liked
-• Streaks, streak freezes and badges
-• Leaderboards: streaks, answers, likes, countries and cities
-• Archive of past questions
-• Suggest tomorrow's question
-• Share your results
-• Daily reminder
-• Sign in with Google or Apple; peek at today's question as a guest
+HOW WELL DO YOUR FRIENDS KNOW YOU?
+• Pick your answer and send a friend a link.
+• Your friend guesses what you said, then gives their own answer.
+• See in the app whether they got it right and whether you both chose the same.
+• Guessing happens in the browser, so your friend doesn't have to install anything.
+
+RESULTS
+• World, country and city results, with a map of how countries answered
+• Breakdowns by gender and age group
+• Short comments from members
+• City, gender and age breakdowns appear only when a group has at least 5 people.
+
+YOUR PERSONA CARD
+• After 7 answers you get a playful persona card based on your choices.
+• See a summary of your week and share your card if you like.
+• The card is for fun; it is not a personality test.
+
+STREAK AND HOME SCREEN WIDGET
+• Answer every day to grow your streak and collect badges.
+• Follow today's question and your streak from a widget on your Home Screen.
+• Turn on a notification for the new question if you want one.
+
+ARCHIVE AND SUGGESTIONS
+• Look back at past questions and their results.
+• Suggest a question of your own. If it is picked, you decide whether your nickname appears with it.
 
 PRIVACY
-• Only your country and city are saved; coordinates are never stored.
-• Delete your account from inside the app.
+• Location is optional. We ask only after you answer, and only if you want to add your city. Coordinates are not stored.
+• If you don't share your location, your country is determined from your internet connection.
+• Guest answers only count towards the totals and never appear in the answer list.
+• Members' nickname, country and, if added, city appear next to their answer. Your name and email are not shown.
+• You can delete your guest data or your account from inside the app.
 
-Today's question is waiting.
+GOOD TO KNOW
+• Sign in with Apple or Google to comment, like or suggest questions. Questions answered in writing also need sign-in.
+• When you sign in, your guest answers and streak move to your account.
+• Comments are moderated. You can report inappropriate content and block users.
+• Available in English and Turkish, for ages 13 and up.
+• There are no ads on the Today screen or while you use the app as a guest. Members see banner ads only on Archive, past question results, Leaderboard and Profile. Watching rewarded ads is optional.
 
-## Screenshot caption plan (6)
-1. One question to the whole world — today's question screen
-2. Answer first — options and short comment box
-3. What does the world think? — World / Country / City results
-4. What does your city say? — city, gender, age breakdowns
-5. World map — leading answer and participation
-6. Keep your streak — streaks, freezes, badges, leaderboards
+Today's question is ready. What do you say?
+
+Contact: sedomem@gmail.com
+
+## What's new 2.3.0 – Play (≤500)
+• Answer without an account: just tap your choice.
+• Send a friend a link and let them guess your answer.
+• A persona card and weekly summary after 7 answers.
+• Home screen widget for today's question and your streak.
+• A redesigned result moment; turn its sound off in Settings.
+• With few votes, you see people instead of percentages.
+• Location is asked only after you answer, if you want it.
+• Choose whether your nickname appears on a question you suggest.
+
+## What's new 2.3.0 – iOS (≤4000)
+Answering is easier in this version, and there is more to do with friends.
+
+• Answer without an account: tap your choice on today's question. If you sign in later, your answers and streak move to your account.
+• Friend guess: send a link to a question you answered and let a friend guess what you said. Guessing happens in the browser.
+• Persona card and weekly summary: after 7 answers you get a playful card based on your choices, and you can share it.
+• Home Screen widget: today's question, your streak and whether you have answered.
+• A redesigned result moment with a new animation, haptics and a short sound. You can turn the sound off in Settings.
+• When only a few people have answered, you see the number of people instead of percentages.
+• A countdown to tomorrow's question and a reminder before your streak ends.
+• Location is asked only after you answer, and only if you want to add your city.
+• When you suggest a question, you choose whether your nickname appears if it is picked.
 
 ## Character counts (script-verified)
-- App name: 29
-- Play short description: 79
-- Play full description: 2653
-- iOS subtitle: 26
-- iOS keywords: 97 chars, 97 bytes UTF-8 (≤100)
-- iOS promotional text: 150
-- What's new v2.0.0 (Play): 434
-- What's new v2.0.0 (App Store): 841
+- Play title: 29 / 30
+- Play short description: 76 / 80
+- Play full description: 3269 / 4000
+- iOS app name: 29 / 30
+- iOS subtitle: 25 / 30
+- iOS keywords: 98 (98 UTF-8 bytes) / 100
+- iOS promotional text: 130 / 170
+- iOS description: 2883 / 4000
+- What's new 2.3.0 – Play: 461 / 500
+- What's new 2.3.0 – iOS: 996 / 4000
