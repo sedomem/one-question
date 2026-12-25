@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { BannerAdView } from '@/components/BannerAdView';
+import { SuggestedBy } from '@/components/QuestionCard';
 import { SignInGate } from '@/components/SignInGate';
 import { Skeleton, StateView, Txt } from '@/components/ui';
 import { fetchArchivePage } from '@/hooks/data';
@@ -115,6 +116,7 @@ function Archive() {
                 <Txt v="h3" numberOfLines={2}>
                   {loc(item.text)}
                 </Txt>
+                <SuggestedBy question={item} />
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.text3} />
             </Pressable>
