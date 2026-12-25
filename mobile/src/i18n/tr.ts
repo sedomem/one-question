@@ -4,6 +4,7 @@ import { entryTr } from './ns-entry';
 import { flowTr } from './ns-flow';
 import { reportTr } from './ns-report';
 import { revealTr } from './ns-reveal';
+import { widgetTr } from './ns-widget';
 import type { Dict } from './en';
 
 export const tr: Dict = {
@@ -13,6 +14,7 @@ export const tr: Dict = {
   flow: flowTr,
   report: reportTr,
   result: revealTr,
+  widget: widgetTr,
   common: {
     ok: 'Tamam',
     cancel: 'Vazgeç',

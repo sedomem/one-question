@@ -1,6 +1,12 @@
 {
   "ios": {
     "NSLocationWhenInUseUsageDescription": "One Question, cevabını dünya istatistiklerinde ülkene ve şehrine yazmak için yaklaşık konumunu kullanır. Tam koordinatların asla saklanmaz.",
-    "NSUserTrackingUsageDescription": "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin."
+    "NSUserTrackingUsageDescription": "One Question'ın, uygulamayı ücretsiz tutan reklamları sana daha alakalı göstermek için verilerini kullanmasına izin ver. Bunu Ayarlar'dan değiştirebilirsin.",
+    "Localizable.strings": {
+      "Today's question and your streak": "Günün sorusu ve serin"
+    }
+  },
+  "android": {
+    "today_widget_description": "Günün sorusu ve serin"
   }
 }

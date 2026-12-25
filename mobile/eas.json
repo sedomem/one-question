@@ -37,6 +37,8 @@
       "channel": "production",
       "node": "24.12.0",
       "env": {
+        "IOS_APP_STORE_ID": "6845492384",
+        "WIDGET_IOS": "1",
         "ADMOB_ANDROID_APP_ID": "ca-app-pub-1063962879847877~3641185811",
         "ADMOB_IOS_APP_ID": "ca-app-pub-1063962879847877~9687719410",
         "ADMOB_BANNER_ANDROID": "ca-app-pub-1063962879847877/7716162198",
