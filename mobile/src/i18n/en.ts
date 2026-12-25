@@ -2,11 +2,13 @@ import { discoverEn } from './ns-discover';
 import { sharingEn } from './ns-sharing';
 import { entryEn } from './ns-entry';
 import { reportEn } from './ns-report';
+import { widgetEn } from './ns-widget';
 export const en = {
   discover: discoverEn,
   sharing: sharingEn,
   entry: entryEn,
   report: reportEn,
+  widget: widgetEn,
   common: {
     ok: 'OK',
     cancel: 'Cancel',

@@ -2,6 +2,7 @@ import { discoverTr } from './ns-discover';
 import { sharingTr } from './ns-sharing';
 import { entryTr } from './ns-entry';
 import { reportTr } from './ns-report';
+import { widgetTr } from './ns-widget';
 import type { Dict } from './en';
 
 export const tr: Dict = {
@@ -9,6 +10,7 @@ export const tr: Dict = {
   sharing: sharingTr,
   entry: entryTr,
   report: reportTr,
+  widget: widgetTr,
   common: {
     ok: 'Tamam',
     cancel: 'Vazgeç',
