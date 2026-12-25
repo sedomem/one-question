@@ -3,6 +3,7 @@ import { sharingTr } from './ns-sharing';
 import { entryTr } from './ns-entry';
 import { flowTr } from './ns-flow';
 import { reportTr } from './ns-report';
+import { revealTr } from './ns-reveal';
 import type { Dict } from './en';
 
 export const tr: Dict = {
@@ -11,6 +12,7 @@ export const tr: Dict = {
   entry: entryTr,
   flow: flowTr,
   report: reportTr,
+  result: revealTr,
   common: {
     ok: 'Tamam',
     cancel: 'Vazgeç',

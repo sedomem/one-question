@@ -8,8 +8,10 @@ import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { countryName, flag } from '@/lib/countries';
 import type { OptionId, QuestionOption } from '@/lib/types';
+import { headCount, isLow, pctText } from '@/lib/votes';
 import { optionColors, radius, space, useTheme } from '@/theme';
 
+import { People } from './reveal/People';
 import { cityKey } from './Results';
 import { Sheet } from './Sheet';
 import { Card, SectionTitle, Skeleton, Txt } from './ui';
@@ -141,20 +143,25 @@ export function Compare({ questionId, type, options, items, myCountry, myCity, s
               {options.map((o) => {
                 const r = data.options.find((x) => x.id === o.id);
                 if (!r) return null;
+                const say = (p: number, total: number) =>
+                  isLow(total) ? f(d.result.people, { n: headCount(p, total) }) : pctText(Math.round(p), lang);
+                const small = isLow(data.a.total) || isLow(data.b.total);
                 return (
                   <View
                     key={o.id}
                     accessible
-                    accessibilityLabel={`${o[lang] || o.en}: ${label(a)} ${Math.round(r.aPct)}%, ${label(b)} ${Math.round(r.bPct)}%`}
+                    accessibilityLabel={`${o[lang] || o.en}: ${label(a)} ${say(r.aPct, data.a.total)}, ${label(b)} ${say(r.bPct, data.b.total)}`}
                     style={{ gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space(2) }}>
                       <Txt style={{ flex: 1, fontWeight: '700' }}>{o[lang] || o.en}</Txt>
-                      <Txt v="small" tone="text3">
-                        {signed(r.diff)}
-                      </Txt>
+                      {small ? null : (
+                        <Txt v="small" tone="text3">
+                          {signed(r.diff)}
+                        </Txt>
+                      )}
                     </View>
-                    <PctBar pct={r.aPct} id={o.id} solid />
-                    <PctBar pct={r.bPct} id={o.id} />
+                    <Side pct={r.aPct} total={data.a.total} id={o.id} solid />
+                    <Side pct={r.bPct} total={data.b.total} id={o.id} />
                   </View>
                 );
               })}
@@ -221,16 +228,32 @@ function PickRow({ text, meta, selected, onPress }: { text: string; meta?: strin
   );
 }
 
-function PctBar({ pct, id, solid }: { pct: number; id: OptionId; solid?: boolean }) {
+/** One side of the comparison: people under LOW_VOTES, a percentage bar from there on. */
+function Side({ pct, total, id, solid }: { pct: number; total: number; id: OptionId; solid?: boolean }) {
+  const { lang } = useI18n();
   const { colors } = useTheme();
+  const color = optionColors[id] + (solid ? '' : '70');
   const p = Math.max(0, Math.min(100, Math.round(pct)));
+  if (isLow(total)) {
+    const n = headCount(pct, total);
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
+        <View style={{ flex: 1 }}>
+          <People count={n} color={color} ring={colors.text} />
+        </View>
+        <Txt v="small" style={{ minWidth: 40, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+          {n}
+        </Txt>
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
       <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.surface2, overflow: 'hidden' }}>
-        <View style={{ width: `${p}%`, height: 10, backgroundColor: optionColors[id] + (solid ? '' : '70') }} />
+        <View style={{ width: `${p}%`, height: 10, backgroundColor: color }} />
       </View>
       <Txt v="small" style={{ minWidth: 40, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
-        {p}%
+        {pctText(p, lang)}
       </Txt>
     </View>
   );

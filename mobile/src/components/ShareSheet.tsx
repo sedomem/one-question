@@ -15,13 +15,13 @@ export function ShareSheet({ visible, onClose, ...input }: ShareInput & { visibl
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const view = useRef<any>(null);
-  const [format, setFormat] = useState<ShareFormat>('mine');
+  const [format, setFormat] = useState<ShareFormat>(input.myOption ? 'mine' : 'world');
   const [cardH, setCardH] = useState(0);
   const [busy, setBusy] = useState(false);
   // Only the gap format needs the network; fetch lazily when the sheet is open.
   const { state, gap } = useCountryGap(input.question.id, input.country, visible);
   const gapReady = state === 'ready' && !!gap;
-  const active: ShareFormat = format === 'gap' && !gapReady ? 'mine' : format;
+  const active: ShareFormat = format === 'gap' && !gapReady ? (input.myOption ? 'mine' : 'world') : format;
   const { message } = useShareContent(input, active, gap);
 
   const scale = Math.min(1, (width - space(10)) / CARD_WIDTH);
@@ -37,7 +37,7 @@ export function ShareSheet({ visible, onClose, ...input }: ShareInput & { visibl
           : '';
 
   const formats: { id: ShareFormat; label: string; off?: boolean }[] = [
-    { id: 'mine', label: d.sharing.formatMine },
+    { id: 'mine', label: d.sharing.formatMine, off: !input.myOption },
     { id: 'world', label: d.sharing.formatWorld },
     { id: 'gap', label: d.sharing.formatGap, off: !gapReady },
   ];

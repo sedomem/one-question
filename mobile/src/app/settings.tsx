@@ -17,6 +17,7 @@ import { APP_VERSION, LEGAL } from '@/lib/config';
 import { LANGUAGES, type Lang } from '@/lib/types';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/services/ads';
 import { clearPendingAnswer } from '@/services/pendingAnswer';
+import { playReveal, useSoundPref } from '@/services/sound';
 import { canOpenReviewPage, openReviewPage } from '@/services/storeReview';
 import { loadNotifPrefs, type NotifPrefs, registerPush, saveNotifPrefs } from '@/services/push';
 import { space, useTheme } from '@/theme';
@@ -48,6 +49,7 @@ export default function Settings() {
   const toast = useToast();
   const [prefs, setPrefs] = useState<NotifPrefs | null>(null);
   const [hourOpen, setHourOpen] = useState(false);
+  const [sound, setSound] = useSoundPref();
   const [adPrivacy, setAdPrivacy] = useState(false);
 
   useEffect(() => {
@@ -127,6 +129,21 @@ export default function Settings() {
               right={<Txt tone="primary">{hourLabel(prefs.hour)}</Txt>}
             />
           ) : null}
+          <Row
+            icon="volume-medium-outline"
+            label={d.result.sound}
+            right={
+              <Switch
+                value={sound}
+                onValueChange={(v) => {
+                  setSound(v);
+                  if (v) playReveal('neutral'); // hear what was just switched on
+                }}
+                trackColor={{ true: colors.primary, false: colors.surface2 }}
+                accessibilityLabel={d.result.sound}
+              />
+            }
+          />
         </Card>
 
         <Card>

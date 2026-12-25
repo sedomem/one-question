@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
 import type { OptionId, Question, Stats } from '@/lib/types';
+import { isLow } from '@/lib/votes';
 import { space, useTheme } from '@/theme';
 
 import { DiscoverButton } from '@/components/DiscoverButton';
 
 import { ResultBars } from './ResultBars';
+import { Arrive, useStage } from './reveal/stage';
+import { useLanding, WorldReveal } from './reveal/WorldReveal';
 import { ShareSheet } from './ShareSheet';
 import { Button, Card, Txt } from './ui';
 
@@ -31,57 +34,68 @@ function Block({
   title,
   subtitle,
   children,
-  delay,
   highlight,
 }: {
   title: string;
   subtitle?: string;
-  children: React.ReactNode;
-  delay: number;
+  children: ReactNode;
   highlight?: boolean;
 }) {
   const { colors } = useTheme();
   return (
-    <Animated.View entering={ZoomIn.delay(delay).springify().damping(16)}>
-      <Card style={{ gap: space(3), borderColor: highlight ? colors.primary + '88' : colors.border, borderWidth: highlight ? 2 : 1 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Txt v="h3" style={{ flex: 1 }} numberOfLines={1}>
-            {title}
+    <Card style={{ gap: space(3), borderColor: highlight ? colors.primary + '88' : colors.border, borderWidth: highlight ? 2 : 1 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Txt v="h3" style={{ flex: 1 }} numberOfLines={1}>
+          {title}
+        </Txt>
+        {subtitle ? (
+          <Txt v="small" tone="text3">
+            {subtitle}
           </Txt>
-          {subtitle ? (
-            <Txt v="small" tone="text3">
-              {subtitle}
-            </Txt>
-          ) : null}
-        </View>
-        {children}
-      </Card>
-    </Animated.View>
+        ) : null}
+      </View>
+      {children}
+    </Card>
   );
 }
 
+/**
+ * Results of one question. `animate` plays the reveal once and is read only when the component mounts:
+ * pass true right after a fresh answer, leave it out everywhere else and the results are drawn finished.
+ */
 export function Results({
   question,
   stats,
   country,
   city,
   myOption,
+  animate,
+  afterWorld,
 }: {
   question: Question;
   stats: Stats;
   country?: string;
   city?: string;
   myOption?: OptionId;
-  /** True only right after a fresh answer. */
   animate?: boolean;
+  /** Placed directly under the world result, e.g. the quote of the day. */
+  afterWorld?: ReactNode;
 }) {
   const { d, f, lang, loc } = useI18n();
   const { colors } = useTheme();
   const [shareOpen, setShareOpen] = useState(false);
   const opts = question.options ?? [];
-  const votes = (n: number) => f(d.reveal.votes, { n: n.toLocaleString() });
+  const votes = (n: number) => f(isLow(n) ? d.result.people : d.reveal.votes, { n: n.toLocaleString() });
   const cBucket = country ? stats.byCountry?.[country] : undefined;
   const cityB = country && city ? stats.byCity?.[cityKey(country, city)] : undefined;
+  const world = { total: stats.total, ...stats.byOption };
+
+  const reduced = useReducedMotion();
+  const [fresh] = useState(() => !!animate && !!myOption && opts.length > 0);
+  const land = useLanding(fresh, reduced, question, world, myOption);
+  const reveal = useStage(fresh && !reduced, land);
+  // With a single answer in the world the country and city cards would only repeat it.
+  const places = opts.length > 0 && stats.total > 1;
 
   return (
     <View style={{ gap: space(3) }}>
@@ -90,36 +104,45 @@ export function Results({
           <Txt tone="text2">{loc(question.aiSummary)}</Txt>
         </Card>
       ) : null}
-      <Block title={`🌍 ${d.reveal.world}`} subtitle={votes(stats.total)} delay={0}>
-        {opts.length ? (
-          <ResultBars options={opts} bucket={{ total: stats.total, ...stats.byOption }} myOption={myOption} />
+      <Block title={`🌍 ${d.reveal.world}`} subtitle={votes(stats.total)}>
+        {opts.length && myOption ? (
+          <WorldReveal question={question} bucket={world} myOption={myOption} reveal={reveal} />
+        ) : opts.length ? (
+          <ResultBars options={opts} bucket={world} />
         ) : (
           <Txt tone="text2">{f(d.today.participation, { n: stats.total, c: Object.keys(stats.byCountry ?? {}).length })}</Txt>
         )}
       </Block>
-      {opts.length && cBucket?.total ? (
-        <Block title={`${flag(country)} ${d.reveal.yourCountry} · ${countryName(country, lang)}`} subtitle={votes(cBucket.total)} delay={150} highlight>
-          <ResultBars options={opts} bucket={cBucket} myOption={myOption} />
-        </Block>
-      ) : null}
-      {opts.length && city ? (
-        <Block title={`📍 ${d.reveal.yourCity} · ${city}`} subtitle={cityB && cityB.total >= 5 ? votes(cityB.total) : undefined} delay={300}>
-          {cityB && cityB.total >= 5 ? (
-            <ResultBars options={opts} bucket={cityB} myOption={myOption} />
-          ) : (
-            <Txt v="small" tone="text3">
-              {d.reveal.cityHidden}
-            </Txt>
-          )}
-        </Block>
-      ) : null}
-      <Button
-        kind="secondary"
-        title={d.reveal.share}
-        icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
-        onPress={() => setShareOpen(true)}
-      />
-      <DiscoverButton questionId={question.id} />
+      {afterWorld}
+      <Arrive stage={reveal.stage} style={{ gap: space(3) }}>
+        {places && cBucket?.total ? (
+          <Block title={`${flag(country)} ${d.reveal.yourCountry} · ${countryName(country, lang)}`} subtitle={votes(cBucket.total)} highlight>
+            {cBucket.total === 1 && myOption && cBucket[myOption] ? (
+              <Txt tone="text2">{d.result.countryFirst}</Txt>
+            ) : (
+              <ResultBars options={opts} bucket={cBucket} myOption={myOption} />
+            )}
+          </Block>
+        ) : null}
+        {places && city ? (
+          <Block title={`📍 ${d.reveal.yourCity} · ${city}`} subtitle={cityB && cityB.total >= 5 ? votes(cityB.total) : undefined}>
+            {cityB && cityB.total >= 5 ? (
+              <ResultBars options={opts} bucket={cityB} myOption={myOption} />
+            ) : (
+              <Txt v="small" tone="text3">
+                {d.reveal.cityHidden}
+              </Txt>
+            )}
+          </Block>
+        ) : null}
+        <Button
+          kind="secondary"
+          title={d.reveal.share}
+          icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
+          onPress={() => setShareOpen(true)}
+        />
+        <DiscoverButton questionId={question.id} />
+      </Arrive>
       <ShareSheet
         visible={shareOpen}
         onClose={() => setShareOpen(false)}

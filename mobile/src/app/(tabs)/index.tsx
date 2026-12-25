@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, RefreshControl, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, AppState, type LayoutChangeEvent, RefreshControl, ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -76,6 +77,9 @@ export default function TodayScreen() {
   /** Question answered just now: its results open with the reveal animation, once. */
   const [fresh, setFresh] = useState<string | null>(null);
   const sending = useRef(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const shown = useRef<string | null>(null);
+  const reducedMotion = useReducedMotion();
   const aiConsent = useAiConsent();
 
   // Option remembered before sign-in → pre-select it for the member (they still confirm).
@@ -269,6 +273,13 @@ export default function TodayScreen() {
     </View>
   );
 
+  // A fresh result is brought into view once, so the reveal is not played below the edge of a small phone.
+  const showResults = (e: LayoutChangeEvent) => {
+    if (!fresh || shown.current === fresh) return;
+    shown.current = fresh;
+    scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - space(4)), animated: !reducedMotion });
+  };
+
   const picked = question?.options?.find((o) => o.id === optionId);
   const optionName = picked ? picked[lang] || picked.en : '';
 
@@ -315,15 +326,18 @@ export default function TodayScreen() {
               </Card>
             ) : null}
             {stats ? (
-              <Results
-                key={question.id}
-                question={question}
-                stats={stats}
-                country={myAnswer?.country ?? me?.country}
-                city={myAnswer?.city ?? me?.city}
-                myOption={myAnswer?.optionId}
-                animate={fresh === question.id}
-              />
+              <View onLayout={showResults}>
+                <Results
+                  key={question.id}
+                  question={question}
+                  stats={stats}
+                  country={myAnswer?.country ?? me?.country}
+                  city={myAnswer?.city ?? me?.city}
+                  myOption={myAnswer?.optionId}
+                  animate={fresh === question.id}
+                  afterWorld={<QuoteCard question={question} animate={fresh === question.id} />}
+                />
+              </View>
             ) : statsFailed ? (
               <StateView title={d.common.networkError} action={d.common.retry} onAction={loadStats} />
             ) : (
@@ -334,7 +348,6 @@ export default function TodayScreen() {
             {question.type === 'choice' && myAnswer?.optionId ? <FriendGuessCard question={question} myOption={myAnswer.optionId} /> : null}
             <NextQuestionCard />
             <PushCard />
-            <QuoteCard question={question} />
             {isMember ? <AnswersSection questionId={question.id} options={question.options} reloadKey={reloadKey} /> : <CommentsGate />}
           </>
         ) : !isMember && question.type !== 'choice' ? (
@@ -367,6 +380,7 @@ export default function TodayScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={today.refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>

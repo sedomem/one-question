@@ -4,10 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { type GapData, type ShareFormat, type ShareInput, shareCaptured, useShareContent } from '@/hooks/share';
 import { useI18n } from '@/i18n';
 import { countryName } from '@/lib/countries';
+import { isLow, pct, pctText } from '@/lib/votes';
 import { dark, optionColors, space } from '@/theme';
 
 import { Logo } from './Logo';
-import { pct } from './ResultBars';
+import { People } from './reveal/People';
 import { Txt } from './ui';
 
 export interface ShareCardHandle {
@@ -29,6 +30,7 @@ export const ShareCardView = forwardRef<any, ViewProps>(function ShareCardView({
   // Bars: world for world/mine formats (falls back to the legacy bucket).
   const bars = world?.total ? world : input.bucket;
   const total = bars?.total ?? 0;
+  const low = isLow(total);
   const mine = format === 'mine' ? input.myOption : undefined;
   const place = gap ? countryName(gap.country, lang) : '';
 
@@ -77,6 +79,22 @@ export const ShareCardView = forwardRef<any, ViewProps>(function ShareCardView({
           {opts.map((o) => {
             const p = pct(bars?.[o.id], total);
             const isMine = o.id === mine;
+            const n = bars?.[o.id] ?? 0;
+            if (low) {
+              return (
+                <View key={o.id} style={[styles.crowdRow, isMine && { borderColor: optionColors[o.id] }]}>
+                  <View style={styles.crowdHead}>
+                    <Txt style={{ color: dark.text, flex: 1, fontWeight: '600' }} numberOfLines={1}>
+                      {optName(o.id)}
+                    </Txt>
+                    <Txt v="small" style={{ color: n ? dark.text : dark.text3 }}>
+                      {n ? f(d.result.people, { n }) : d.result.nobody}
+                    </Txt>
+                  </View>
+                  {n ? <People count={n} color={optionColors[o.id]} ring={dark.text} mine={isMine} /> : null}
+                </View>
+              );
+            }
             return (
               <View key={o.id} style={[styles.row, isMine && { borderColor: optionColors[o.id] }]}>
                 <View style={[styles.fill, { width: `${p}%`, backgroundColor: optionColors[o.id] + '66' }]} />
@@ -84,12 +102,12 @@ export const ShareCardView = forwardRef<any, ViewProps>(function ShareCardView({
                   {optName(o.id)}
                 </Txt>
                 <Txt v="h3" style={{ color: dark.text }}>
-                  {p}%
+                  {pctText(p, lang)}
                 </Txt>
               </View>
             );
           })}
-          {format === 'world' ? (
+          {format === 'world' && !low ? (
             <Txt v="tiny" style={{ color: dark.text3 }}>
               {f(d.sharing.votes, { n: total.toLocaleString() })}
             </Txt>
@@ -113,6 +131,7 @@ export const ShareCardView = forwardRef<any, ViewProps>(function ShareCardView({
 });
 
 function GapBar({ value, color }: { value: number; color: string }) {
+  const { lang } = useI18n();
   const p = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <View style={styles.gapBarRow}>
@@ -120,7 +139,7 @@ function GapBar({ value, color }: { value: number; color: string }) {
         <View style={{ width: `${p}%`, flex: 0, height: '100%', backgroundColor: color, borderRadius: 4 }} />
       </View>
       <Txt v="small" style={{ color: dark.text, minWidth: 36, textAlign: 'right' }}>
-        {p}%
+        {pctText(p, lang)}
       </Txt>
     </View>
   );
@@ -158,6 +177,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
+  crowdRow: { borderRadius: 10, backgroundColor: dark.surface2, paddingHorizontal: space(3), paddingVertical: space(2), gap: space(1.5), borderWidth: 2, borderColor: 'transparent' },
+  crowdHead: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   legend: { flexDirection: 'row', justifyContent: 'space-between' },
   gapRow: { borderRadius: 10, backgroundColor: dark.surface2, padding: space(2.5), gap: space(1), borderWidth: 2, borderColor: 'transparent' },
