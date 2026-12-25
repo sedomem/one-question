@@ -9,7 +9,7 @@ import { serviceAccount } from './google';
 import { publishStats, ensureRaw, StatsDelta } from './stats';
 import { ApiError, ageGroup, chunk, computeStreak, type AnswerDims } from './util';
 
-export const GUEST_IP_LIMIT = 20;
+export const GUEST_IP_LIMIT = 50; // mobile carriers put many people behind one address
 /** Everything an anonymous session may call under /v1; all other authenticated routes need a member account. */
 export const guestMayCall = (method: string, path: string): boolean =>
   /^\/v1\/(?:me|stats|discover|account|push\/register|location\/manual|compare(?:\/.*)?|friend\/.*)$/.test(path)
