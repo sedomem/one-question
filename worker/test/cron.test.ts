@@ -51,11 +51,18 @@ describe('metrics and leaderboards', () => {
     for (let i = 0; i < 70; i++) { h.db.put(`users/g${i}`, { guest: true, streak: 9, lastAnswerDate: today, totalAnswers: 50 }); for (const d of [`${today.slice(0, 7)}-01`, `${today.slice(0, 7)}-02`]) h.db.put(`answers/${d}_g${i}`, { questionId: d, uid: `g${i}`, status: 'guest' }); }
     h.db.put('users/elif', member({ streak: 1, lastAnswerDate: today, totalAnswers: 1 }));
     h.db.put(`answers/${today.slice(0, 7)}-01_elif`, { questionId: `${today.slice(0, 7)}-01`, uid: 'elif', status: 'visible', likes: 0, createdAt: new Date() });
-    await leaderboards(h.env, new Date());
+    await leaderboards(h.env, new Date(`${today}T06:00:00Z`));
     const c = h.db.get('leaderboards/current')!;
     expect(c.topAnswerers.map((x: any) => x.uid)).toEqual(['elif']);
     expect(c.topStreaks.map((x: any) => x.uid)).toEqual(['elif']);
     expect(h.db.get('leaderboards/monthly')!.top.map((x: any) => x.uid)).toEqual(['elif']);
+  });
+  it('the monthly board is rebuilt every 6 hours only', async () => {
+    await leaderboards(h.env, new Date(`${today}T07:00:00Z`));
+    expect(h.db.get('leaderboards/current')).toBeTruthy();
+    expect(h.db.get('leaderboards/monthly')).toBeUndefined();
+    await leaderboards(h.env, new Date(`${today}T12:00:00Z`));
+    expect(h.db.get('leaderboards/monthly')).toBeTruthy();
   });
   it('every tick publishes today and yesterday; the first one copies the history', async () => {
     h.db.put('stats/2026-12-01', { total: 1, byCity: { 'TR|X': { total: 1 } } });

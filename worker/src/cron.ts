@@ -265,7 +265,8 @@ export async function leaderboards(env: Env, at: Date) {
     fs.set('leaderboards/current', { topAnswerers, topStreaks, topLiked: liked(likedAll), ...geo(statsDocs), updatedAt: now() }, { merge: false }),
     fs.set('leaderboards/today', { questionId: today, topAnswerers: todayAnswerers, topStreaks, topLiked: liked(likedToday), ...geo(todayStats), updatedAt: now() }, { merge: false }),
   ]);
-  await monthlyBoard(env, at).catch((e) => console.error('monthlyBoard failed', (e as Error).message));
+  // reads every answer of the month: hourly it alone would use up the 50k free daily reads at about 2000 answers a month
+  if (at.getUTCHours() % 6 === 0) await monthlyBoard(env, at).catch((e) => console.error('monthlyBoard failed', (e as Error).message));
 }
 
 // ---------- daily metrics + AI summary (00:05 UTC) ----------
