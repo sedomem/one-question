@@ -3,7 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -57,7 +57,7 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={styles.hero}>
+      <ScrollView contentContainerStyle={styles.hero}>
         <Logo size={112} />
         <Txt v="hero" style={{ textAlign: 'center', marginTop: space(6) }} accessibilityRole="header">
           {d.signIn.title}
@@ -75,7 +75,7 @@ export default function SignIn() {
         <Txt tone="text2" style={{ textAlign: 'center', marginTop: space(2) }}>
           {d.signIn.subtitle}
         </Txt>
-      </View>
+      </ScrollView>
       <View style={styles.actions}>
         {appleOk ? (
           <AppleAuthentication.AppleAuthenticationButton
@@ -117,7 +117,7 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
+  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
   actions: { padding: space(5), gap: space(3) },
   links: { flexDirection: 'row', justifyContent: 'center', gap: space(5) },
 });
