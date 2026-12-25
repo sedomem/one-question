@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View 
 import { useAuth } from '@/auth/AuthProvider';
 import { useToast } from '@/components/Toast';
 import { Button, Txt } from '@/components/ui';
+import { useAiConsent } from '@/hooks/useAiConsent';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { radius, space, useTheme } from '@/theme';
@@ -15,6 +16,7 @@ export default function Suggest() {
   const { colors } = useTheme();
   const { me, setMe } = useAuth();
   const toast = useToast();
+  const consent = useAiConsent();
   const [text, setText] = useState('');
   // No default: whether the name is published must be the user's own choice.
   const [showName, setShowName] = useState<boolean | null>(null);
@@ -32,6 +34,8 @@ export default function Suggest() {
     setBusy(true);
     setError(null);
     try {
+      // Suggestions are checked by an AI provider: ask once, send nothing if declined.
+      if (!(await consent.ensure())) return;
       const r = await api<{ suggestCredits?: number }>('/v1/suggestions', { method: 'POST', body: { text: text.trim(), showName } });
       setMe((m) => (m ? { ...m, suggestCredits: r.suggestCredits ?? Math.max(0, credits - 1) } : m));
       toast(showName ? d.features.suggestSentNamed : d.features.suggestSentAnon);
@@ -119,6 +123,7 @@ export default function Suggest() {
         ) : null}
         <Button title={d.suggest.send} disabled={len < 10 || len > 200 || credits <= 0 || showName === null} loading={busy} onPress={send} />
       </ScrollView>
+      {consent.dialog}
     </KeyboardAvoidingView>
   );
 }
