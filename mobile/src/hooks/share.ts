@@ -3,12 +3,13 @@ import { type RefObject, useCallback, useEffect, useState } from 'react';
 import { Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { pct } from '@/components/ResultBars';
 import { useI18n } from '@/i18n';
 import { api, isApiError } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { countryName } from '@/lib/countries';
+import { lowShareLine } from '@/lib/reveal';
 import type { Bucket, OptionId, Question, Stats } from '@/lib/types';
+import { isLow, pct } from '@/lib/votes';
 
 export type ShareFormat = 'mine' | 'world' | 'gap';
 
@@ -62,14 +63,17 @@ export function useShareContent(i: ShareInput, format: ShareFormat, gap?: GapDat
       a: Math.round(gap.top.a),
       b: Math.round(gap.top.b),
     });
-  } else if (format === 'world' && world?.total) {
+  } else if (world?.total && isLow(world.total) && opts.length) {
+    const line = lowShareLine(world, opts, lang, format === 'mine' ? i.myOption : undefined);
+    headline = f(d.result[line.key], { ...line.vars, option: 'option' in line ? optName(line.option) : '' });
+  } else if ((format === 'world' || !i.myOption) && world?.total) {
     const t = top(world);
     if (t) headline = f(d.sharing.world, { option: optName(t), pct: pct(world[t], world.total) });
   } else if (format === 'mine') {
-    const mine = i.myOption ?? top(world ?? i.bucket);
+    const mine = i.myOption ?? top(i.bucket);
     if (mine && world?.total) {
       headline = f(d.sharing.mine, { option: optName(mine), pct: pct(world[mine], world.total) });
-    } else if (mine && i.bucket?.total) {
+    } else if (mine && i.bucket?.total && !isLow(i.bucket.total)) {
       // Legacy: only a country bucket is known.
       headline = f(d.reveal.shareText, {
         place: i.country ? countryName(i.country, lang) : d.reveal.world,
@@ -97,6 +101,8 @@ export async function shareCaptured(view: RefObject<any>, message: string, size?
 export const shareText = (message: string) => Share.share({ message });
 
 interface CompareResponse {
+  a?: { total?: number };
+  b?: { total?: number };
   options?: { id: OptionId; aPct: number; bPct: number; diff?: number }[];
 }
 
@@ -116,6 +122,8 @@ export function useCountryGap(questionId: string, country: string | undefined, e
     api<CompareResponse>(`/v1/compare?${qs.toString()}`)
       .then((r) => {
         if (!live) return;
+        // Percentages of a handful of people are not worth sharing as a gap.
+        if (isLow(r.a?.total ?? 0) || isLow(r.b?.total ?? 0)) return setState('unavailable');
         // Accept 0-1 fractions as well as 0-100 percentages.
         const raw = r.options ?? [];
         const scale = raw.length && raw.every((o) => o.aPct <= 1 && o.bPct <= 1) && raw.some((o) => o.aPct > 0 || o.bPct > 0) ? 100 : 1;
