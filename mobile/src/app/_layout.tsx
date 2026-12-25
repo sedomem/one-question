@@ -1,5 +1,5 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { useLinkingURL } from 'expo-linking';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { ForceUpdate, Maintenance, ProfileError } from '@/components/Blocking';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Logo } from '@/components/Logo';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SessionEffects } from '@/components/SessionEffects';
@@ -16,20 +17,35 @@ import { AppConfigProvider, useAppConfig } from '@/hooks/AppConfig';
 import { I18nProvider } from '@/i18n';
 import { APP_VERSION } from '@/lib/config';
 import { versionLt } from '@/lib/date';
+import { installErrorHandler, setErrorScreen } from '@/services/errors';
+import { startEvents, track } from '@/services/events';
+import { usePushTaps } from '@/services/push';
 import { useTheme } from '@/theme';
 
+installErrorHandler();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { colors, isDark } = useTheme();
-  const { ready, user, guest, onboarded, meStatus, refreshMe, signOut } = useAuth();
+  const { ready, user, guest, isAnonymous, isMember, onboarded, meStatus, refreshMe, signOut } = useAuth();
+  const segments = useSegments();
+  const url = useLinkingURL();
   const config = useAppConfig();
   const loadingMe = !!user && (meStatus === 'idle' || meStatus === 'loading');
   const booting = !ready || loadingMe || (config.loading && !config.data);
 
+  // Guests (with or without an anonymous session) use the same screens; member-only ones show SignInGate.
+  const inApp = isMember || (isAnonymous && meStatus === 'ready') || (!user && guest);
+
   useEffect(() => {
     if (!booting) SplashScreen.hideAsync().catch(() => {});
   }, [booting]);
+  useEffect(() => startEvents(), []);
+  useEffect(() => setErrorScreen(segments.join('/')), [segments]);
+  useEffect(() => {
+    if (url && /[?&]src=widget\b/.test(url)) track('widget_open');
+  }, [url]);
+  usePushTaps(!booting && inApp);
 
   if (booting) {
     return (
@@ -41,10 +57,8 @@ function RootNavigator() {
   const cfg = config.data;
   if (cfg?.minVersion && versionLt(APP_VERSION, cfg.minVersion)) return <ForceUpdate />;
   if (cfg?.maintenance) return <Maintenance onRetry={config.reload} />;
-  if (user && meStatus === 'error') return <ProfileError onRetry={refreshMe} onSignOut={signOut} />;
+  if (user && meStatus === 'error') return <ProfileError onRetry={refreshMe} onSignOut={isAnonymous ? undefined : signOut} />;
 
-  const hasProfile = !!user && meStatus === 'ready';
-  const inApp = hasProfile || (!user && guest);
   const base = isDark ? DarkTheme : DefaultTheme;
 
   return (
@@ -57,21 +71,23 @@ function RootNavigator() {
         <Stack.Protected guard={!user && !guest && !onboarded}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
-        <Stack.Protected guard={!user && !guest}>
+        <Stack.Protected guard={!user || isAnonymous}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={!!user && meStatus === 'missing'}>
           <Stack.Screen name="profile-setup" />
         </Stack.Protected>
-        <Stack.Protected guard={hasProfile}>
+        <Stack.Protected guard={inApp}>
           <Stack.Screen name="question/[id]" options={headerOpts(colors)} />
           <Stack.Screen name="settings" options={headerOpts(colors)} />
           <Stack.Screen name="discover" options={headerOpts(colors)} />
+        </Stack.Protected>
+        <Stack.Protected guard={isMember}>
           <Stack.Screen name="edit-profile" options={headerOpts(colors)} />
           <Stack.Screen name="suggest" options={{ ...headerOpts(colors), presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
-      {hasProfile ? <SessionEffects /> : null}
+      {user && inApp ? <SessionEffects /> : null}
       <OfflineBanner />
     </ThemeProvider>
   );
@@ -88,15 +104,17 @@ const headerOpts = (c: ReturnType<typeof useTheme>['colors']) => ({
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <I18nProvider>
-        <AuthProvider>
-          <AppConfigProvider>
-            <ToastProvider>
-              <RootNavigator />
-            </ToastProvider>
-          </AppConfigProvider>
-        </AuthProvider>
-      </I18nProvider>
+      <ErrorBoundary>
+        <I18nProvider>
+          <AuthProvider>
+            <AppConfigProvider>
+              <ToastProvider>
+                <RootNavigator />
+              </ToastProvider>
+            </AppConfigProvider>
+          </AuthProvider>
+        </I18nProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -10,6 +11,7 @@ import { Logo } from '@/components/Logo';
 import { Button, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { GOOGLE_WEB_CLIENT_ID, LEGAL } from '@/lib/config';
+import { track } from '@/services/events';
 import { hasPendingAnswer } from '@/services/pendingAnswer';
 import { radius, space, useTheme } from '@/theme';
 
@@ -24,6 +26,7 @@ export default function SignIn() {
 
   useEffect(() => {
     hasPendingAnswer().then(setPending);
+    track('signup_view');
   }, []);
 
   useEffect(() => {
@@ -43,6 +46,13 @@ export default function SignIn() {
     } finally {
       setBusy(null);
     }
+  };
+
+  // Opened from inside the app: go back to where the guest was. Otherwise (first screen) start browsing.
+  const skip = () => {
+    if (router.canGoBack()) return router.back();
+    continueAsGuest();
+    router.replace('/');
   };
 
   return (
@@ -89,7 +99,7 @@ export default function SignIn() {
             {error}
           </Txt>
         ) : null}
-        <Button kind="ghost" title={d.signIn.guest} disabled={!!busy} onPress={continueAsGuest} />
+        <Button kind="ghost" title={d.signIn.guest} disabled={!!busy} onPress={skip} />
         <Txt v="tiny" tone="text3" style={{ textAlign: 'center', marginTop: space(2) }}>
           {d.signIn.legal}
         </Txt>

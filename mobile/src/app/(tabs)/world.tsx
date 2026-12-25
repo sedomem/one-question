@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +8,6 @@ import { Breakdown } from '@/components/Breakdown';
 import { DiscoverButton } from '@/components/DiscoverButton';
 import { ResultBars } from '@/components/ResultBars';
 import { Sheet } from '@/components/Sheet';
-import { SignInGate } from '@/components/SignInGate';
 import { Card, Segmented, SectionTitle, Skeleton, SkeletonCard, StateView, Txt } from '@/components/ui';
 import { type MapMode, WorldMap } from '@/components/WorldMap';
 import { fetchStats, fetchToday } from '@/hooks/data';
@@ -18,12 +18,6 @@ import { AGE_GROUPS, GENDERS } from '@/lib/types';
 import { optionColors, space, useTheme } from '@/theme';
 
 export default function WorldScreen() {
-  const { user } = useAuth();
-  if (!user) return <SignInGate />;
-  return <World />;
-}
-
-function World() {
   const { d, f, lang, loc, errorText } = useI18n();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -83,7 +77,7 @@ function World() {
             <SkeletonCard />
           </>
         ) : !answered ? (
-          <StateView title={d.errors.ANSWER_FIRST} />
+          <StateView title={d.errors.ANSWER_FIRST} action={d.flow.goToday} onAction={() => router.navigate('/')} />
         ) : data.error && !data.data ? (
           <StateView title={errorText(data.error)} action={d.common.retry} onAction={data.reload} />
         ) : !q || !stats?.total ? (

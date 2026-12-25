@@ -5,16 +5,17 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 
-import { appleDeletionCode, useAuth } from '@/auth/AuthProvider';
+import { useAuth } from '@/auth/AuthProvider';
 import { Sheet, SheetItem } from '@/components/Sheet';
 import { useToast } from '@/components/Toast';
+import { UsageCountsRow } from '@/components/UsageCountsRow';
 import { Card, Chip, SectionTitle, Txt } from '@/components/ui';
+import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { APP_VERSION, LEGAL } from '@/lib/config';
 import { LANGUAGES, type Lang } from '@/lib/types';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/services/ads';
-import { clearLocationCache } from '@/services/location';
 import { clearPendingAnswer } from '@/services/pendingAnswer';
 import { playReveal, useSoundPref } from '@/services/sound';
 import { canOpenReviewPage, openReviewPage } from '@/services/storeReview';
@@ -43,7 +44,8 @@ function Row({ icon, label, onPress, right, danger }: { icon: Icon; label: strin
 export default function Settings() {
   const { d, f, lang, setLang, errorText } = useI18n();
   const { colors } = useTheme();
-  const { me, signOut, refreshMe } = useAuth();
+  const { me, signOut, refreshMe, isMember } = useAuth();
+  const deleteAccount = useDeleteAccount();
   const toast = useToast();
   const [prefs, setPrefs] = useState<NotifPrefs | null>(null);
   const [hourOpen, setHourOpen] = useState(false);
@@ -52,8 +54,9 @@ export default function Settings() {
 
   useEffect(() => {
     loadNotifPrefs().then(setPrefs);
-    privacyOptionsRequired().then(setAdPrivacy);
-  }, []);
+    // Guests see no ads, so the consent SDK is not touched for them.
+    if (isMember) privacyOptionsRequired().then(setAdPrivacy);
+  }, [isMember]);
 
   const updatePrefs = async (p: NotifPrefs) => {
     setPrefs(p);
@@ -66,6 +69,7 @@ export default function Settings() {
     if (l === lang || !me) return;
     const prev = lang;
     setLang(l);
+    if (!isMember) return; // no profile to update; SessionEffects registers the push token in the new language
     try {
       await api('/v1/profile', {
         method: 'POST',
@@ -85,36 +89,6 @@ export default function Settings() {
     Alert.alert(d.settings.signOut, d.settings.signOutConfirm, [
       { text: d.common.cancel, style: 'cancel' },
       { text: d.settings.signOut, style: 'destructive', onPress: () => { clearPendingAnswer(); signOut(); } },
-    ]);
-
-  const deleteAccount = () =>
-    Alert.alert(d.settings.delete1Title, d.settings.delete1Body, [
-      { text: d.common.cancel, style: 'cancel' },
-      {
-        text: d.common.continue,
-        style: 'destructive',
-        onPress: () =>
-          Alert.alert(d.settings.delete2Title, d.settings.delete2Body, [
-            { text: d.common.cancel, style: 'cancel' },
-            {
-              text: d.settings.deleteConfirm,
-              style: 'destructive',
-              onPress: async () => {
-                try {
-                  const appleAuthorizationCode = await appleDeletionCode();
-                  if (appleAuthorizationCode === null) return; // Apple prompt cancelled → abort deletion
-                  await api('/v1/account', { method: 'DELETE', body: appleAuthorizationCode ? { appleAuthorizationCode } : undefined });
-                  await clearLocationCache();
-                  await clearPendingAnswer();
-                  toast(d.settings.deleted);
-                  await signOut();
-                } catch (e) {
-                  toast(errorText(e));
-                }
-              },
-            },
-          ]),
-      },
     ]);
 
   const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
@@ -173,17 +147,20 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <Row icon="person-outline" label={d.settings.editProfile} onPress={() => router.push('/edit-profile')} />
+          {isMember ? <Row icon="person-outline" label={d.settings.editProfile} onPress={() => router.push('/edit-profile')} /> : null}
           <Row icon="shield-checkmark-outline" label={d.settings.privacy} onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)} />
           <Row icon="document-text-outline" label={d.settings.terms} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)} />
-          <Row
-            icon="megaphone-outline"
-            label={d.settings.adPrivacy}
-            onPress={async () => {
-              if (!adPrivacy) return toast(d.settings.adPrivacyNA);
-              await showPrivacyOptions().catch(() => {});
-            }}
-          />
+          {isMember ? (
+            <Row
+              icon="megaphone-outline"
+              label={d.settings.adPrivacy}
+              onPress={async () => {
+                if (!adPrivacy) return toast(d.settings.adPrivacyNA);
+                await showPrivacyOptions().catch(() => {});
+              }}
+            />
+          ) : null}
+          <UsageCountsRow />
         </Card>
 
         <Card>
@@ -208,8 +185,12 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <Row icon="log-out-outline" label={d.settings.signOut} onPress={confirmSignOut} />
-          <Row icon="trash-outline" label={d.settings.delete} danger onPress={deleteAccount} />
+          {isMember ? (
+            <Row icon="log-out-outline" label={d.settings.signOut} onPress={confirmSignOut} />
+          ) : (
+            <Row icon="log-in-outline" label={d.flow.signInCta} onPress={() => router.push('/sign-in')} />
+          )}
+          <Row icon="trash-outline" label={isMember ? d.settings.delete : d.flow.deleteGuest} danger onPress={deleteAccount} />
         </Card>
 
         <Txt v="small" tone="text3" style={{ textAlign: 'center' }}>

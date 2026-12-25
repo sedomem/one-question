@@ -1,9 +1,10 @@
 import { collection, doc, documentId, getDoc, getDocs, limit as qLimit, orderBy, query, where } from 'firebase/firestore';
 
-import { fetchQuestion, fetchStats } from '@/hooks/data';
+import { fetchQuestion, fetchStatsMany } from '@/hooks/data';
 import { useAsync } from '@/hooks/useAsync';
 import { db } from '@/lib/firebase';
 import type { OptionId, Question } from '@/lib/types';
+import { isLow } from '@/lib/votes';
 
 /** Newest answers we look at for history / trend / categories. */
 export const HISTORY_SIZE = 30;
@@ -13,7 +14,7 @@ export interface HistoryItem {
   day: string;
   pick: OptionId;
   question: Question | null;
-  /** share of today's world result that chose the same option (0-100); null when no stats. */
+  /** share of today's world result that chose the same option (0-100); null when no stats or too few answers for a percentage. */
   pct: number | null;
   /** user's pick equals (or ties for) the world's most chosen option. */
   matched: boolean | null;
@@ -66,15 +67,17 @@ export async function loadReport(uid: string): Promise<Report> {
   const weekDone = days.map((d) => have.has(d));
 
   const recent = answers.slice(0, HISTORY_SIZE);
+  const allStats = recent.length ? fetchStatsMany(recent.map((a) => a.day)).catch(() => null) : null;
   const history: HistoryItem[] = await Promise.all(
     recent.map(async (a) => {
-      const [question, stats] = await Promise.all([fetchQuestion(a.day).catch(() => null), fetchStats(a.day).catch(() => null)]);
+      const [question, byDay] = await Promise.all([fetchQuestion(a.day).catch(() => null), allStats]);
+      const stats = byDay?.[a.day];
       let pct: number | null = null;
       let matched: boolean | null = null;
       if (a.optionId && stats && stats.total > 0) {
         const mine = stats.byOption[a.optionId] ?? 0;
         const top = Math.max(0, ...Object.values(stats.byOption).map((n) => n ?? 0));
-        pct = Math.round((mine / stats.total) * 100);
+        pct = isLow(stats.total) ? null : Math.round((mine / stats.total) * 100);
         matched = mine > 0 && mine >= top;
       }
       return { day: a.day, pick: a.optionId as OptionId, question, pct, matched };

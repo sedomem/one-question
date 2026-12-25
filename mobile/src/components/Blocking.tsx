@@ -38,7 +38,7 @@ export function Maintenance({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function ProfileError({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
+export function ProfileError({ onRetry, onSignOut }: { onRetry: () => void; onSignOut?: () => void }) {
   const { d } = useI18n();
   const { colors } = useTheme();
   return (
@@ -49,7 +49,7 @@ export function ProfileError({ onRetry, onSignOut }: { onRetry: () => void; onSi
         action={d.common.retry}
         onAction={onRetry}
       />
-      <Button kind="ghost" title={d.settings.signOut} onPress={onSignOut} style={{ marginHorizontal: space(8) }} />
+      {onSignOut ? <Button kind="ghost" title={d.settings.signOut} onPress={onSignOut} style={{ marginHorizontal: space(8) }} /> : null}
     </FullScreen>
   );
 }

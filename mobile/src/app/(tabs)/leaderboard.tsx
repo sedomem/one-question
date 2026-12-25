@@ -29,8 +29,8 @@ interface Row {
 }
 
 export default function LeaderboardScreen() {
-  const { user } = useAuth();
-  if (!user) return <SignInGate />;
+  const { isMember } = useAuth();
+  if (!isMember) return <SignInGate />;
   return <Board />;
 }
 

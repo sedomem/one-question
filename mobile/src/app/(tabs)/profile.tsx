@@ -8,23 +8,84 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { BannerAdView } from '@/components/BannerAdView';
+import { PersonaCard } from '@/components/persona/PersonaCard';
+import { PromptCard } from '@/components/PromptCard';
 import { ReportCards } from '@/components/report/ReportCards';
 import { SignInGate } from '@/components/SignInGate';
 import { useToast } from '@/components/Toast';
 import { Button, Card, SectionTitle, SkeletonCard, Txt } from '@/components/ui';
 import { useAppConfig } from '@/hooks/AppConfig';
 import { useReport } from '@/hooks/report';
+import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useI18n } from '@/i18n';
 import { countryName, flag } from '@/lib/countries';
+import type { MeResponse } from '@/lib/types';
 import { earnReward } from '@/services/rewards';
 import { radius, space, useTheme } from '@/theme';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
 export default function ProfileScreen() {
-  const { user } = useAuth();
-  if (!user) return <SignInGate />;
-  return <Profile />;
+  const { isMember, isAnonymous, me } = useAuth();
+  if (isMember) return <Profile />;
+  return isAnonymous && me ? <GuestProfile me={me} /> : <SignInGate />;
+}
+
+const reportKey = (me: MeResponse | null) => `${me?.totalAnswers ?? 0}|${me?.lastAnswerDate ?? ''}`;
+
+function SettingsButton() {
+  const { d } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push('/settings')}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={d.profile.settings}
+      style={[styles.iconBtn, { backgroundColor: colors.surface2 }]}>
+      <Ionicons name="settings-outline" size={22} color={colors.text} />
+    </Pressable>
+  );
+}
+
+/** Guest: streak, answers, persona card and data deletion. No ads, rewards or public profile. */
+function GuestProfile({ me }: { me: MeResponse }) {
+  const { d } = useI18n();
+  const { colors } = useTheme();
+  const deleteGuest = useDeleteAccount();
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) }}>
+        <View style={styles.head}>
+          <View style={{ flex: 1 }}>
+            <Txt v="title" accessibilityRole="header">
+              {d.flow.guestName}
+            </Txt>
+            <Txt tone="text2">{d.flow.guestDataNote}</Txt>
+          </View>
+          <SettingsButton />
+        </View>
+        <View style={styles.statsRow}>
+          <Stat label={d.profile.streak} value={me.streak ?? 0} icon="flame" />
+          <Stat label={d.profile.totalAnswers} value={me.totalAnswers ?? 0} icon="chatbubble-ellipses" />
+        </View>
+        <PromptCard
+          icon="flame-outline"
+          title={d.flow.signUpTitle}
+          body={d.flow.signUpBody}
+          action={d.flow.signUpCta}
+          onAction={() => router.push('/sign-in')}
+        />
+        {me.totalAnswers ? <PersonaCard uid={me.uid} refreshKey={reportKey(me)} /> : null}
+        <Button
+          kind="ghost"
+          title={d.flow.deleteGuest}
+          icon={<Ionicons name="trash-outline" size={18} color={colors.primary} />}
+          onPress={deleteGuest}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
 function Profile() {
@@ -36,7 +97,7 @@ function Profile() {
   const [busy, setBusy] = useState<'suggest' | 'freeze' | null>(null);
   const config = useAppConfig();
   const adsOn = config.data?.adsEnabled !== false;
-  const report = useReport(me?.uid, `${me?.totalAnswers ?? 0}|${me?.lastAnswerDate ?? ''}`);
+  const report = useReport(me?.uid, reportKey(me));
 
   if (!me) return <SkeletonCard lines={4} />;
 
@@ -105,14 +166,7 @@ function Profile() {
               </Txt>
             ) : null}
           </View>
-          <Pressable
-            onPress={() => router.push('/settings')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={d.profile.settings}
-            style={[styles.iconBtn, { backgroundColor: colors.surface2 }]}>
-            <Ionicons name="settings-outline" size={22} color={colors.text} />
-          </Pressable>
+          <SettingsButton />
         </View>
 
         <View style={[styles.streak, { borderColor: colors.accent + '55' }]} accessible accessibilityLabel={`${d.profile.streak} ${me.streak}`}>
@@ -147,6 +201,8 @@ function Profile() {
           <Stat label={d.profile.likes} value={me.totalLikesReceived ?? 0} icon="heart" />
           <Stat label={d.profile.freezes} value={freezes} icon="snow" />
         </View>
+
+        <PersonaCard uid={me.uid} refreshKey={reportKey(me)} />
 
         <ReportCards
           report={report.data}

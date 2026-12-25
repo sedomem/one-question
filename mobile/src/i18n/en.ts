@@ -1,12 +1,14 @@
 import { discoverEn } from './ns-discover';
 import { sharingEn } from './ns-sharing';
 import { entryEn } from './ns-entry';
+import { flowEn } from './ns-flow';
 import { reportEn } from './ns-report';
 import { revealEn } from './ns-reveal';
 export const en = {
   discover: discoverEn,
   sharing: sharingEn,
   entry: entryEn,
+  flow: flowEn,
   report: reportEn,
   result: revealEn,
   common: {
@@ -22,17 +24,6 @@ export const en = {
     error: 'Something went wrong. Please try again.',
     networkError: 'Could not reach the server. Check your connection.',
     loading: 'Loading…',
-  },
-  onboarding: {
-    s1Title: 'One question. The whole world.',
-    s1Body: 'Every day at 00:00 UTC a single new question goes live for everyone on the planet.',
-    s2Title: 'Answer first, then see the world',
-    s2Body: 'Pick your answer and only then reveal how your country, your city and the world responded.',
-    s3Title: 'Keep your streak alive',
-    s3Body: 'Answer daily to build your streak, collect badges and climb the leaderboards.',
-    next: 'Next',
-    start: 'Get started',
-    skip: 'Skip',
   },
   signIn: {
     title: 'Join the conversation',
@@ -81,16 +72,7 @@ export const en = {
     submit: 'Submit answer',
     noQuestion: 'No question yet. Check back soon!',
     participation: '{n} {n|answer|answers} from {c} {c|country|countries}',
-    locationTitle: 'Where are you answering from?',
-    locationBody:
-      'Location is needed to show which country and city answers come from. We only store your city — never your exact position.',
-    locationAllow: 'Allow location',
-    locationDeniedTitle: 'Location is off',
-    locationDeniedBody: 'You can browse, but you need location access to answer.',
-    openSettings: 'Open Settings',
     locationFailed: 'Could not determine your location. Please try again.',
-    guestTitle: 'Sign in to answer',
-    guestBody: 'See how the world answered and join the top answers.',
     guestCta: 'Sign in to answer',
     teaserTitle: 'Top answers today',
   },
