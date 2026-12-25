@@ -99,3 +99,10 @@ Android ve iOS işleri birbirinden bağımsız: iOS imzada durursa Android etkil
 ## 7. Sonraki sürümde
 
 `release-check.mjs` içindeki `EXPECTED_VERSION`, `app.config.ts` ve `package.json` birlikte artırılır.
+
+## Durum (25 Aralık 2026)
+- **Android:** EAS aylık hakkı dolduğu için `.github/workflows/android-release.yml` ile derlendi. 2.3.0 (6) Play kitaplığında; Üretim'de ve Dahili test'te **taslak**. İzin denetimi temiz (AD_ID var; mikrofon, kesin konum, türlü ön plan servisi yok).
+- **Dahili test engeli:** AD_ID hatası 2.3.0'dan değil, Kapalı test Alpha'da açık duran 1 (1.0) paketinden geliyor. Alpha'daki paket 2.3.0 ile değiştirilecek.
+- **iOS:** 2.3.0 (8) sürüme bağlandı; metin, TR/EN görsel ve inceleme notu kayıtlı.
+- **Play formları:** mağaza sayfası TR ve en-US taslakta, Veri güvenliği kaydedildi. Hiçbiri incelemeye gönderilmedi.
+- **Kalan:** en-IN mağaza dili, Play oturum açma bilgileri (hesabı sahibi girer), App Privacy → Device ID'ye Analytics + App Functionality (Publish anında yayınlanır, gönderimden hemen önce yap).
