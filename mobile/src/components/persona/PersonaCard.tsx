@@ -15,17 +15,17 @@ import { radius, space, useTheme } from '@/theme';
 import { PersonaEmblem } from './PersonaEmblem';
 import { PersonaShareSheet } from './PersonaShareSheet';
 
-async function loadPersona(uid: string) {
-  const report = await loadReport(uid);
-  const days = report.history.map((h) => h.day);
-  return { report, stats: days.length ? await fetchStatsMany(days) : {} };
+async function loadPersona(uid: string, refreshKey: unknown) {
+  const report = await loadReport(uid, refreshKey);
+  // Without results the type would be a wrong one: try again here and let a second failure show the retry button.
+  return { report, stats: report.stats ?? (await fetchStatsMany(report.history.map((h) => h.day))) };
 }
 
-/** Question type (progress until 7 answers) and this week, both computed on the device from the user's own answers. */
+/** Persona card (progress until 7 answers) and this week, both computed on the device from the user's own answers. */
 export function PersonaCard({ uid, refreshKey }: { uid: string; refreshKey: unknown }) {
   const { d, f, errorText } = useI18n();
   const { colors } = useTheme();
-  const { data, error, loading, reload } = useAsync(() => loadPersona(uid), [uid, refreshKey]);
+  const { data, error, loading, reload } = useAsync(() => loadPersona(uid, refreshKey), [uid, refreshKey]);
   const [sharing, setSharing] = useState(false);
   const t = d.features;
 

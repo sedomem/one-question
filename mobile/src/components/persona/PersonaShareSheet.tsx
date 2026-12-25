@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useRef, useState } from 'react';
-import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Logo } from '@/components/Logo';
 import { CARD_WIDTH } from '@/components/ShareCard';
@@ -16,8 +16,7 @@ import { dark, space, useTheme } from '@/theme';
 import { PersonaEmblem } from './PersonaEmblem';
 
 const SIDE = CARD_WIDTH;
-/** view-shot takes logical pixels: 1080 physical pixels on every device. */
-const CAPTURE = 1080 / PixelRatio.get();
+const CAPTURE = 1080;
 
 /** Square card, always dark brand styling. No URL and no nickname on the image. */
 const PersonaShareCard = forwardRef<any, { type: PersonaType; detail: string }>(function PersonaShareCard({ type, detail }, ref) {

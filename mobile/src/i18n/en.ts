@@ -31,7 +31,7 @@ export const en = {
   },
   signIn: {
     title: 'Join the conversation',
-    subtitle: 'Sign in to answer, see the results and keep your streak.',
+    subtitle: 'Sign in to keep your streak, write comments and join the leaderboards.',
     google: 'Continue with Google',
     apple: 'Continue with Apple',
     guest: 'Continue as guest',
@@ -95,8 +95,8 @@ export const en = {
     pinned: 'Top',
     pending: 'Your comment is being reviewed and will appear once approved.',
     share: 'Share',
-    shareText: '{place} said {pct}% "{option}" — what do you say?',
-    shareTextPlain: "Today's question on One Question — what do you say?",
+    shareText: '{place} said {pct}% "{option}". What do you say?',
+    shareTextPlain: "Today's question on One Question. What do you say?",
     more: 'More options',
     like: 'Like',
     report: 'Report',
@@ -166,7 +166,7 @@ export const en = {
     freezeMax: 'You have the maximum of 3 freezes.',
     adLoading: 'Loading ad…',
     adFailed: 'No ad is available right now. Please try again later.',
-    creditPending: 'Reward received — it may take a moment to appear.',
+    creditPending: 'Reward received. It may take a moment to appear.',
     creditAdded: 'Suggestion credit added!',
     freezeAdded: 'Streak freeze added!',
     settings: 'Settings',
@@ -205,7 +205,7 @@ export const en = {
   },
   gate: {
     title: 'Sign in to see more',
-    body: 'Create a free account to explore the world map, leaderboards, the archive and your profile.',
+    body: 'Create a free account to see the leaderboards and your profile.',
     cta: 'Sign in',
   },
   update: {

@@ -16,7 +16,7 @@ export function NextQuestionCard() {
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
   const time = new Date(Math.round((Date.now() + ms) / 60000) * 60000).toLocaleTimeString(lang === 'tr' ? 'tr-TR' : 'en-US', {
-    hour: '2-digit',
+    hour: lang === 'tr' ? '2-digit' : 'numeric', // 03:00, 7:00 PM
     minute: '2-digit',
   });
   const now = 23 - Math.min(23, h);

@@ -3,7 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -18,7 +18,7 @@ import { radius, space, useTheme } from '@/theme';
 export default function SignIn() {
   const { d } = useI18n();
   const { colors, isDark } = useTheme();
-  const { signInGoogle, signInApple, continueAsGuest } = useAuth();
+  const { signInGoogle, signInApple, continueAsGuest, guest, isAnonymous } = useAuth();
   const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [appleOk, setAppleOk] = useState(false);
@@ -48,16 +48,17 @@ export default function SignIn() {
     }
   };
 
-  // Opened from inside the app: go back to where the guest was. Otherwise (first screen) start browsing.
+  // Opened by a guest: go back to where they were. Otherwise (first screen, or after signing out, when screens
+  // of the old session can still be underneath) start browsing.
   const skip = () => {
-    if (router.canGoBack()) return router.back();
+    if ((guest || isAnonymous) && router.canGoBack()) return router.back();
     continueAsGuest();
-    router.replace('/');
+    router.dismissTo('/');
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={styles.hero}>
+      <ScrollView contentContainerStyle={styles.hero}>
         <Logo size={112} />
         <Txt v="hero" style={{ textAlign: 'center', marginTop: space(6) }} accessibilityRole="header">
           {d.signIn.title}
@@ -75,7 +76,7 @@ export default function SignIn() {
         <Txt tone="text2" style={{ textAlign: 'center', marginTop: space(2) }}>
           {d.signIn.subtitle}
         </Txt>
-      </View>
+      </ScrollView>
       <View style={styles.actions}>
         {appleOk ? (
           <AppleAuthentication.AppleAuthenticationButton
@@ -117,7 +118,7 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
+  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(8) },
   actions: { padding: space(5), gap: space(3) },
   links: { flexDirection: 'row', justifyContent: 'center', gap: space(5) },
 });

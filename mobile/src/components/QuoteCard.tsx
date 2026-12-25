@@ -7,6 +7,7 @@ import { shareCaptured, shareText, shareUrl } from '@/hooks/share';
 import { useI18n } from '@/i18n';
 import { LAND_AT, TIMING } from '@/lib/reveal';
 import type { Lang, Question } from '@/lib/types';
+import { track } from '@/services/events';
 import { dark, space, useTheme } from '@/theme';
 
 import { Logo } from './Logo';
@@ -60,7 +61,10 @@ export function QuoteCard({ question, animate }: { question: Question; animate?:
             kind="secondary"
             title={d.sharing.quoteShareTitle}
             icon={<Ionicons name="share-social-outline" size={18} color={colors.text} />}
-            onPress={() => setOpen(true)}
+            onPress={() => {
+              track('share_open');
+              setOpen(true);
+            }}
           />
         </Animated.View>
         <QuoteShareSheet visible={open} onClose={() => setOpen(false)} questionId={question.id} questionText={loc(question.text)} text={text} />
@@ -120,6 +124,7 @@ function QuoteShareSheet({
     setBusy(true);
     try {
       await fn();
+      track('share_done');
     } catch {
       /* dismissed or capture failed: keep the app running */
     } finally {
