@@ -10,6 +10,8 @@ export const COMPARE_MIN_DAYS = 4;
 
 /** First four compare with the world, last three use only the person's own rhythm and topics. */
 export type PersonaType = 'pulse' | 'rare' | 'route' | 'bridge' | 'regular' | 'explorer' | 'spark';
+/** Types that come from comparing with the world. */
+export const WORLD_TYPES: readonly PersonaType[] = ['pulse', 'rare', 'route', 'bridge'];
 
 export interface PersonaAnswer {
   day: string; // YYYY-MM-DD (UTC)
