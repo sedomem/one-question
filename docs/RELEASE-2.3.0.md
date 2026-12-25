@@ -102,7 +102,7 @@ Android ve iOS işleri birbirinden bağımsız: iOS imzada durursa Android etkil
 
 ## Durum (25 Aralık 2026)
 - **Android:** EAS aylık hakkı dolduğu için `.github/workflows/android-release.yml` ile derlendi. 2.3.0 (6) Play kitaplığında; Üretim'de ve Dahili test'te **taslak**. İzin denetimi temiz (AD_ID var; mikrofon, kesin konum, türlü ön plan servisi yok).
-- **Dahili test engeli:** AD_ID hatası 2.3.0'dan değil, Kapalı test Alpha'da açık duran 1 (1.0) paketinden geliyor. Alpha'daki paket 2.3.0 ile değiştirilecek.
+- **Dahili test:** 2.3.0 (6) 25 Ara 12:28'de açıldı. AD_ID hatasının kaynağı Alpha'daki 1.0 paketiydi; Alpha'ya 2.3.0 kondu ve 12:32'de incelemeye gönderildi (yönetilen yayınlama açık).
 - **iOS:** 2.3.0 (8) sürüme bağlandı; metin, TR/EN görsel ve inceleme notu kayıtlı.
-- **Play formları:** mağaza sayfası TR ve en-US taslakta, Veri güvenliği kaydedildi. Hiçbiri incelemeye gönderilmedi.
-- **Kalan:** en-IN mağaza dili, Play oturum açma bilgileri (hesabı sahibi girer), App Privacy → Device ID'ye Analytics + App Functionality (Publish anında yayınlanır, gönderimden hemen önce yap).
+- **Play formları:** Veri güvenliği 12:21'de yayınlandı. Mağaza sayfası TR, en-US ve en-IN taslakta; "Yorum" adımındaki yapay zekâ öğe beyanı sahibini bekliyor (cevaplanmadan gönderilemez). Üretim 2.3.0 taslağında 3 dilde sürüm notu var.
+- **Kalan:** telefon testi, yapay zekâ beyanı, Play oturum açma bilgileri (hesabı sahibi girer), App Privacy → Device ID'ye Analytics + App Functionality (Publish anında yayınlanır, gönderimden hemen önce yap).
