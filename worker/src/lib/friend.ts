@@ -184,6 +184,7 @@ function label(id){return by(id).querySelector('.name').textContent}
 function say(h,p,n){prompt.textContent=h;hint.textContent=p;count.textContent=n+' / 3';count.setAttribute('aria-label',T.step+' '+n+' '+T.of+' 3')}
 function focusPrompt(){prompt.focus({preventScroll:true});if(prompt.getBoundingClientRect().top<0)prompt.scrollIntoView()}
 function pick(id){opts.forEach(function(o){o.classList.toggle('picked',o.getAttribute('data-id')===id)})}
+function put(s,k,v){return s.split(/["“”]/.test(v)?'“'+k+'”':k).join(v)} // no marks around an option that has its own
 function tag(id,text,cls){var s=document.createElement('span');s.className='tag '+cls;s.textContent=text;by(id).querySelector('.tags').appendChild(s)}
 function go(n){
   step=n;ready=Date.now()+350;err.textContent='';pick(null);
@@ -201,7 +202,7 @@ function settle(r,fresh){
   opts.forEach(function(o){o.querySelector('.tags').textContent=''});
   tag(r.o,T.name,'owner');tag(r.m,T.you,'');tag(r.g,T.guess,'');pick(r.o);
   $('play').classList.add('done');
-  say(hit?(same?res.hitSame:res.hit):(same?res.same:res.miss),(same?T.detailSame:T.detail).split('{o}').join(label(r.o)).split('{m}').join(label(r.m)),3);
+  say(hit?(same?res.hitSame:res.hit):(same?res.same:res.miss),put(put(same?T.detailSame:T.detail,'{o}',label(r.o)),'{m}',label(r.m)),3);
   $('cta').hidden=false;if(fresh)focusPrompt();
 }
 function burst(ring){

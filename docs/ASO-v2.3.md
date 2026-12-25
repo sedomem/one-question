@@ -115,7 +115,7 @@ Mağaza sayfaları arama aracındaki kopyalardan okundu; bazıları kasım tarih
 | 3 | Sonuç anı: kişi noktaları, "6 kişi cevapladı, 4'ü seninle aynı" | Anketi cevapla, sonucu hemen gör | Answer the poll, see the results | anket / daily poll |
 | 4 | Kişi kartı | 7 cevapta kişi kartın hazır | Get your persona card after 7 answers | persona; zayıf arama, dönüşüm için |
 | 5 | Ana ekran aracı ve seri | Günlük serin ana ekranında | Your streak on your home screen | günlük seri, widget / streak widget |
-| 6 | Gizlilik: konumun isteğe bağlı olduğu şehir kartı | Kayıt olmadan başla, konum isteğe bağlı | Start without an account, location optional | Arama yok; güven için |
+| 6 | Karşılama ekranı: kayıt istemeden bugünün sorusuna geçiş | Kayıt olmadan başla, konum isteğe bağlı | Start without an account, location optional | Arama yok; güven için |
 
 Kurallar:
 - Görüntüler gerçek 2.3.0 yapısından alınır. Örnek veri 5-10 kişi aralığında kalır; büyük sayı, dolu dünya haritası ve sahte yorum konmaz.

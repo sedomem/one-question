@@ -3,6 +3,7 @@ import { getLocales } from 'expo-localization';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
+import { fill, type Vars } from '@/lib/fill';
 import type { Lang, Localized } from '@/lib/types';
 
 import { type Dict, en } from './en';
@@ -17,16 +18,6 @@ export function deviceLang(): Lang {
   const code = getLocales()[0]?.languageCode ?? 'en';
   return code === 'tr' ? 'tr' : 'en';
 }
-
-type Vars = Record<string, string | number>;
-const num = (v: unknown) => Number(String(v ?? '').replace(/[^\d.-]/g, ''));
-/** `{n}` inserts a var; `{n|one|other}` picks the singular form when the var equals 1. */
-const fill = (s: string, vars?: Vars) =>
-  vars
-    ? s
-        .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, k, one, other) => (num(vars[k]) === 1 ? one : other))
-        .replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''))
-    : s;
 
 interface I18n {
   lang: Lang;

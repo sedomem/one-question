@@ -1,5 +1,7 @@
 /** Yesterday's result teaser for the evening reminder: "the world said 61% X". Null when not computable. */
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+/** In quotation marks, unless the option has its own. */
+const quoted = (s: string) => (/["“”]/.test(s) ? s : `"${s}"`);
 
 export function resultTeaser(q: Record<string, any> | undefined, stats: Record<string, any> | undefined, lang: 'tr' | 'en'): string | null {
   const opts: { id: string; tr?: string; en?: string }[] = Array.isArray(q?.options) ? q!.options : [];
@@ -13,6 +15,6 @@ export function resultTeaser(q: Record<string, any> | undefined, stats: Record<s
   if (!label) return null;
   const pct = Math.round((top.n / sum) * 100);
   return lang === 'en'
-    ? `Yesterday the world said ${pct}% "${clip(label, 40)}". What will today bring?`
-    : `Dün dünya %${pct} "${clip(label, 40)}" dedi. Bugün ne olacak?`;
+    ? `Yesterday the world said ${pct}% ${quoted(clip(label, 40))}. What will today bring?`
+    : `Dün dünya %${pct} ${quoted(clip(label, 40))} dedi. Bugün ne olacak?`;
 }

@@ -21,7 +21,7 @@ async function loadPersona(uid: string, refreshKey: unknown) {
   return { report, stats: report.stats ?? (await fetchStatsMany(report.history.map((h) => h.day))) };
 }
 
-/** Question type (progress until 7 answers) and this week, both computed on the device from the user's own answers. */
+/** Persona card (progress until 7 answers) and this week, both computed on the device from the user's own answers. */
 export function PersonaCard({ uid, refreshKey }: { uid: string; refreshKey: unknown }) {
   const { d, f, errorText } = useI18n();
   const { colors } = useTheme();

@@ -115,8 +115,8 @@ for (const platform of ['ios', 'play']) {
     await run('persona', async (sc) => {
       const page = await open(platform, lang, sc, '/profile');
       await save(page, id('persona'));
-      await save(await card(page, T(lang, 'Tipimi paylaş', 'Share my type')), id('persona-card'));
-      await page.getByText(T(lang, 'Tipimi paylaş', 'Share my type')).click();
+      await save(await card(page, T(lang, 'Kartımı paylaş', 'Share my card')), id('persona-card'));
+      await page.getByText(T(lang, 'Kartımı paylaş', 'Share my card')).click();
       await page.waitForTimeout(900);
       await font(page, FONT[platform]);
       await save(await card(page, T(lang, 'Seninki hangisi?', 'What’s yours?'), '24px'), id('persona-share'));
@@ -129,13 +129,8 @@ for (const platform of ['ios', 'play']) {
       await page.context().close();
     });
     await run('welcome', async (sc) => {
-      const page = await open(platform, lang, sc, '/onboarding');
-      await save(page, id('welcome'));
-      await page.context().close();
-    });
-    await run('city', async (sc) => {
       const page = await open(platform, lang, sc);
-      await save(await card(page, T(lang, 'Şehrini de ekle', 'Add your city too')), id('city-card'));
+      await save(page, id('welcome'));
       await page.context().close();
     });
     if (want('guess')) {
