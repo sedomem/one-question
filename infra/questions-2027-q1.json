@@ -67,8 +67,8 @@
       "category": "relationships",
       "status": "draft",
       "quote": {
-        "tr": "Başkasının gününe misafir olan, akşam kendi evine başka gözle bakar.",
-        "en": "Spend a day in someone else's life and your own front door looks different by evening.",
+        "tr": "Komşunun tavuğu kaz görünür; bir günlüğüne yer değiştir de gör.",
+        "en": "The grass looks greener on the other side; swap places for a day and see.",
         "approved": true,
         "type": "original"
       }
@@ -101,8 +101,8 @@
       "category": "dilemma",
       "status": "draft",
       "quote": {
-        "tr": "Kuyruk, birbirini tanımayan insanların sessizce yaptığı bir anlaşmadır.",
-        "en": "A line is a silent agreement between people who have never met.",
+        "tr": "Sabırla koruk helva olur; kuyrukta bir çift söz de iş görür.",
+        "en": "Good things come to those who wait in line, and to those who speak up.",
         "approved": true,
         "type": "original"
       }
@@ -169,8 +169,8 @@
       "category": "food",
       "status": "draft",
       "quote": {
-        "tr": "Samimiyet arttıkça tabakların arasındaki sınır bulanıklaşır.",
-        "en": "The closer the friends, the blurrier the borders between their plates.",
+        "tr": "Benim olan senindir derler; patates kızartması hâlâ müzakerede.",
+        "en": "What's mine is yours, they say; the fries are still under negotiation.",
         "approved": true,
         "type": "original"
       }
@@ -208,8 +208,8 @@
       "category": "happiness",
       "status": "draft",
       "quote": {
-        "tr": "Fazladan bir saat, neyi ertelediğimizi hemen ortaya çıkarır.",
-        "en": "A spare hour quickly reveals what we have been putting off.",
+        "tr": "Fazladan bir saat, günün bıraktığı bahşiştir.",
+        "en": "An extra hour is a tip left by the day.",
         "approved": true,
         "type": "original"
       }
@@ -281,8 +281,8 @@
       "category": "dilemma",
       "status": "draft",
       "quote": {
-        "tr": "Bazı dostlukların kendine ait, yalnız iki kişinin bildiği bir işaret dili vardır.",
-        "en": "Some friendships have a sign language that only two people speak.",
+        "tr": "Dost acı söyler, dişteki maydanozu ise usulca.",
+        "en": "Friends tell you the truth; when it's stuck in your teeth, they tell it softly.",
         "approved": true,
         "type": "original"
       }
@@ -315,8 +315,8 @@
       "category": "travel",
       "status": "draft",
       "quote": {
-        "tr": "Valiz, gidilen yerden çok gideni anlatır.",
-        "en": "A suitcase says less about the destination than about its owner.",
+        "tr": "Günler önce hazırlanan valiz de son dakika valizi de aynı trene biner.",
+        "en": "Packed days ahead or at the last minute, every suitcase boards the same train.",
         "approved": true,
         "type": "original"
       }
@@ -349,8 +349,8 @@
       "category": "values",
       "status": "draft",
       "quote": {
-        "tr": "Haklı olmak, bazen odadaki en yalnız koltuktur.",
-        "en": "Being right is sometimes the loneliest chair in the room.",
+        "tr": "Haklı olmak güzel; tartışmadan sonra birlikte gülmek de.",
+        "en": "Being right is nice; so is laughing together after the argument.",
         "approved": true,
         "type": "original"
       }
@@ -388,8 +388,8 @@
       "category": "tech",
       "status": "draft",
       "quote": {
-        "tr": "Bazı sohbetler yalnızca kafamızın içinde biter ve karşı tarafın bundan haberi olmaz.",
-        "en": "Some chats end only inside our heads, and nobody tells the other person.",
+        "tr": "Söz uçar, yazı kalır; bazı cevaplar ise kafamızda kalır.",
+        "en": "Spoken words fly, written ones stay, and some replies never leave our heads.",
         "approved": true,
         "type": "original"
       }
@@ -422,8 +422,8 @@
       "category": "lifestyle",
       "status": "draft",
       "quote": {
-        "tr": "Yanlış notayla söylenen şarkı, doğru gecenin kanıtı olabilir.",
-        "en": "A song sung off-key can be proof of the right kind of night.",
+        "tr": "Karaoke gecesinin yıldıza da ihtiyacı var, alkışa da.",
+        "en": "Karaoke night needs its stars, and it needs its applause.",
         "approved": true,
         "type": "original"
       }
@@ -461,8 +461,8 @@
       "category": "values",
       "status": "draft",
       "quote": {
-        "tr": "Yıllarca hatırlanan bir iltifat, çoğunlukla hiç beklenmeyen bir anda söylenmiştir.",
-        "en": "The compliment we remember for years was usually said when we least expected it.",
+        "tr": "Güzel bir iltifat yıllarca cepte taşınır, hiç eskimez.",
+        "en": "A good compliment stays in your pocket for years and never wears out.",
         "approved": true,
         "type": "original"
       }
@@ -500,8 +500,8 @@
       "category": "work",
       "status": "draft",
       "quote": {
-        "tr": "Her ekibe bir takvim, bir kıvılcım, bir de sakin ses gerekir.",
-        "en": "Every team needs a calendar, a spark and one calm voice.",
+        "tr": "Her projeye bir takvim, bir kıvılcım, bir sakin ses, bir de son dakika golü gerekir.",
+        "en": "Every project needs a calendar, a spark, a calm voice and a last-minute goal.",
         "approved": true,
         "type": "original"
       }
@@ -534,8 +534,8 @@
       "category": "travel",
       "status": "draft",
       "quote": {
-        "tr": "Cam kenarı, yolculuk boyunca sahip olunan en küçük mülktür.",
-        "en": "A window seat is the smallest piece of property you can own on a journey.",
+        "tr": "Cam kenarı, dünyanın en küçük manzaralı mülküdür.",
+        "en": "A window seat is the world's smallest property with a view.",
         "approved": true,
         "type": "original"
       }
@@ -573,8 +573,8 @@
       "category": "food",
       "status": "draft",
       "quote": {
-        "tr": "Menüye uzun uzun bakan kişi, iki farklı akşam arasında seçim yapıyordur.",
-        "en": "Anyone who lingers over a menu is choosing between two different evenings.",
+        "tr": "Zevkler ve renkler tartışılmaz; menü ise uzun uzun tartışılır.",
+        "en": "There's no accounting for taste, but there is a menu for it.",
         "approved": true,
         "type": "original"
       }
@@ -612,8 +612,8 @@
       "category": "relationships",
       "status": "draft",
       "quote": {
-        "tr": "Geç kalan birinin beş dakikası, bekleyenin saatine pek uymaz.",
-        "en": "The five minutes of someone running late rarely match the watch of the one waiting.",
+        "tr": "Geç olsun, güç olmasın derler; arkadaşın da buna güveniyor.",
+        "en": "Better late than never, they say, and your friend is counting on it.",
         "approved": true,
         "type": "original"
       }
@@ -685,8 +685,8 @@
       "category": "money",
       "status": "draft",
       "quote": {
-        "tr": "Küçük borçlar cüzdanda değil, söylenmemiş cümlelerde birikir.",
-        "en": "Small debts pile up in unsaid sentences, not in wallets.",
+        "tr": "Dostluk başka, hesap başka; küçük borçları bir gülüş de kapatır.",
+        "en": "Good accounts make good friends, and a smile can settle the small ones too.",
         "approved": true,
         "type": "original"
       }
@@ -870,8 +870,8 @@
       "category": "future",
       "status": "draft",
       "quote": {
-        "tr": "Geleceğe soracağımız soru, aklımızın bugün nerede olduğunu ele verir.",
-        "en": "The question we would ask the future gives away where our mind is today.",
+        "tr": "Geleceğe soru sormak bedava; cevabı biraz zaman alıyor.",
+        "en": "Asking the future is free; the answer just takes a while.",
         "approved": true,
         "type": "original"
       }
@@ -948,8 +948,8 @@
       "category": "values",
       "status": "draft",
       "quote": {
-        "tr": "Zor günlerden akılda en çok, soru sormadan yanımıza oturan kişi kalır.",
-        "en": "What stays with us from a hard day is whoever sat down beside us without asking.",
+        "tr": "Her zor günün bir akşamı var; kimine sohbetle gelir, kimine sessizlikle.",
+        "en": "Every hard day has its evening; for some it comes with talk, for others with quiet.",
         "approved": true,
         "type": "original"
       }
@@ -987,8 +987,8 @@
       "category": "travel",
       "status": "draft",
       "quote": {
-        "tr": "Bir şehir en çok, yanlışlıkla girdiğimiz sokakta kendini gösterir.",
-        "en": "A city shows itself best on the street we turned into by mistake.",
+        "tr": "Sora sora Bağdat bulunur, kaybola kaybola da en güzel sokak.",
+        "en": "All roads lead to Rome, and the wrong turns lead to the best streets.",
         "approved": true,
         "type": "original"
       }
@@ -1089,8 +1089,8 @@
       "category": "happiness",
       "status": "draft",
       "quote": {
-        "tr": "Tanıdık bir şarkı, içinde bulunduğumuz odanın yerini değiştirebilir.",
-        "en": "A familiar song can move the whole room somewhere else.",
+        "tr": "En sevdiğin şarkı çalınca, sonraki üç dakika senin konserindir.",
+        "en": "When your favorite song comes on, the next three minutes are your concert.",
         "approved": true,
         "type": "original"
       }
@@ -1162,8 +1162,8 @@
       "category": "lifestyle",
       "status": "draft",
       "quote": {
-        "tr": "Bir bölüm daha dediğimiz anda saatin sözü geçmez olur.",
-        "en": "The moment we say one more episode, the clock loses its authority.",
+        "tr": "Hızlı da izlesen yavaş da, sonunda hepimiz yeni sezonu bekleriz.",
+        "en": "Fast or slow, we all end up waiting for the next season.",
         "approved": true,
         "type": "original"
       }
@@ -1201,8 +1201,8 @@
       "category": "relationships",
       "status": "draft",
       "quote": {
-        "tr": "İyi hediye, birinin seni gerçekten dinlediğinin paketlenmiş hâlidir.",
-        "en": "A good gift is proof that someone was listening, wrapped in paper.",
+        "tr": "Çam sakızı çoban armağanı; asıl hediye hatırlanmak.",
+        "en": "It's the thought that counts, and being thought of is the gift.",
         "approved": true,
         "type": "original"
       }
@@ -1269,8 +1269,8 @@
       "category": "dilemma",
       "status": "draft",
       "quote": {
-        "tr": "Bütün gün dürüst kalan biri, akşama birkaç ilginç telefon bekleyebilir.",
-        "en": "Anyone who stays honest all day can expect a few interesting calls by evening.",
+        "tr": "Söz gümüşse sükût altındır; bir gün boyu doğruluk ise maceradır.",
+        "en": "Silence is golden, they say; a whole day of truth is an adventure.",
         "approved": true,
         "type": "original"
       }
@@ -1337,8 +1337,8 @@
       "category": "values",
       "status": "draft",
       "quote": {
-        "tr": "Anlatılmayan iyilik de iz bırakır, yalnızca altında imza olmaz.",
-        "en": "An untold kindness still leaves a mark; it just goes unsigned.",
+        "tr": "İyilik yap, denize at; dalgalar anlatmak isterse anlatsın.",
+        "en": "Do good and throw it into the sea; if the waves want to tell, let them.",
         "approved": true,
         "type": "original"
       }
@@ -1376,8 +1376,8 @@
       "category": "work",
       "status": "draft",
       "quote": {
-        "tr": "Kullanım kılavuzu, çoğumuzun ancak parça artınca açtığı kitaptır.",
-        "en": "Most of us read the instruction manual only after finding a few leftover parts.",
+        "tr": "Yapa yapa öğrenilir; izleye izleye, okuya okuya, sora sora da.",
+        "en": "Practice makes perfect; so do watching, reading and asking.",
         "approved": true,
         "type": "original"
       }
@@ -1405,8 +1405,8 @@
       "category": "dilemma",
       "status": "draft",
       "quote": {
-        "tr": "Şöhretin bir kalabalığı, merakın ise bir çalışma masası vardır.",
-        "en": "Fame has a crowd; curiosity has a desk.",
+        "tr": "Şöhretin alkışı var, gizli dâhinin ise kendine sakladığı bir gülüşü.",
+        "en": "Fame gets the applause; the unknown genius gets a private smile.",
         "approved": true,
         "type": "original"
       }
@@ -1483,8 +1483,8 @@
       "category": "future",
       "status": "draft",
       "quote": {
-        "tr": "Yeni bir dil öğrenmek, önce o dilin şakalarına geç gülmektir.",
-        "en": "Learning a language begins with laughing late at its jokes.",
+        "tr": "Bir gecede gelen yeteneğin bile ilk seyircisi evdekilerdir.",
+        "en": "Even a talent that arrives overnight performs at home first.",
         "approved": true,
         "type": "original"
       }
@@ -1517,8 +1517,8 @@
       "category": "work",
       "status": "draft",
       "quote": {
-        "tr": "Fikir çabuk el değiştirir, ilk heyecanı ise bulanda kalır.",
-        "en": "An idea changes hands quickly, but the first thrill stays with whoever had it.",
+        "tr": "Aklın yolu birdir derler; yine de o fikri ilk bulan kendini bilir.",
+        "en": "Great minds think alike, they say, but one of them had the idea first.",
         "approved": true,
         "type": "original"
       }
@@ -1556,8 +1556,8 @@
       "category": "travel",
       "status": "draft",
       "quote": {
-        "tr": "Uzak bir evde insan önce saati, sonra telaşı unutur.",
-        "en": "In a faraway house, you forget the clock first and the hurry soon after.",
+        "tr": "Dağ evine ne götürürsen götür, dönüşte çantana biraz sessizlik de sığar.",
+        "en": "Whatever you take to the cabin, a little silence will fit in your bag on the way back.",
         "approved": true,
         "type": "original"
       }
@@ -1590,8 +1590,8 @@
       "category": "dilemma",
       "status": "draft",
       "quote": {
-        "tr": "Dünden bir taş oynatsak, bugünün hangi duvarı kayardı?",
-        "en": "If we moved one stone from yesterday, which wall of today would shift?",
+        "tr": "Geçmişe mazi derler; yine de arada bir uğrarız.",
+        "en": "The past is the past, they say, yet we all drop by now and then.",
         "approved": true,
         "type": "original"
       }
@@ -1629,8 +1629,8 @@
       "category": "relationships",
       "status": "draft",
       "quote": {
-        "tr": "Seni iyi tanıyan biri, sustuğunda da konunun ne olduğunu bilir.",
-        "en": "Someone who knows you well can tell what the topic is even when you go quiet.",
+        "tr": "Seni iyi tanıyan biri, sustuğunda bile konuyu bilir.",
+        "en": "Someone who knows you well can name the topic even when you go quiet.",
         "approved": true,
         "type": "original"
       }
