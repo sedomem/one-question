@@ -643,11 +643,10 @@ export async function deleteAccount(env: AppEnv['Bindings'], uid: string, email?
     const d = a.data;
     // paired so that a retry after a partial failure never counts the same answer down twice
     own.push([...answerStatsWrite(fs, d.questionId, { optionId: d.optionId, country: d.country, city: d.city, gender: d.gender, ageGroup: d.ageGroup }, -1, d.countrySource), fs.del(a.path, { exists: true })]);
-    if ((d.likes ?? 0) > 0) {
-      const likes = await fs.queryAll({ collection: 'likes', where: [['answerId', 'EQUAL', a.id]], select: [] });
-      for (const l of likes) writes.push(fs.del(l.path));
-    }
   }
+  // 30 answers per query: one query each would pass the 50 subrequests a free-plan invocation may make, and deletion would never finish
+  for (const ids of chunk(answers.filter((a) => (a.data.likes ?? 0) > 0).map((a) => a.id), 30))
+    for (const l of await fs.queryAll({ collection: 'likes', where: [['answerId', 'IN', ids]], select: [] })) writes.push(fs.del(l.path));
   for (const s of [...suggestions, ...blocks]) writes.push(fs.del(s.path));
   writes.push(fs.del(`pushTokens/${uid}`), fs.del(`users/${uid}`), fs.del(`admins/${uid}`));
   if (me?.data.nicknameLower) writes.push(fs.del(nickPath(me.data.nicknameLower)));
