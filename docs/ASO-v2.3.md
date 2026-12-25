@@ -166,7 +166,7 @@ Tek turda en fazla 3-4 kelime değiştir. Tanıtım metni istenen gün güncelle
 ## 8. Web SEO: paylaşım (`/s/:day`) ve arkadaş (`/t/:code`) sayfaları
 
 **Öncelik 1**
-1. **Kendi alan adı.** workers.dev adresi bazı Türkiye ağlarında kesiliyor (862cbda ve 2763a0b commit notları). Marka araması ve bağlantı güveni için de tek alan adı gerekir. Şu an `/` yönetim paneli; yeni alan adının kökünde kısa bir TR/EN tanıtım sayfası olmalı, panel orada açılmamalı.
+1. **Kendi alan adı.** Marka araması ve paylaşılan bağlantıya güven için tek ve kısa bir alan adı gerekir; workers.dev alt alan adı ikisini de zayıflatır. (Daha önceki workers.dev erişim sorunu tek bir şirket hattından kaynaklıydı, commit 862cbda; gerekçe o değil.) Şu an `/` yönetim paneli; yeni alan adının kökünde kısa bir TR/EN tanıtım sayfası olmalı, panel orada açılmamalı.
 2. **`/t/:code` hep `noindex`.** robots.txt ile engelleme; engellenen sayfanın `noindex` etiketi okunamaz. WhatsApp önizlemesi için `og:` etiketleri açık kalmalı.
 3. **`/t/` önizleme metni.** TR başlık: "Arkadaşın bu soruya ne dedi?" TR açıklama: "Tahmin et, sonra kendi cevabını ver." EN: "What did your friend say?" / "Take a guess, then give your own answer." Gönderenin seçimi başlıkta, görselde ve HTML'de hiç geçmez.
 
