@@ -12,7 +12,7 @@ import { clearPendingAnswer } from '@/services/pendingAnswer';
 /** What this account or guest left on the device. Friend labels are names typed about other people. */
 async function clearLocalData() {
   await Promise.all([clearLocationCache(), clearPendingAnswer(), clearAiConsent()]);
-  await AsyncStorage.multiRemove(['oq:friendLabels', 'oq:card:signup', 'oq:card:city']).catch(() => {});
+  await AsyncStorage.multiRemove(['oq:friendLabels', 'oq:friendSeen', 'oq:card:signup', 'oq:card:city']).catch(() => {});
 }
 
 /** Two confirmations, then deletes the account (or the guest session) and signs out. A guest lands on Today again. */

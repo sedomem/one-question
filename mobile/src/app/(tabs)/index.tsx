@@ -310,7 +310,7 @@ export default function TodayScreen() {
       <>
         {user ? <FriendResultsCard /> : null}
         {isMember && me && !answered ? <StreakRescueCard me={me} /> : null}
-        <QuestionCard question={question} />
+        <QuestionCard question={question} showCountdown={!answered} />
         {participation && participation.total > 0 ? (
           <Txt v="small" tone="text3" style={{ textAlign: 'center' }}>
             {f(d.today.participation, { n: participation.total.toLocaleString(), c: participation.countries })}
